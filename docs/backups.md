@@ -113,9 +113,9 @@ Not exercised; assumed from the documentation:
 `scripts/check-money-migration.cjs` (read-only) runs before and after the
 household and decimal money migration (issue 6), on `nonprod` first and then
 on `prod` in the same subshell as the deploy: `before` (on `prod` with
-`--users=1`) and `after`, each saved to a file; the per-account sections must
-be identical. Its header has the commands. It exits 1 on any failed
-expectation. Not yet run against a database (written 2026-12-01 on a machine
+`--users=1`) and `after`, each saved to a file. The compared blocks (row
+counts, per-account lines, mismatches) must be identical; its header has the
+commands. It exits 1 on any failed expectation. Not yet run against a database (written 2026-12-01 on a machine
 without one).
 
 ## Open

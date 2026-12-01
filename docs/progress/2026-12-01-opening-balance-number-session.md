@@ -42,3 +42,9 @@ migration. Issue 6 stays open.
   step 2, against `nonprod`, after this PR is merged and deployed.
 - The production deploy of this PR must be confirmed before step 5 (the `prod`
   migration).
+
+## Note, 2026-12-01 (later)
+
+PR #93 merged as `86b7581` at 17:04 UTC; Vercel's Production deployment of
+that commit reported "Deployment has completed" at 17:05:07 UTC. The
+production deploy above is confirmed.

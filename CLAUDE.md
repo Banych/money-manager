@@ -97,7 +97,8 @@ Never run `prisma migrate reset` or `prisma migrate dev` against `prod`.
 Backups are Prisma's own (Starter plan since 2026-11-15); there is no backup
 job in the repository. `docs/backups.md` has the restore drill (passed
 2026-11-15), `scripts/count-rows.cjs` for comparing a restored copy with
-`prod`, and the traps: the Prisma connector needs a console approval for every
+`prod`, `scripts/check-money-migration.cjs` for the household migration's
+before and after checks, and the traps: the Prisma connector needs a console approval for every
 write and SQL query, and its `execute_sql_query` answers "Database not found"
 for these databases, so counts run locally.
 
@@ -126,8 +127,10 @@ overclaim: recipes, planned purchases, the goods database and analytics are
 marked done but do not exist. `docs/data-models.md` and `architecture.md`
 describe a household model that was never built; the household spec
 (`docs/superpowers/specs/2026-12-01-household-and-decimal-money-design.md`,
-issue 5) replaces them. Until issue 6 ships it, rows are still owned by
-`userId` and money is still `Float`.
+issue 5) replaces them; issue 6 builds it in several PRs. Money is
+`DECIMAL(14,2)` and every row has a `householdId` once the household
+migration is merged, but until issue 6's ownership PR rows are still owned by
+`userId`.
 
 ## Code map
 
@@ -171,10 +174,17 @@ Paths are relative to the repository root.
   `balance = openingBalance + Σ income − Σ expense`, rounded to cents. Any
   write that derives one of the two columns from the transaction sums (the
   recompute, `PUT /api/accounts/[id]` with a balance) calls
-  `lockAccountForBalanceWrite()` first, inside `db.$transaction`. A money
-  column read through `$queryRaw` goes through `Number()`, as that helper's
-  `openingBalance` does: on a `numeric` column it is expected to arrive as a
-  `Prisma.Decimal`, and `Decimal + number` concatenates strings.
+  `lockAccountForBalanceWrite()` first, inside `db.$transaction`.
+- Money (`src/lib/money.ts`): money columns are `DECIMAL(14,2)` and read as
+  `Prisma.Decimal`; server arithmetic stays in `Decimal` (`.plus`,
+  `.isZero()`; `Decimal + number` concatenates strings, and `tsc` does not
+  catch a `Decimal` handed to `NextResponse.json` or a client prop). Anything
+  that leaves the server goes through `toJsonMoney()` (or `moneyToNumber()`),
+  so API bodies and client props carry numbers; client code types them as
+  `FinancialAccountJson` and `TransactionJson`. Incoming amounts are rounded
+  with `roundToCents()` before a write. A raw query's money column is wrapped
+  in `new Prisma.Decimal(...)`, as `lockAccountForBalanceWrite()` does. CSV
+  writes a `Decimal` cell as `12.30`.
 - `PUT /api/transactions/[id]` edits and moves a transaction: a missing field
   keeps its value, `''` or `null` clears the description or category. A new
   `accountId` moves it only between the user's accounts of one currency
