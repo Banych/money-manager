@@ -7,7 +7,8 @@ tree). Session logs are in `docs/progress/`, dated decision records in
 `docs/decisions/`.
 
 The checks are `yarn validate` (lint, Prettier, `tsc`), `yarn test` and
-`yarn build`. `yarn test` is Vitest (`vitest.config.mts`, tests in
+`yarn build`; `validate` chains `yarn lint`, `yarn format:check` and
+`yarn type-check`, which run on their own in parallel. `yarn test` is Vitest (`vitest.config.mts`, tests in
 `src/tests/**/*.test.ts`). Tests never touch a database:
 `src/tests/setup.ts` points `DATABASE_URL` and `DIRECT_URL` at an unresolvable
 host before anything loads (Prisma's generated client reads `.env` on import,
@@ -16,7 +17,10 @@ and mocks `@/lib/db` with a client that throws; a test of a helper that takes th
 own `vi.fn()` fake, as `src/tests/lib/transactions/balance.test.ts` does, and a
 test of code that imports `db` directly (`src/lib/queries/`, API routes) needs
 its own `vi.mock('@/lib/db', …)`, plus one of `@/lib/auth` for the session, as
-`src/tests/api/accounts.route.test.ts` does. CI
+`src/tests/api/accounts.route.test.ts` does. A route that writes inside
+`db.$transaction` gets a `db` mock whose `$transaction` calls the callback with
+a fake client, and the balance helpers mocked so the test can assert lock
+order (`src/tests/api/transactions.id.route.test.ts`). CI
 (`.github/workflows/code-quality.yml`, the job named `quality`, on pushes to
 `master` and PRs into it, Node from `.nvmrc`: 22, matching Vercel's `22.x`) runs
 the frozen install, `tsc`, lint, Prettier, the tests and `yarn build` (with
@@ -182,7 +186,10 @@ Paths are relative to the repository root.
   `src/app/@newTransactionModal/`, `src/app/@editTransactionModal/` (see
   `docs/intercepting-routes.md`). Forms are in `src/components/accounts/` and
   `src/components/transactions/`; mutations in `src/hooks/useAccounts.ts` and
-  `src/hooks/useTransactions.ts`.
+  `src/hooks/useTransactions.ts`. Each hook file also exports its React Query
+  keys (`accountsKeys`, `transactionsKeys`, and `accountStatisticsKeys` in
+  `src/hooks/useAccountStatistics.ts`). The category lists both forms offer
+  are `DEFAULT_CATEGORIES` in `src/constants/categories.ts`.
 
 **Shell and dashboard**
 
