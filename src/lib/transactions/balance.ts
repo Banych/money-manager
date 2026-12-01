@@ -40,6 +40,10 @@ export async function getAccountNetTransactions(
  * FOR NO KEY UPDATE, not FOR UPDATE: inserting a transaction takes FOR KEY
  * SHARE on the account row through the foreign key, and FOR UPDATE conflicts
  * with it, so two concurrent transaction creates deadlocked (Postgres 40P01).
+ *
+ * openingBalance goes through Number(): once the column is numeric (household
+ * spec, rollout step 0), $queryRaw is expected to return a Prisma.Decimal, and
+ * Decimal + number concatenates strings (100 + 50 would store 10050).
  */
 export async function lockAccountForBalanceWrite(
   prisma: PrismaClient | Prisma.TransactionClient,
@@ -47,11 +51,13 @@ export async function lockAccountForBalanceWrite(
   userId: string
 ): Promise<{ id: string; openingBalance: number } | null> {
   const rows = await prisma.$queryRaw<
-    { id: string; openingBalance: number }[]
+    { id: string; openingBalance: number | Prisma.Decimal }[]
   >`SELECT "id", "openingBalance" FROM "FinancialAccount"
     WHERE "id" = ${accountId} AND "userId" = ${userId}
     FOR NO KEY UPDATE`;
-  return rows[0] ?? null;
+  const row = rows[0];
+  if (!row) return null;
+  return { id: row.id, openingBalance: Number(row.openingBalance) };
 }
 
 /**
