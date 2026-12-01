@@ -1,6 +1,20 @@
 import { TransactionType } from '@/generated/prisma';
-import { isBefore } from 'date-fns';
 import { z } from 'zod';
+
+/**
+ * How far past the server's clock a transaction date may be. The form sends
+ * the device's "now", and a phone's clock can run ahead of the server's.
+ */
+export const FUTURE_DATE_TOLERANCE_MS = 5 * 60 * 1000;
+
+/**
+ * An ISO timestamp with `Z` or an offset. A date without one would be read in
+ * the server's timezone (UTC on Vercel), shifting it by the user's offset.
+ */
+const transactionDate = z.iso.datetime({
+  offset: true,
+  error: 'Date must be an ISO date-time with a timezone',
+});
 
 const zTransactionType = z.enum(TransactionType);
 
@@ -25,17 +39,10 @@ export const createTransactionValidator = z.object({
     .min(1, 'Category must be at least 1 character')
     .or(z.literal('').transform(() => undefined))
     .optional(),
-  date: z
-    .string()
-    .refine((date) => !isNaN(Date.parse(date)), {
-      message: 'Date must be a valid date string',
-    })
-    .refine(
-      (date) => {
-        return isBefore(date, new Date());
-      },
-      { message: 'Date cannot be in the future' }
-    ),
+  date: transactionDate.refine(
+    (date) => Date.parse(date) <= Date.now() + FUTURE_DATE_TOLERANCE_MS,
+    { message: 'Date cannot be in the future' }
+  ),
   accountId: z.string().min(1, 'Account ID is required'),
 });
 
@@ -57,12 +64,7 @@ export const editTransactionValidator = z.object({
     .string()
     .transform((val) => (val === '' ? undefined : val))
     .optional(),
-  date: z
-    .string()
-    .refine((date) => !isNaN(Date.parse(date)), {
-      message: 'Date must be a valid date string',
-    })
-    .optional(),
+  date: transactionDate.optional(),
 });
 
 export type EditTransactionData = z.infer<typeof editTransactionValidator>;

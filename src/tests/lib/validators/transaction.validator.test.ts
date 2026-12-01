@@ -87,14 +87,52 @@ describe('createTransactionValidator', () => {
     });
     expect(result.success).toBe(false);
     expect(result.error?.issues[0].message).toBe(
-      'Date must be a valid date string'
+      'Date must be an ISO date-time with a timezone'
     );
   });
 
-  it('rejects a date after the current server time', () => {
+  // The old form format: read in the server's timezone, a UTC-5 user's
+  // "now" was saved five hours early.
+  it.each(['2026-11-11 07:00', '2026-11-11T07:00:00'])(
+    'rejects a date without a timezone (%s)',
+    (date) => {
+      const result = createTransactionValidator.safeParse({
+        ...validTransaction,
+        date,
+      });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues[0].message).toBe(
+        'Date must be an ISO date-time with a timezone'
+      );
+    }
+  );
+
+  // The form sends the device's local "now" as an ISO string with an offset;
+  // the server (UTC on Vercel) must read it as the same instant.
+  it.each([
+    ['UTC+2', '2026-11-11T14:00:00.000+02:00'],
+    ['UTC-5', '2026-11-11T07:00:00.000-05:00'],
+    ['UTC (toISOString)', '2026-11-11T12:00:00.000Z'],
+  ])('accepts "now" sent from %s', (_zone, date) => {
+    expect(
+      createTransactionValidator.safeParse({ ...validTransaction, date })
+        .success
+    ).toBe(true);
+  });
+
+  it('accepts a device clock up to 5 minutes ahead of the server', () => {
+    expect(
+      createTransactionValidator.safeParse({
+        ...validTransaction,
+        date: '2026-11-11T14:05:00.000+02:00',
+      }).success
+    ).toBe(true);
+  });
+
+  it('rejects a date more than 5 minutes after the server time', () => {
     const result = createTransactionValidator.safeParse({
       ...validTransaction,
-      date: '2026-11-11T12:00:01.000Z',
+      date: '2026-11-11T12:05:01.000Z',
     });
     expect(result.success).toBe(false);
     expect(result.error?.issues[0].message).toBe(
@@ -157,5 +195,23 @@ describe('editTransactionValidator', () => {
       editTransactionValidator.safeParse({ id: transactionId, date: 'soon' })
         .success
     ).toBe(false);
+  });
+
+  it('rejects a date without a timezone', () => {
+    expect(
+      editTransactionValidator.safeParse({
+        id: transactionId,
+        date: '2026-11-11 07:00',
+      }).success
+    ).toBe(false);
+  });
+
+  it('accepts a date with an offset', () => {
+    expect(
+      editTransactionValidator.safeParse({
+        id: transactionId,
+        date: '2026-11-11T07:00:00.000-05:00',
+      }).success
+    ).toBe(true);
   });
 });

@@ -1,9 +1,4 @@
-import {
-  Prisma,
-  PrismaClient,
-  Transaction,
-  TransactionType,
-} from '@/generated/prisma';
+import { Prisma, PrismaClient, TransactionType } from '@/generated/prisma';
 
 /** Round a money amount to cents, so float noise such as 1e-15 never reaches the database. */
 export function roundToCents(amount: number): number {
@@ -110,43 +105,3 @@ export async function validateTransactionAccess(
 
   return transaction;
 }
-
-export type SimpleMonthlyBudget = {
-  monthlyIncome: number;
-  monthlyExpenses: number;
-  primaryCurrency: string;
-};
-
-export const calculateSimpleMonthlyBudget = (
-  transactions: (Transaction & { account: { currency: string } })[]
-): SimpleMonthlyBudget => {
-  let monthlyIncome = 0;
-  let monthlyExpenses = 0;
-  const currencyUsage: Record<string, number> = {};
-
-  transactions.forEach((transaction) => {
-    // Track currency usage
-    const currency = transaction.account.currency;
-    currencyUsage[currency] = (currencyUsage[currency] || 0) + 1;
-
-    if (transaction.type === TransactionType.INCOME) {
-      monthlyIncome += transaction.amount;
-    } else if (transaction.type === TransactionType.EXPENSE) {
-      monthlyExpenses += transaction.amount;
-    }
-  });
-
-  // Determine the most frequently used currency
-  let primaryCurrency: string;
-  const currencyEntries = Object.entries(currencyUsage);
-  if (currencyEntries.length === 0) {
-    primaryCurrency = 'EUR'; // or any default currency you prefer
-  } else {
-    primaryCurrency = currencyEntries.reduce(
-      (a, b) => (b[1] > a[1] ? b : a),
-      ['', 0]
-    )[0];
-  }
-
-  return { monthlyIncome, monthlyExpenses, primaryCurrency };
-};

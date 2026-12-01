@@ -1,5 +1,11 @@
 import { Prisma, Transaction, TransactionType } from '@/generated/prisma';
 import { db } from '@/lib/db';
+import {
+  CurrencyBalance,
+  sumTransactionGroupsByCurrency,
+  toCurrencyBalances,
+  TransactionTotals,
+} from '@/lib/transactions/totals';
 
 export interface TransactionListParams {
   accountId?: string;
@@ -152,4 +158,51 @@ export async function getAllTransactions(
     limit,
     pages: Math.ceil(total / limit) || 1,
   };
+}
+
+/**
+ * Income and expenses per currency for every transaction of the user between
+ * `from` and `to` (inclusive). Aggregated in the database, so no page size
+ * applies.
+ */
+export async function getTransactionTotals(params: {
+  userId: string;
+  from: Date;
+  to: Date;
+}): Promise<TransactionTotals> {
+  const { userId, from, to } = params;
+
+  const groups = await db.transaction.groupBy({
+    by: ['accountId', 'type'],
+    where: { userId, date: { gte: from, lte: to } },
+    _sum: { amount: true },
+    _count: { _all: true },
+  });
+
+  const accountIds = [...new Set(groups.map((group) => group.accountId))];
+  const accounts = accountIds.length
+    ? await db.financialAccount.findMany({
+        where: { userId, id: { in: accountIds } },
+        select: { id: true, currency: true },
+      })
+    : [];
+
+  return sumTransactionGroupsByCurrency(
+    groups,
+    new Map(accounts.map((account) => [account.id, account.currency]))
+  );
+}
+
+/** The summed balance of all the user's accounts, one entry per currency. */
+export async function getBalanceTotals(
+  userId: string
+): Promise<CurrencyBalance[]> {
+  const groups = await db.financialAccount.groupBy({
+    by: ['currency'],
+    where: { userId },
+    _sum: { balance: true },
+    _count: { _all: true },
+  });
+
+  return toCurrencyBalances(groups);
 }

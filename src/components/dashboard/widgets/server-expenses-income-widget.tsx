@@ -9,9 +9,9 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { TransactionType } from '@/generated/prisma';
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { getTransactionTotals } from '@/lib/queries/transactions';
 import { Eye, Plus, Receipt } from 'lucide-react';
 import Link from 'next/link';
 
@@ -46,29 +46,14 @@ export default async function ServerExpensesIncomeWidget() {
     59
   );
 
-  // Get transactions for current month and recent transactions in parallel
-  const [monthlyTransactions, recentTransactions] = await Promise.all([
-    // Get all transactions for current month to calculate statistics
-    db.transaction.findMany({
-      where: {
-        userId: session.user.id,
-        date: {
-          gte: firstDayOfMonth,
-          lte: lastDayOfMonth,
-        },
-      },
-      include: {
-        account: {
-          select: {
-            id: true,
-            name: true,
-            currency: true,
-            type: true,
-          },
-        },
-      },
+  // Month totals are aggregated in the database (no page size), in parallel
+  // with the 3 most recent transactions for display
+  const [monthlyTotals, recentTransactions] = await Promise.all([
+    getTransactionTotals({
+      userId: session.user.id,
+      from: firstDayOfMonth,
+      to: lastDayOfMonth,
     }),
-    // Get 3 most recent transactions for display
     db.transaction.findMany({
       where: {
         userId: session.user.id,
@@ -90,38 +75,12 @@ export default async function ServerExpensesIncomeWidget() {
     }),
   ]);
 
-  // Calculate monthly statistics
-  let monthlyIncome = 0;
-  let monthlyExpenses = 0;
-  const currencyUsage: Record<string, number> = {};
-
-  monthlyTransactions.forEach((transaction) => {
-    // Track currency usage
-    const currency = transaction.account.currency;
-    currencyUsage[currency] = (currencyUsage[currency] || 0) + 1;
-
-    if (transaction.type === TransactionType.INCOME) {
-      monthlyIncome += transaction.amount;
-    } else if (transaction.type === TransactionType.EXPENSE) {
-      monthlyExpenses += transaction.amount;
-    }
-  });
-
-  // Determine primary currency (most used)
-  const primaryCurrency =
-    Object.keys(currencyUsage).length > 0
-      ? Object.keys(currencyUsage).reduce((a, b) =>
-          currencyUsage[a] > currencyUsage[b] ? a : b
-        )
-      : 'EUR';
-
-  const hasTransactions = monthlyTransactions.length > 0;
+  const hasTransactions = monthlyTotals.count > 0;
 
   return (
     <Card className="transition-shadow hover:shadow-lg">
       <ExpensesIncomeWidgetHeaderContent
-        initialTransactions={monthlyTransactions}
-        userId={session.user.id}
+        initialTotals={monthlyTotals}
         firstDayOfMonth={firstDayOfMonth}
         lastDayOfMonth={lastDayOfMonth}
       />
@@ -131,10 +90,8 @@ export default async function ServerExpensesIncomeWidget() {
           <>
             <MonthlySummaryWidgetBlock
               firstDayOfMonth={firstDayOfMonth}
-              initialData={{ monthlyIncome, monthlyExpenses, primaryCurrency }}
-              initialTransactions={monthlyTransactions}
+              initialTotals={monthlyTotals}
               lastDayOfMonth={lastDayOfMonth}
-              userId={session.user.id}
             />
 
             <RecentTransactionsWidgetBlock

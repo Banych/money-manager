@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PrismaClient, Transaction, TransactionType } from '@/generated/prisma';
+import { PrismaClient, TransactionType } from '@/generated/prisma';
 import {
-  calculateSimpleMonthlyBudget,
   getAccountNetTransactions,
   lockAccountForBalanceWrite,
   recomputeAccountBalance,
@@ -250,50 +249,5 @@ describe('validateTransactionAccess', () => {
     await expect(
       validateTransactionAccess(prisma, 'tx-1', userId)
     ).rejects.toThrow('Transaction not found or access denied');
-  });
-});
-
-describe('calculateSimpleMonthlyBudget', () => {
-  function tx(
-    type: TransactionType,
-    amount: number,
-    currency: string
-  ): Transaction & { account: { currency: string } } {
-    return {
-      type,
-      amount,
-      account: { currency },
-    } as Transaction & { account: { currency: string } };
-  }
-
-  it('sums income and expenses separately', () => {
-    expect(
-      calculateSimpleMonthlyBudget([
-        tx(TransactionType.INCOME, 2000, 'EUR'),
-        tx(TransactionType.EXPENSE, 120.5, 'EUR'),
-        tx(TransactionType.EXPENSE, 79.5, 'EUR'),
-      ])
-    ).toEqual({
-      monthlyIncome: 2000,
-      monthlyExpenses: 200,
-      primaryCurrency: 'EUR',
-    });
-  });
-
-  it('picks the currency used by the most transactions', () => {
-    const budget = calculateSimpleMonthlyBudget([
-      tx(TransactionType.EXPENSE, 10, 'EUR'),
-      tx(TransactionType.EXPENSE, 10, 'USD'),
-      tx(TransactionType.EXPENSE, 10, 'USD'),
-    ]);
-    expect(budget.primaryCurrency).toBe('USD');
-  });
-
-  it('defaults to EUR with no transactions', () => {
-    expect(calculateSimpleMonthlyBudget([])).toEqual({
-      monthlyIncome: 0,
-      monthlyExpenses: 0,
-      primaryCurrency: 'EUR',
-    });
   });
 });
