@@ -22,14 +22,19 @@ import {
 } from '@/components/ui/select';
 import { DEFAULT_CATEGORIES } from '@/constants/categories';
 import { Transaction, TransactionType } from '@/generated/prisma';
+import { useAccounts } from '@/hooks/useAccounts';
 import { useUpdateTransaction } from '@/hooks/useTransactions';
 import {
   EditTransactionData,
+  EditTransactionInput,
   editTransactionValidator,
 } from '@/lib/validators/transaction.validator';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FC } from 'react';
 import { useForm } from 'react-hook-form';
+
+/** Radix Select allows no empty value, so "no category" needs a stand-in. */
+const NO_CATEGORY = '__none__';
 
 type EditTransactionFormProps = {
   initialTransaction: Transaction;
@@ -41,16 +46,28 @@ const EditTransactionForm: FC<EditTransactionFormProps> = ({
   const { mutate: updateTransaction, isPending: isUpdateTransactionPending } =
     useUpdateTransaction();
   const modal = useInterceptedModal();
+  const { data: accounts, isLoading: accountsLoading } = useAccounts();
 
-  const form = useForm<EditTransactionData>({
+  // A move keeps the amount, so it is offered only between accounts of the
+  // same currency; the API refuses any other.
+  const currentAccount = accounts?.find(
+    (account) => account.id === initialTransaction.accountId
+  );
+  const moveTargets =
+    accounts?.filter(
+      (account) => account.currency === currentAccount?.currency
+    ) ?? [];
+
+  const form = useForm<EditTransactionInput, unknown, EditTransactionData>({
     resolver: zodResolver(editTransactionValidator),
     defaultValues: {
       id: initialTransaction.id,
       amount: initialTransaction.amount,
       description: initialTransaction.description || '',
       date: initialTransaction.date.toISOString(),
-      category: initialTransaction.category || 'Other',
+      category: initialTransaction.category ?? '',
       type: initialTransaction.type || TransactionType.EXPENSE,
+      accountId: initialTransaction.accountId,
     },
     mode: 'onBlur',
   });
@@ -122,6 +139,38 @@ const EditTransactionForm: FC<EditTransactionFormProps> = ({
           )}
         />
 
+        <FormField
+          control={form.control}
+          name="accountId"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Account</FormLabel>
+              <Select
+                onValueChange={field.onChange}
+                value={field.value}
+                disabled={accountsLoading || moveTargets.length === 0}
+              >
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select an account" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {moveTargets.map((account) => (
+                    <SelectItem
+                      key={account.id}
+                      value={account.id}
+                    >
+                      {account.name} ({account.currency})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
         {/* Description */}
         <FormField
           control={form.control}
@@ -133,6 +182,7 @@ const EditTransactionForm: FC<EditTransactionFormProps> = ({
                 <Input
                   placeholder="Enter transaction description"
                   {...field}
+                  value={field.value ?? ''}
                 />
               </FormControl>
               <FormMessage />
@@ -148,8 +198,10 @@ const EditTransactionForm: FC<EditTransactionFormProps> = ({
             <FormItem>
               <FormLabel>Category (Optional)</FormLabel>
               <Select
-                onValueChange={field.onChange}
-                defaultValue={field.value}
+                onValueChange={(value) =>
+                  field.onChange(value === NO_CATEGORY ? '' : value)
+                }
+                value={field.value || NO_CATEGORY}
               >
                 <FormControl>
                   <SelectTrigger>
@@ -157,6 +209,7 @@ const EditTransactionForm: FC<EditTransactionFormProps> = ({
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
+                  <SelectItem value={NO_CATEGORY}>No category</SelectItem>
                   {selectedType &&
                     DEFAULT_CATEGORIES[selectedType]?.map((category) => (
                       <SelectItem

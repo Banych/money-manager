@@ -4,10 +4,12 @@ Next.js App Router app (Next 15, yarn 1), NextAuth with Google only, Prisma on
 Postgres. Background docs live in `docs/` (`architecture.md`, `auth.md`,
 `folder-structure.md`; the last describes a planned layout, not the current
 tree). Session logs are in `docs/progress/`, dated decision records in
-`docs/decisions/`.
+`docs/decisions/`. Signed-in browser checks still owed are a checklist in
+`docs/browser-checks.md`.
 
 The checks are `yarn validate` (lint, Prettier, `tsc`), `yarn test` and
-`yarn build`. `yarn test` is Vitest (`vitest.config.mts`, tests in
+`yarn build`; `validate` chains `yarn lint`, `yarn format:check` and
+`yarn type-check`, which run on their own in parallel. `yarn test` is Vitest (`vitest.config.mts`, tests in
 `src/tests/**/*.test.ts`). Tests never touch a database:
 `src/tests/setup.ts` points `DATABASE_URL` and `DIRECT_URL` at an unresolvable
 host before anything loads (Prisma's generated client reads `.env` on import,
@@ -16,7 +18,10 @@ and mocks `@/lib/db` with a client that throws; a test of a helper that takes th
 own `vi.fn()` fake, as `src/tests/lib/transactions/balance.test.ts` does, and a
 test of code that imports `db` directly (`src/lib/queries/`, API routes) needs
 its own `vi.mock('@/lib/db', …)`, plus one of `@/lib/auth` for the session, as
-`src/tests/api/accounts.route.test.ts` does. CI
+`src/tests/api/accounts.route.test.ts` does. A route that writes inside
+`db.$transaction` gets a `db` mock whose `$transaction` calls the callback with
+a fake client, and the balance helpers mocked so the test can assert lock
+order (`src/tests/api/transactions.id.route.test.ts`). CI
 (`.github/workflows/code-quality.yml`, the job named `quality`, on pushes to
 `master` and PRs into it, Node from `.nvmrc`: 22, matching Vercel's `22.x`) runs
 the frozen install, `tsc`, lint, Prettier, the tests and `yarn build` (with
@@ -155,6 +160,13 @@ Paths are relative to the repository root.
   write that derives one of the two columns from the transaction sums (the
   recompute, `PUT /api/accounts/[id]` with a balance) calls
   `lockAccountForBalanceWrite()` first, inside `db.$transaction`.
+- `PUT /api/transactions/[id]` edits and moves a transaction: a missing field
+  keeps its value, `''` or `null` clears the description or category. A new
+  `accountId` moves it only between the user's accounts of one currency
+  (404 for a foreign account, 400 across currencies). Lock order on every
+  transaction edit or delete: the transaction row first
+  (`lockTransactionForWrite()`, `FOR UPDATE`), then the accounts sorted by
+  id; a move recomputes both accounts.
 - Smoke-test writes go through the API from a signed-in page:
   `POST /api/accounts` and `POST /api/transactions` take the bodies in
   `src/lib/validators/account.validator.ts` and `transaction.validator.ts`.
@@ -175,7 +187,10 @@ Paths are relative to the repository root.
   `src/app/@newTransactionModal/`, `src/app/@editTransactionModal/` (see
   `docs/intercepting-routes.md`). Forms are in `src/components/accounts/` and
   `src/components/transactions/`; mutations in `src/hooks/useAccounts.ts` and
-  `src/hooks/useTransactions.ts`.
+  `src/hooks/useTransactions.ts`. Each hook file also exports its React Query
+  keys (`accountsKeys`, `transactionsKeys`, and `accountStatisticsKeys` in
+  `src/hooks/useAccountStatistics.ts`). The category lists both forms offer
+  are `DEFAULT_CATEGORIES` in `src/constants/categories.ts`.
 
 **Shell and dashboard**
 
@@ -198,6 +213,10 @@ Paths are relative to the repository root.
   were removed by issue 2; the landing page (`src/app/page.tsx`) and the
   sign-in page list only features that exist. Add a feature to them when it
   ships, not before.
+- Errors: `src/app/error.tsx` (below the root layout; "Try again" runs
+  `router.refresh()` then `reset()`, so a server render is retried too) and
+  `src/app/global-error.tsx` (the root layout itself failing; its own
+  `<html>`). Both show only the error's digest, never its message.
 - `src/components/accounts/account-details-data.ts` holds only
   `formatCurrency`, and `account-insights.ts` only display helpers; the
   account card's trend and activity come from the statistics API

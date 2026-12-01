@@ -4,9 +4,9 @@ import { PrismaClient, TransactionType } from '@/generated/prisma';
 import {
   getAccountNetTransactions,
   lockAccountForBalanceWrite,
+  lockTransactionForWrite,
   recomputeAccountBalance,
   roundToCents,
-  validateTransactionAccess,
 } from '@/lib/transactions/balance';
 
 // A stand-in for the Prisma client: only the calls balance.ts makes, each a
@@ -219,7 +219,7 @@ describe('recomputeAccountBalance', () => {
   });
 });
 
-describe('validateTransactionAccess', () => {
+describe('lockTransactionForWrite', () => {
   let fake: Fake;
   let prisma: PrismaClient;
 
@@ -227,27 +227,31 @@ describe('validateTransactionAccess', () => {
     ({ fake, prisma } = createFakePrisma());
   });
 
-  it('returns the transaction when it belongs to the user', async () => {
-    const transaction = {
-      id: 'tx-1',
-      accountId,
-      amount: 20,
-      type: TransactionType.EXPENSE,
-    };
-    fake.transaction.findFirst.mockResolvedValue(transaction);
+  it('locks the row with FOR UPDATE and passes the ids as parameters', async () => {
+    fake.$queryRaw.mockResolvedValue([{ id: 'tx-1', accountId }]);
 
-    await expect(
-      validateTransactionAccess(prisma, 'tx-1', userId)
-    ).resolves.toEqual(transaction);
-    expect(fake.transaction.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 'tx-1', userId } })
-    );
+    await lockTransactionForWrite(prisma, 'tx-1', userId);
+
+    const [strings, ...values] = fake.$queryRaw.mock.calls[0];
+    const sql = (strings as string[]).join('?');
+    expect(sql).toContain('FROM "Transaction"');
+    expect(sql).toContain('FOR UPDATE');
+    expect(sql).toContain('"id" = ?');
+    expect(sql).toContain('"userId" = ?');
+    expect(values).toEqual(['tx-1', userId]);
   });
 
-  it('throws when the transaction is missing or someone else’s', async () => {
-    fake.transaction.findFirst.mockResolvedValue(null);
+  it('returns the locked transaction and its account', async () => {
+    fake.$queryRaw.mockResolvedValue([{ id: 'tx-1', accountId }]);
     await expect(
-      validateTransactionAccess(prisma, 'tx-1', userId)
-    ).rejects.toThrow('Transaction not found or access denied');
+      lockTransactionForWrite(prisma, 'tx-1', userId)
+    ).resolves.toEqual({ id: 'tx-1', accountId });
+  });
+
+  it('returns null when the transaction is missing or someone else’s', async () => {
+    fake.$queryRaw.mockResolvedValue([]);
+    await expect(
+      lockTransactionForWrite(prisma, 'tx-1', userId)
+    ).resolves.toBeNull();
   });
 });

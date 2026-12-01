@@ -308,12 +308,10 @@ export function useUpdateTransaction() {
       // Invalidate and update related queries
       queryClient.invalidateQueries({ queryKey: accountsKeys.lists() });
       queryClient.invalidateQueries({ queryKey: transactionsKeys.lists() });
-      queryClient.invalidateQueries({
-        queryKey: accountsKeys.detail(updatedTransaction.accountId),
-      });
-      queryClient.invalidateQueries({
-        queryKey: accountStatisticsKeys.detail(updatedTransaction.accountId),
-      });
+      // Every account, not only the transaction's: a move changes the balance
+      // and statistics of the account it left as well.
+      queryClient.invalidateQueries({ queryKey: accountsKeys.details() });
+      queryClient.invalidateQueries({ queryKey: accountStatisticsKeys.all });
       queryClient.setQueryData(
         transactionsKeys.detail(updatedTransaction.id),
         updatedTransaction

@@ -165,6 +165,9 @@ its pre-commit hook, and GitHub secret scanning, and keeps all of them.
   recomputed.
 - A server error shows an error page with a retry, not Next's generic page.
 - `POST /api/accounts` answers 400, not 500, to invalid input.
+- Done 2026-12-01, pending a signed-in browser check: also the edit form's
+  future-date check; moves stay within one currency, and every transaction
+  edit or delete locks the transaction row before its accounts.
 
 ### Week 2: shared household
 

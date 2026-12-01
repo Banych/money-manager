@@ -180,14 +180,64 @@ describe('editTransactionValidator', () => {
     ).toBe(false);
   });
 
-  it('turns an empty description and category into undefined', () => {
+  it('turns an empty description and category into null, to clear them', () => {
     const parsed = editTransactionValidator.parse({
       id: transactionId,
       description: '',
       category: '',
     });
+    expect(parsed.description).toBeNull();
+    expect(parsed.category).toBeNull();
+  });
+
+  it('accepts null to clear the description and category', () => {
+    const parsed = editTransactionValidator.parse({
+      id: transactionId,
+      description: null,
+      category: null,
+    });
+    expect(parsed.description).toBeNull();
+    expect(parsed.category).toBeNull();
+  });
+
+  it('leaves a missing description and category undefined, to keep them', () => {
+    const parsed = editTransactionValidator.parse({ id: transactionId });
     expect(parsed.description).toBeUndefined();
     expect(parsed.category).toBeUndefined();
+  });
+
+  it('accepts an account id to move the transaction', () => {
+    expect(
+      editTransactionValidator.parse({ id: transactionId, accountId: 'acc-2' })
+        .accountId
+    ).toBe('acc-2');
+  });
+
+  it('rejects an empty account id', () => {
+    expect(
+      editTransactionValidator.safeParse({ id: transactionId, accountId: '' })
+        .success
+    ).toBe(false);
+  });
+
+  it('accepts a device clock up to 5 minutes ahead of the server', () => {
+    expect(
+      editTransactionValidator.safeParse({
+        id: transactionId,
+        date: '2026-11-11T14:05:00.000+02:00',
+      }).success
+    ).toBe(true);
+  });
+
+  it('rejects a date more than 5 minutes after the server time', () => {
+    const result = editTransactionValidator.safeParse({
+      id: transactionId,
+      date: '2026-11-11T12:05:01.000Z',
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].message).toBe(
+      'Date cannot be in the future'
+    );
   });
 
   it('rejects a date that cannot be parsed', () => {
