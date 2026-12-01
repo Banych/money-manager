@@ -4,8 +4,11 @@
 //
 //   node scripts/check-money-migration.cjs before [--users=1] > before.txt
 //   node scripts/check-money-migration.cjs after > after.txt
-//   diff <(sed -n '/^== per account/,/^== end/p' before.txt) \
-//        <(sed -n '/^== per account/,/^== end/p' after.txt)
+//   diff <(sed -n '/^== row counts/,/^== end compared/p' before.txt) \
+//        <(sed -n '/^== row counts/,/^== end compared/p' after.txt)
+//
+// The diffed block (row counts, per-account lines, mismatches) must be
+// identical; the checks that run in one phase only come after it.
 //
 // Pass: equal row counts, no amounts below the cent before, identical
 // per-account lines, no balance mismatches, and after the migration one
@@ -92,13 +95,6 @@ async function main(db) {
     fail(`expected ${expectedUsers} User rows, found ${num(counts.User)}`);
   }
 
-  if (phase === 'before') {
-    console.log('== below the cent (expected none)');
-    const rows = await db.$queryRawUnsafe(SUB_CENT);
-    for (const row of rows) console.log(`${row.column} ${row.id} ${row.value}`);
-    if (rows.length) fail(`${rows.length} values have digits below the cent`);
-  }
-
   console.log('== per account: id balance openingBalance income expense');
   const accounts = await db.$queryRawUnsafe(PER_ACCOUNT);
   for (const a of accounts) {
@@ -120,6 +116,14 @@ async function main(db) {
     }
   }
   if (mismatches) fail(`${mismatches} accounts do not add up`);
+  console.log('== end compared');
+
+  if (phase === 'before') {
+    console.log('== below the cent (expected none)');
+    const rows = await db.$queryRawUnsafe(SUB_CENT);
+    for (const row of rows) console.log(`${row.column} ${row.id} ${row.value}`);
+    if (rows.length) fail(`${rows.length} values have digits below the cent`);
+  }
 
   if (phase === 'after') {
     console.log('== household');
