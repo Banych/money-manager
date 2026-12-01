@@ -64,6 +64,19 @@ describe('POST /api/accounts', () => {
     });
   });
 
+  it('answers 400 to a malformed JSON body', async () => {
+    const response = await POST(
+      new Request('http://localhost/api/accounts', {
+        method: 'POST',
+        body: '{not json',
+      })
+    );
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toBe('Invalid JSON in request body');
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it('answers 401 when signed out', async () => {
     getAuthSession.mockResolvedValue(null);
 
