@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PrismaClient, TransactionType } from '@/generated/prisma';
+import { Prisma, PrismaClient, TransactionType } from '@/generated/prisma';
 import {
   getAccountNetTransactions,
   lockAccountForBalanceWrite,
@@ -133,6 +133,16 @@ describe('lockAccountForBalanceWrite', () => {
       lockAccountForBalanceWrite(prisma, accountId, userId)
     ).resolves.toBeNull();
   });
+
+  // Once the column is numeric, $queryRaw is expected to hand back a Decimal.
+  it('returns openingBalance as a number when the row holds a Decimal', async () => {
+    fake.$queryRaw.mockResolvedValue([
+      { id: accountId, openingBalance: new Prisma.Decimal('100.25') },
+    ]);
+    const locked = await lockAccountForBalanceWrite(prisma, accountId, userId);
+    expect(locked).toEqual({ id: accountId, openingBalance: 100.25 });
+    expect(typeof locked?.openingBalance).toBe('number');
+  });
 });
 
 describe('recomputeAccountBalance', () => {
@@ -170,6 +180,18 @@ describe('recomputeAccountBalance', () => {
     const result = await recomputeAccountBalance(prisma, accountId, userId);
 
     expect(result.balance).toBe(-150.75);
+  });
+
+  it('adds a Decimal openingBalance arithmetically, not as a string', async () => {
+    fake.$queryRaw.mockResolvedValue([
+      { id: accountId, openingBalance: new Prisma.Decimal('100') },
+    ]);
+    sumsByType(fake, 50, 0);
+    fake.transaction.findFirst.mockResolvedValue(null);
+
+    const result = await recomputeAccountBalance(prisma, accountId, userId);
+
+    expect(result.balance).toBe(150);
   });
 
   it('sets lastActivity to null when the account has no transactions', async () => {

@@ -171,7 +171,10 @@ Paths are relative to the repository root.
   `balance = openingBalance + Σ income − Σ expense`, rounded to cents. Any
   write that derives one of the two columns from the transaction sums (the
   recompute, `PUT /api/accounts/[id]` with a balance) calls
-  `lockAccountForBalanceWrite()` first, inside `db.$transaction`.
+  `lockAccountForBalanceWrite()` first, inside `db.$transaction`. A money
+  column read through `$queryRaw` goes through `Number()`, as that helper's
+  `openingBalance` does: on a `numeric` column it is expected to arrive as a
+  `Prisma.Decimal`, and `Decimal + number` concatenates strings.
 - `PUT /api/transactions/[id]` edits and moves a transaction: a missing field
   keeps its value, `''` or `null` clears the description or category. A new
   `accountId` moves it only between the user's accounts of one currency
