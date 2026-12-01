@@ -210,6 +210,9 @@ Paths are relative to the repository root.
   Its Ignored Build Step skips any build whose diff since the last deployed
   commit touches only `*.md`, `docs/` and `.claude/` (`git diff --quiet
 ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ':(exclude)*.md' …`). So a
-  Redeploy of the same commit is always cancelled (observed 2026-11-14), and a
+  Redeploy of the same commit is always cancelled (observed 2026-11-14); a
+  new PR whose newest commit is docs-only gets no preview even when earlier
+  commits change code (PR 87, 2026-12-01; probably no previous SHA on a new
+  branch, so the step compares against `HEAD^`, unconfirmed), and a
   changed environment variable reaches production only with the next merge
   that touches other files, or a redeploy with that step cleared.
