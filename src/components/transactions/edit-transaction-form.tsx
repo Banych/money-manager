@@ -23,7 +23,6 @@ import {
 import { DEFAULT_CATEGORIES } from '@/constants/categories';
 import { Transaction, TransactionType } from '@/generated/prisma';
 import { useUpdateTransaction } from '@/hooks/useTransactions';
-import { formatDateTime } from '@/lib/date';
 import {
   EditTransactionData,
   editTransactionValidator,
@@ -49,7 +48,7 @@ const EditTransactionForm: FC<EditTransactionFormProps> = ({
       id: initialTransaction.id,
       amount: initialTransaction.amount,
       description: initialTransaction.description || '',
-      date: initialTransaction.date.toISOString().slice(0, 16),
+      date: initialTransaction.date.toISOString(),
       category: initialTransaction.category || 'Other',
       type: initialTransaction.type || TransactionType.EXPENSE,
     },
@@ -185,7 +184,7 @@ const EditTransactionForm: FC<EditTransactionFormProps> = ({
                 <DateTimePicker
                   {...field}
                   onChange={(date) => {
-                    field.onChange(date ? formatDateTime(date) : '');
+                    field.onChange(date ? date.toISOString() : '');
                   }}
                   value={field.value ? new Date(field.value) : new Date()}
                 />

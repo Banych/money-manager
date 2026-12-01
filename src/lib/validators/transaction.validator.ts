@@ -1,6 +1,11 @@
 import { TransactionType } from '@/generated/prisma';
-import { isBefore } from 'date-fns';
 import { z } from 'zod';
+
+/**
+ * How far past the server's clock a transaction date may be. The form sends
+ * the device's "now", and a phone's clock can run ahead of the server's.
+ */
+export const FUTURE_DATE_TOLERANCE_MS = 5 * 60 * 1000;
 
 const zTransactionType = z.enum(TransactionType);
 
@@ -31,9 +36,7 @@ export const createTransactionValidator = z.object({
       message: 'Date must be a valid date string',
     })
     .refine(
-      (date) => {
-        return isBefore(date, new Date());
-      },
+      (date) => Date.parse(date) <= Date.now() + FUTURE_DATE_TOLERANCE_MS,
       { message: 'Date cannot be in the future' }
     ),
   accountId: z.string().min(1, 'Account ID is required'),

@@ -24,7 +24,6 @@ import { DEFAULT_CATEGORIES } from '@/constants/categories';
 import { TransactionType } from '@/generated/prisma';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useCreateTransaction } from '@/hooks/useTransactions';
-import { formatDateTime } from '@/lib/date';
 import {
   CreateTransactionData,
   createTransactionValidator,
@@ -58,7 +57,7 @@ const TransactionForm = ({
       description: '',
       type: defaultType || TransactionType.EXPENSE,
       category: '',
-      date: formatDateTime(new Date()),
+      date: new Date().toISOString(),
       accountId: defaultAccountId || '',
     },
     mode: 'onTouched',
@@ -263,7 +262,7 @@ const TransactionForm = ({
                 <DateTimePicker
                   {...field}
                   onChange={(date) => {
-                    field.onChange(date ? formatDateTime(date) : '');
+                    field.onChange(date ? date.toISOString() : '');
                   }}
                   value={field.value ? new Date(field.value) : new Date()}
                 />
