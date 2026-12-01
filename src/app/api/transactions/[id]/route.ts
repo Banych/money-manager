@@ -1,6 +1,9 @@
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
-import { recomputeAccountBalance } from '@/lib/transactions/balance';
+import {
+  lockAccountForBalanceWrite,
+  recomputeAccountBalance,
+} from '@/lib/transactions/balance';
 import { editTransactionValidator } from '@/lib/validators/transaction.validator';
 import { NextRequest, NextResponse } from 'next/server';
 import { z, ZodError } from 'zod';
@@ -41,36 +44,68 @@ export async function PUT(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await req.json();
+    let body;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json(
+        { error: 'Invalid JSON in request body' },
+        { status: 400 }
+      );
+    }
     const parsed = editTransactionValidator.parse({ id, ...body });
+    const userId = session.user.id;
 
     const result = await db.$transaction(async (prisma) => {
       const existing = await prisma.transaction.findFirst({
-        where: { id, userId: session.user.id },
+        where: { id, userId },
       });
       if (!existing) {
         throw new Error('NOT_FOUND');
       }
 
+      const targetAccountId = parsed.accountId ?? existing.accountId;
+      const isMove = targetAccountId !== existing.accountId;
+      // Sorted, so every write that touches both accounts locks them in the
+      // same order and two moves in opposite directions cannot deadlock.
+      const accountIds = [existing.accountId, targetAccountId]
+        .filter((accountId, i, all) => all.indexOf(accountId) === i)
+        .sort();
+
+      if (isMove) {
+        for (const accountId of accountIds) {
+          if (!(await lockAccountForBalanceWrite(prisma, accountId, userId))) {
+            throw new Error('ACCOUNT_NOT_FOUND');
+          }
+        }
+        const accounts = await prisma.financialAccount.findMany({
+          where: { id: { in: accountIds }, userId },
+          select: { id: true, currency: true },
+        });
+        if (new Set(accounts.map((account) => account.currency)).size > 1) {
+          throw new Error('CURRENCY_MISMATCH');
+        }
+      }
+
+      // undefined leaves a column as it is; null (a cleared field) empties it.
       const updated = await prisma.transaction.update({
         where: { id },
         data: {
-          amount: parsed.amount ?? existing.amount,
-          description: parsed.description ?? existing.description,
-          type: parsed.type ?? existing.type,
-          category: parsed.category ?? existing.category,
-          date: parsed.date ? new Date(parsed.date) : existing.date,
+          amount: parsed.amount,
+          description: parsed.description,
+          type: parsed.type,
+          category: parsed.category,
+          date: parsed.date ? new Date(parsed.date) : undefined,
+          accountId: isMove ? targetAccountId : undefined,
         },
         include: {
           account: { select: { id: true, name: true, currency: true } },
         },
       });
 
-      await recomputeAccountBalance(
-        prisma,
-        existing.accountId,
-        session.user.id
-      );
+      for (const accountId of accountIds) {
+        await recomputeAccountBalance(prisma, accountId, userId);
+      }
       return updated;
     });
 
@@ -84,6 +119,17 @@ export async function PUT(
     }
     if (error instanceof Error && error.message === 'NOT_FOUND') {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
+    if (error instanceof Error && error.message === 'ACCOUNT_NOT_FOUND') {
+      return NextResponse.json({ error: 'Account not found' }, { status: 404 });
+    }
+    if (error instanceof Error && error.message === 'CURRENCY_MISMATCH') {
+      return NextResponse.json(
+        {
+          error: 'Cannot move a transaction to an account in another currency',
+        },
+        { status: 400 }
+      );
     }
     return NextResponse.json(
       { error: 'Failed to update transaction' },

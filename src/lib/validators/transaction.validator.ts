@@ -16,6 +16,22 @@ const transactionDate = z.iso.datetime({
   error: 'Date must be an ISO date-time with a timezone',
 });
 
+/** A transaction date no later than the server's clock plus the tolerance. */
+const pastTransactionDate = transactionDate.refine(
+  (date) => Date.parse(date) <= Date.now() + FUTURE_DATE_TOLERANCE_MS,
+  { message: 'Date cannot be in the future' }
+);
+
+/**
+ * An edit's optional text field: missing keeps the stored value, while an
+ * empty string or null clears it (null is what the route writes).
+ */
+const clearableText = z
+  .string()
+  .nullable()
+  .transform((val) => (val === '' ? null : val))
+  .optional();
+
 const zTransactionType = z.enum(TransactionType);
 
 export const createTransactionValidator = z.object({
@@ -39,10 +55,7 @@ export const createTransactionValidator = z.object({
     .min(1, 'Category must be at least 1 character')
     .or(z.literal('').transform(() => undefined))
     .optional(),
-  date: transactionDate.refine(
-    (date) => Date.parse(date) <= Date.now() + FUTURE_DATE_TOLERANCE_MS,
-    { message: 'Date cannot be in the future' }
-  ),
+  date: pastTransactionDate,
   accountId: z.string().min(1, 'Account ID is required'),
 });
 
@@ -55,16 +68,13 @@ export const editTransactionValidator = z.object({
     .positive('Amount must be greater than zero')
     .max(1000000, 'Amount cannot exceed 1,000,000')
     .optional(),
-  description: z
-    .string()
-    .transform((val) => (val === '' ? undefined : val))
-    .optional(),
+  description: clearableText,
   type: zTransactionType.optional(),
-  category: z
-    .string()
-    .transform((val) => (val === '' ? undefined : val))
-    .optional(),
-  date: transactionDate.optional(),
+  category: clearableText,
+  date: pastTransactionDate.optional(),
+  accountId: z.string().min(1, 'Account ID is required').optional(),
 });
 
 export type EditTransactionData = z.infer<typeof editTransactionValidator>;
+/** The edit form's values, before the validator turns '' into null. */
+export type EditTransactionInput = z.input<typeof editTransactionValidator>;
