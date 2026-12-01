@@ -9,9 +9,8 @@ fix, not a tick.
 
 ## Setup
 
-- [ ] Main checkout on the branch under test (`master` for the merged ones,
-      `fix/edit-traps-error-pages` for PR #89), then `yarn install` and
-      `yarn dev`.
+- [ ] Main checkout on an up-to-date `master` (all three PRs are merged), then
+      `yarn install` and `yarn dev`.
 - [ ] Signed in. If `.env` was pointed at another database since the last
       sign-in, sign out and back in first (`CLAUDE.md`, the token trap).
 - [ ] Smoke-test data: two EUR accounts and one USD account, named
@@ -39,7 +38,7 @@ Override the browser timezone in DevTools (Sensors → Location → timezone).
 - [ ] Accounts in two currencies: one balance total per currency, and one
       Income/Expenses/Net row per currency; nothing adds EUR to USD.
 
-## Issue 4: edit traps and error pages (PR #89, open)
+## Issue 4: edit traps and error pages (PR #89, merged)
 
 - [ ] Edit a transaction with a description and a category: clear the
       description, pick "No category", save, reload. Both are empty; nothing
