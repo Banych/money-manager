@@ -141,6 +141,11 @@ Paths are relative to the repository root.
   → sign-in page `src/app/auth/signin/page.tsx`. `getAuthSession()` returns
   `null` for a session without `user.id`, because owner filters use it and
   Prisma reads `userId: undefined` as no filter.
+- Client-side, the landing page's `AuthRedirect`
+  (`src/components/auth-redirect.tsx`) sends a `useSession()` whose `status` is
+  `authenticated` on to `/dashboard`, and the sign-in page sends it to the safe
+  `callbackUrl`; a server check that refuses that session must be matched on
+  the client, or the pages redirect in a loop (household spec, "Revocation").
 - Redirect targets from user input go through `toSafeCallbackPath()`
   (`src/lib/callback-url.ts`), which keeps only same-origin paths; the sign-in
   page uses it for `callbackUrl`.
@@ -224,6 +229,10 @@ Paths are relative to the repository root.
   `router.refresh()` then `reset()`, so a server render is retried too) and
   `src/app/global-error.tsx` (the root layout itself failing; its own
   `<html>`). Both show only the error's digest, never its message.
+- Money is formatted in two places: `formatCurrency` in
+  `src/components/accounts/account-details-data.ts` and `formatBalance` in
+  `src/constants/accounts.ts` (account cards and overview, and the dashboard
+  widgets).
 - `src/components/accounts/account-details-data.ts` holds only
   `formatCurrency`, and `account-insights.ts` only display helpers; the
   account card's trend and activity come from the statistics API
