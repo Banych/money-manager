@@ -24,7 +24,9 @@ const {
 });
 
 vi.mock('@/lib/auth', () => ({ getAuthSession }));
-vi.mock('@/lib/transactions/balance', () => ({
+vi.mock('@/lib/transactions/balance', async (importOriginal) => ({
+  // roundToCents stays real; the locks and the recompute are spied on.
+  ...(await importOriginal<typeof import('@/lib/transactions/balance')>()),
   lockTransactionForWrite,
   lockAccountForBalanceWrite,
   recomputeAccountBalance,
@@ -39,6 +41,8 @@ vi.mock('@/lib/db', () => ({
     $transaction: (fn: (tx: typeof prisma) => unknown) => fn(prisma),
   },
 }));
+
+import { Prisma } from '@/generated/prisma';
 
 import { DELETE, PUT } from '@/app/api/transactions/[id]/route';
 
@@ -270,5 +274,23 @@ describe('DELETE /api/transactions/[id]', () => {
     expect(response.status).toBe(404);
     expect(remove).not.toHaveBeenCalled();
     expect(recomputeAccountBalance).not.toHaveBeenCalled();
+  });
+});
+
+describe('PUT /api/transactions/[id] money', () => {
+  it('rounds the amount to cents before writing', async () => {
+    await putJson({ amount: 12.345 });
+    expect(update.mock.calls[0][0].data.amount).toBe(12.35);
+  });
+
+  it('answers with the amount as a JSON number', async () => {
+    update.mockImplementation(async () => ({
+      ...existing,
+      amount: new Prisma.Decimal('12.30'),
+      account: { id: 'acc-b', name: 'Wallet', currency: 'EUR' },
+    }));
+    const response = await putJson({ amount: 12.3 });
+    expect(response.status).toBe(200);
+    expect((await response.json()).amount).toBe(12.3);
   });
 });

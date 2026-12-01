@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Prisma } from '@/generated/prisma';
+
 const { accountFindMany, transactionFindMany, getAuthSession } = vi.hoisted(
   () => ({
     accountFindMany: vi.fn(),
@@ -47,8 +49,8 @@ describe('GET /api/export/accounts', () => {
         name: 'Main, shared',
         type: 'BANK_ACCOUNT',
         currency: 'EUR',
-        openingBalance: 100,
-        balance: 87.5,
+        openingBalance: new Prisma.Decimal('100'),
+        balance: new Prisma.Decimal('-87.5'),
         createdAt: new Date('2026-11-10T09:00:00.000Z'),
       },
     ]);
@@ -64,7 +66,7 @@ describe('GET /api/export/accounts', () => {
     );
     expect(await lines(response)).toEqual([
       'id,name,type,currency,openingBalance,balance,createdAt',
-      'acc-1,"Main, shared",BANK_ACCOUNT,EUR,100,87.5,2026-11-10T09:00:00.000Z',
+      'acc-1,"Main, shared",BANK_ACCOUNT,EUR,100.00,-87.50,2026-11-10T09:00:00.000Z',
       '',
     ]);
   });
@@ -91,7 +93,7 @@ describe('GET /api/export/transactions', () => {
         id: 'tx-1',
         date: new Date('2026-11-12T00:00:00.000Z'),
         type: 'EXPENSE',
-        amount: 12.5,
+        amount: new Prisma.Decimal('12.5'),
         accountId: 'acc-1',
         account: { name: 'Wallet', currency: 'EUR' },
         category: 'Groceries',
@@ -114,7 +116,7 @@ describe('GET /api/export/transactions', () => {
     );
     expect(await lines(response)).toEqual([
       'id,date,type,amount,currency,accountId,accountName,category,description,receiptUrl,createdAt',
-      'tx-1,2026-11-12T00:00:00.000Z,EXPENSE,12.5,EUR,acc-1,Wallet,Groceries,"\'=cmd|""/c calc""!A1",,2026-11-12T08:30:00.000Z',
+      'tx-1,2026-11-12T00:00:00.000Z,EXPENSE,12.50,EUR,acc-1,Wallet,Groceries,"\'=cmd|""/c calc""!A1",,2026-11-12T08:30:00.000Z',
       '',
     ]);
   });

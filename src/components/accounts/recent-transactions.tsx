@@ -6,13 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import EmptyState from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { FinancialAccount } from '@/generated/prisma';
 import { useAccountTransactions } from '@/hooks/useTransactions';
 import { ShoppingBag } from 'lucide-react';
 import Link from 'next/link';
+import type { FinancialAccountJson } from '@/lib/money';
 
 interface RecentTransactionsProps {
-  account: FinancialAccount;
+  account: FinancialAccountJson;
   limit?: number;
 }
 

@@ -108,6 +108,16 @@ Not exercised; assumed from the documentation:
 - **In place.** Overwrites `prod` with the backup and keeps its connection
   strings. Everything written after the backup is lost.
 
+## Checking the household migration
+
+`scripts/check-money-migration.cjs` (read-only) runs before and after the
+household and decimal money migration (issue 6), on `nonprod` first and then
+on `prod` in the same subshell as the deploy: `before` (on `prod` with
+`--users=1`) and `after`, each saved to a file; the per-account sections must
+be identical. Its header has the commands. It exits 1 on any failed
+expectation. Not yet run against a database (written 2026-12-01 on a machine
+without one).
+
 ## Open
 
 - Whether Starter can take a backup on demand. The household migration (issue

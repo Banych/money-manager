@@ -2,6 +2,7 @@ import EditAccountForm from '@/components/accounts/edit-account-form';
 import BackButton from '@/components/back-button';
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { toJsonMoney } from '@/lib/money';
 import { notFound, redirect } from 'next/navigation';
 import { FC } from 'react';
 
@@ -42,7 +43,7 @@ const EditAccountPage: FC<EditAccountPageProps> = async ({ params }) => {
           </p>
         </div>
       </div>
-      <EditAccountForm initialAccount={account} />
+      <EditAccountForm initialAccount={toJsonMoney(account)} />
     </div>
   );
 };

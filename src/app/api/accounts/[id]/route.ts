@@ -1,6 +1,7 @@
 import { getAuthSession } from '@/lib/auth';
 import { Prisma } from '@/generated/prisma';
 import { db } from '@/lib/db';
+import { moneyToNumber, toJsonMoney } from '@/lib/money';
 import {
   getAccountNetTransactions,
   lockAccountForBalanceWrite,
@@ -33,7 +34,7 @@ export async function GET(
       return NextResponse.json({ error: 'Account not found' }, { status: 404 });
     }
 
-    return NextResponse.json(account, { status: 200 });
+    return NextResponse.json(toJsonMoney(account), { status: 200 });
   } catch (error) {
     // Log error for debugging in development/staging
     if (process.env.NODE_ENV !== 'production') {
@@ -116,8 +117,9 @@ export async function PUT(
         const locked = await lockAccountForBalanceWrite(prisma, id, userId);
         if (!locked) throw new Error('Account not found');
         const net = await getAccountNetTransactions(prisma, id, userId);
-        updateData.balance = roundToCents(balance);
-        updateData.openingBalance = roundToCents(balance - net);
+        const current = new Prisma.Decimal(roundToCents(balance));
+        updateData.balance = current;
+        updateData.openingBalance = current.minus(net);
       }
 
       return prisma.financialAccount.update({
@@ -126,7 +128,7 @@ export async function PUT(
       });
     });
 
-    return NextResponse.json(account, { status: 200 });
+    return NextResponse.json(toJsonMoney(account), { status: 200 });
   } catch (error) {
     // Log error for debugging in development/staging
     if (process.env.NODE_ENV !== 'production') {
@@ -177,12 +179,12 @@ export async function DELETE(
       return NextResponse.json({ error: 'Account not found' }, { status: 404 });
     }
 
-    if (existingAccount.balance !== 0) {
+    if (!existingAccount.balance.isZero()) {
       return NextResponse.json(
         {
           error: 'NonZeroBalance',
           message: 'Account balance must be zero before deletion.',
-          balance: existingAccount.balance,
+          balance: moneyToNumber(existingAccount.balance),
         },
         { status: 409 }
       );

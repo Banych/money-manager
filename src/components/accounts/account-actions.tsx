@@ -2,13 +2,14 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { FinancialAccount, TransactionType } from '@/generated/prisma';
+import { TransactionType } from '@/generated/prisma';
 import { Edit3, Plus, Settings, TrendingDown, TrendingUp } from 'lucide-react';
 import Link from 'next/link';
 import DeleteAccountButton from './delete-account-button';
+import type { FinancialAccountJson } from '@/lib/money';
 
 interface AccountActionsProps {
-  account: FinancialAccount;
+  account: FinancialAccountJson;
 }
 
 export default function AccountActions({ account }: AccountActionsProps) {

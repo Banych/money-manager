@@ -2,6 +2,7 @@ import EditAccountForm from '@/components/accounts/edit-account-form';
 import InterceptedModal from '@/components/ui/intercepted-modal';
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { toJsonMoney } from '@/lib/money';
 import { notFound, redirect } from 'next/navigation';
 
 type EditAccountPageProps = {
@@ -37,7 +38,7 @@ export default async function EditAccountPage({
       title="Edit Account"
       description="Update your account details below."
     >
-      <EditAccountForm initialAccount={account} />
+      <EditAccountForm initialAccount={toJsonMoney(account)} />
     </InterceptedModal>
   );
 }

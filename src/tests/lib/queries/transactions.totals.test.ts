@@ -1,23 +1,37 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { TransactionType } from '@/generated/prisma';
+import { Prisma, TransactionType } from '@/generated/prisma';
 
-const { transactionGroupBy, accountFindMany, accountGroupBy } = vi.hoisted(
-  () => ({
-    transactionGroupBy: vi.fn(),
-    accountFindMany: vi.fn(),
-    accountGroupBy: vi.fn(),
-  })
-);
+const D = (value: number) => new Prisma.Decimal(value);
+
+const {
+  transactionGroupBy,
+  transactionFindMany,
+  transactionCount,
+  accountFindMany,
+  accountGroupBy,
+} = vi.hoisted(() => ({
+  transactionGroupBy: vi.fn(),
+  transactionFindMany: vi.fn(),
+  transactionCount: vi.fn(),
+  accountFindMany: vi.fn(),
+  accountGroupBy: vi.fn(),
+}));
 
 vi.mock('@/lib/db', () => ({
   db: {
-    transaction: { groupBy: transactionGroupBy },
+    transaction: {
+      groupBy: transactionGroupBy,
+      findMany: transactionFindMany,
+      count: transactionCount,
+    },
     financialAccount: { findMany: accountFindMany, groupBy: accountGroupBy },
   },
 }));
 
 import {
+  getAccountTransactions,
+  getAllTransactions,
   getBalanceTotals,
   getTransactionTotals,
 } from '@/lib/queries/transactions';
@@ -38,13 +52,13 @@ describe('getTransactionTotals', () => {
       {
         accountId: 'a1',
         type: TransactionType.EXPENSE,
-        _sum: { amount: 250 },
+        _sum: { amount: D(250) },
         _count: { _all: 25 },
       },
       {
         accountId: 'a1',
         type: TransactionType.INCOME,
-        _sum: { amount: 1000 },
+        _sum: { amount: D(1000) },
         _count: { _all: 1 },
       },
     ]);
@@ -82,8 +96,8 @@ describe('getTransactionTotals', () => {
 describe('getBalanceTotals', () => {
   it('sums every account of the user per currency', async () => {
     accountGroupBy.mockResolvedValue([
-      { currency: 'EUR', _sum: { balance: 1500 }, _count: { _all: 5 } },
-      { currency: 'USD', _sum: { balance: 20 }, _count: { _all: 1 } },
+      { currency: 'EUR', _sum: { balance: D(1500) }, _count: { _all: 5 } },
+      { currency: 'USD', _sum: { balance: D(20) }, _count: { _all: 1 } },
     ]);
 
     expect(await getBalanceTotals('user-1')).toEqual([
@@ -93,5 +107,33 @@ describe('getBalanceTotals', () => {
     const args = accountGroupBy.mock.calls[0][0];
     expect(args.where).toEqual({ userId: 'user-1' });
     expect(args).not.toHaveProperty('take');
+  });
+});
+
+describe('transaction lists', () => {
+  const row = {
+    id: 't1',
+    amount: new Prisma.Decimal('12.30'),
+    date: new Date('2026-12-01T10:00:00.000Z'),
+    account: { id: 'a1', name: 'Cash', currency: 'EUR', type: 'CASH' },
+  };
+
+  beforeEach(() => {
+    transactionFindMany.mockReset().mockResolvedValue([row]);
+    transactionCount.mockReset().mockResolvedValue(1);
+  });
+
+  it('getAllTransactions returns amounts as numbers', async () => {
+    const result = await getAllTransactions({ userId: 'user-1' });
+    expect(result.data[0].amount).toBe(12.3);
+    expect(result.data[0].date).toBe(row.date);
+  });
+
+  it('getAccountTransactions returns amounts as numbers', async () => {
+    const result = await getAccountTransactions({
+      userId: 'user-1',
+      accountId: 'a1',
+    });
+    expect(result.data[0].amount).toBe(12.3);
   });
 });

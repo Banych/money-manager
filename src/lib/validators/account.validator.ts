@@ -3,10 +3,20 @@ import { z } from 'zod';
 
 const zFinancialAccountType = z.enum(FinancialAccountType);
 
+/**
+ * An account balance: negative allowed (credit cards, lines of credit), capped
+ * well inside DECIMAL(14,2), whose overflow would fail the write with a 500.
+ */
+export const MAX_ACCOUNT_BALANCE = 1_000_000_000;
+const accountBalance = z
+  .number()
+  .min(-MAX_ACCOUNT_BALANCE, 'Balance cannot be below -1,000,000,000')
+  .max(MAX_ACCOUNT_BALANCE, 'Balance cannot exceed 1,000,000,000');
+
 export const createAccountValidator = z
   .object({
     name: z.string().min(3, 'Name must be at least 3 characters long'),
-    balance: z.number(), // Allow negative balances for credit cards, lines of credit, etc.
+    balance: accountBalance,
     currency: z.string().min(1, 'Currency is required'),
     type: zFinancialAccountType,
   })
@@ -34,7 +44,7 @@ export const updateAccountValidator = z
       .string()
       .min(3, 'Name must be at least 3 characters long')
       .optional(),
-    balance: z.number().optional(),
+    balance: accountBalance.optional(),
     currency: z.string().optional(),
     type: zFinancialAccountType.optional(),
   })

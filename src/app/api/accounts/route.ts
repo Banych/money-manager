@@ -1,5 +1,6 @@
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { toJsonMoney } from '@/lib/money';
 import { roundToCents } from '@/lib/transactions/balance';
 import { createAccountValidator } from '@/lib/validators/account.validator';
 import { NextResponse } from 'next/server';
@@ -22,7 +23,7 @@ export async function GET() {
       },
     });
 
-    return NextResponse.json(accounts, { status: 200 });
+    return NextResponse.json(toJsonMoney(accounts), { status: 200 });
   } catch (error) {
     // Log error for debugging in development/staging
     if (process.env.NODE_ENV !== 'production') {
@@ -69,7 +70,7 @@ export async function POST(request: Request) {
       },
     });
 
-    return NextResponse.json(account, { status: 201 });
+    return NextResponse.json(toJsonMoney(account), { status: 201 });
   } catch (error) {
     if (error instanceof ZodError) {
       return NextResponse.json(

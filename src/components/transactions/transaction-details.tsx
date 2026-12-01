@@ -3,15 +3,15 @@
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Transaction } from '@/generated/prisma';
 import { useTransaction } from '@/hooks/useTransactions';
 import { formatDateTime } from '@/lib/date';
 import { Calendar, CreditCard, DollarSign, FileText, Tag } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { FC } from 'react';
+import type { TransactionJson } from '@/lib/money';
 
 type TransactionDetailsProps = {
-  initialTransaction: Transaction & {
+  initialTransaction: TransactionJson & {
     account: {
       id: string;
       name: string;

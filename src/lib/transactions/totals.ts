@@ -1,5 +1,5 @@
-import { TransactionType } from '@/generated/prisma';
-import { roundToCents } from '@/lib/transactions/balance';
+import { Prisma, TransactionType } from '@/generated/prisma';
+import { moneyToNumber, ZERO } from '@/lib/money';
 
 /** Income and expenses of one currency over a period. */
 export type CurrencyTotals = {
@@ -21,7 +21,7 @@ export type TransactionTotals = {
 export type TransactionGroup = {
   accountId: string;
   type: TransactionType;
-  _sum: { amount: number | null };
+  _sum: { amount: Prisma.Decimal | null };
   _count: { _all: number };
 };
 
@@ -38,7 +38,11 @@ export function sumTransactionGroupsByCurrency(
   groups: TransactionGroup[],
   currencyByAccountId: Map<string, string>
 ): TransactionTotals {
-  const totals = new Map<string, CurrencyTotals>();
+  type Sums = Omit<CurrencyTotals, 'income' | 'expenses'> & {
+    income: Prisma.Decimal;
+    expenses: Prisma.Decimal;
+  };
+  const totals = new Map<string, Sums>();
   let count = 0;
 
   for (const group of groups) {
@@ -47,13 +51,16 @@ export function sumTransactionGroupsByCurrency(
 
     const entry = totals.get(currency) ?? {
       currency,
-      income: 0,
-      expenses: 0,
+      income: ZERO,
+      expenses: ZERO,
       count: 0,
     };
-    const amount = group._sum.amount ?? 0;
-    if (group.type === TransactionType.INCOME) entry.income += amount;
-    else if (group.type === TransactionType.EXPENSE) entry.expenses += amount;
+    const amount = group._sum.amount ?? ZERO;
+    if (group.type === TransactionType.INCOME) {
+      entry.income = entry.income.plus(amount);
+    } else if (group.type === TransactionType.EXPENSE) {
+      entry.expenses = entry.expenses.plus(amount);
+    }
     entry.count += group._count._all;
     count += group._count._all;
     totals.set(currency, entry);
@@ -64,8 +71,8 @@ export function sumTransactionGroupsByCurrency(
     currencies: [...totals.values()]
       .map((entry) => ({
         ...entry,
-        income: roundToCents(entry.income),
-        expenses: roundToCents(entry.expenses),
+        income: moneyToNumber(entry.income),
+        expenses: moneyToNumber(entry.expenses),
       }))
       .sort(byUsageThenName),
   };
@@ -82,7 +89,7 @@ export type CurrencyBalance = {
 /** Shape of `db.financialAccount.groupBy({ by: ['currency'] })` rows. */
 export type AccountCurrencyGroup = {
   currency: string;
-  _sum: { balance: number | null };
+  _sum: { balance: Prisma.Decimal | null };
   _count: { _all: number };
 };
 
@@ -93,7 +100,7 @@ export function toCurrencyBalances(
   return groups
     .map((group) => ({
       currency: group.currency,
-      balance: roundToCents(group._sum.balance ?? 0),
+      balance: moneyToNumber(group._sum.balance ?? ZERO),
       count: group._count._all,
     }))
     .sort(byUsageThenName);

@@ -265,3 +265,31 @@ describe('editTransactionValidator', () => {
     ).toBe(true);
   });
 });
+
+describe('amount below a cent', () => {
+  it('rejects 0.004 on create and on edit', () => {
+    const created = createTransactionValidator.safeParse({
+      ...validTransaction,
+      amount: 0.004,
+    });
+    expect(created.error?.issues[0].message).toBe(
+      'Amount must be at least 0.01'
+    );
+    const edited = editTransactionValidator.safeParse({
+      id: 'clh3am8ar0000qzrmn7q1d2k5',
+      amount: 0.004,
+    });
+    expect(edited.error?.issues[0].message).toBe(
+      'Amount must be at least 0.01'
+    );
+  });
+
+  it('accepts 0.01', () => {
+    expect(
+      createTransactionValidator.safeParse({
+        ...validTransaction,
+        amount: 0.01,
+      }).success
+    ).toBe(true);
+  });
+});

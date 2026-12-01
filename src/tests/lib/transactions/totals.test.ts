@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { TransactionType } from '@/generated/prisma';
+import { Prisma, TransactionType } from '@/generated/prisma';
 import {
   sumTransactionGroupsByCurrency,
   toCurrencyBalances,
@@ -15,7 +15,7 @@ const group = (
 ): TransactionGroup => ({
   accountId,
   type,
-  _sum: { amount },
+  _sum: { amount: amount === null ? null : new Prisma.Decimal(amount) },
   _count: { _all: count },
 });
 
@@ -26,6 +26,17 @@ const currencies = new Map([
 ]);
 
 describe('sumTransactionGroupsByCurrency', () => {
+  it('adds Decimal sums exactly and returns numbers', () => {
+    const totals = sumTransactionGroupsByCurrency(
+      [
+        group('eur-1', TransactionType.INCOME, 0.1, 1),
+        group('eur-2', TransactionType.INCOME, 0.2, 1),
+      ],
+      currencies
+    );
+    expect(totals.currencies[0].income).toBe(0.3);
+  });
+
   it('sums income and expenses per currency across accounts', () => {
     expect(
       sumTransactionGroupsByCurrency(
@@ -112,13 +123,17 @@ describe('sumTransactionGroupsByCurrency', () => {
 });
 
 describe('toCurrencyBalances', () => {
-  it('gives one rounded balance per currency, most accounts first', () => {
+  it('gives one balance per currency as a number, most accounts first', () => {
     expect(
       toCurrencyBalances([
-        { currency: 'USD', _sum: { balance: 10 }, _count: { _all: 1 } },
+        {
+          currency: 'USD',
+          _sum: { balance: new Prisma.Decimal('10') },
+          _count: { _all: 1 },
+        },
         {
           currency: 'EUR',
-          _sum: { balance: 100.1 + 200.2 },
+          _sum: { balance: new Prisma.Decimal('300.30') },
           _count: { _all: 4 },
         },
         { currency: 'PLN', _sum: { balance: null }, _count: { _all: 1 } },

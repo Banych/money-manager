@@ -1,9 +1,11 @@
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { toJsonMoney } from '@/lib/money';
 import {
   lockAccountForBalanceWrite,
   lockTransactionForWrite,
   recomputeAccountBalance,
+  roundToCents,
 } from '@/lib/transactions/balance';
 import { editTransactionValidator } from '@/lib/validators/transaction.validator';
 import { NextRequest, NextResponse } from 'next/server';
@@ -25,7 +27,7 @@ export async function GET(
     if (!transaction) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
-    return NextResponse.json(transaction);
+    return NextResponse.json(toJsonMoney(transaction));
   } catch {
     return NextResponse.json(
       { error: 'Failed to fetch transaction' },
@@ -91,7 +93,10 @@ export async function PUT(
       const updated = await prisma.transaction.update({
         where: { id, userId },
         data: {
-          amount: parsed.amount,
+          amount:
+            parsed.amount === undefined
+              ? undefined
+              : roundToCents(parsed.amount),
           description: parsed.description,
           type: parsed.type,
           category: parsed.category,
@@ -109,7 +114,7 @@ export async function PUT(
       return updated;
     });
 
-    return NextResponse.json(result);
+    return NextResponse.json(toJsonMoney(result));
   } catch (error) {
     if (error instanceof ZodError) {
       return NextResponse.json(

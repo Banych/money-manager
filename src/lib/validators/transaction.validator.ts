@@ -34,6 +34,12 @@ const clearableText = z
 
 const zTransactionType = z.enum(TransactionType);
 
+/**
+ * The smallest amount: the server rounds amounts to cents before writing, so
+ * anything below a cent would be stored as zero.
+ */
+const MIN_AMOUNT = 0.01;
+
 export const createTransactionValidator = z.object({
   amount: z
     .number({
@@ -43,6 +49,7 @@ export const createTransactionValidator = z.object({
           : 'Amount must be a number',
     })
     .positive('Amount must be greater than zero')
+    .min(MIN_AMOUNT, 'Amount must be at least 0.01')
     .max(1000000, 'Amount cannot exceed 1,000,000'),
   description: z
     .string()
@@ -66,6 +73,7 @@ export const editTransactionValidator = z.object({
   amount: z
     .number({ error: 'Amount must be a number' })
     .positive('Amount must be greater than zero')
+    .min(MIN_AMOUNT, 'Amount must be at least 0.01')
     .max(1000000, 'Amount cannot exceed 1,000,000')
     .optional(),
   description: clearableText,

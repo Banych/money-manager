@@ -25,15 +25,25 @@ function createFakePrisma() {
   return { fake, prisma: fake as unknown as PrismaClient };
 }
 
+const D = (value: string | number) => new Prisma.Decimal(value);
+/** A Decimal's value as text, for exact comparisons. */
+const text = (value: Prisma.Decimal) => value.toFixed(2);
+
 const accountId = 'account-1';
 const userId = 'user-1';
 
 type Fake = ReturnType<typeof createFakePrisma>['fake'];
 
-function sumsByType(fake: Fake, income: number | null, expense: number | null) {
+function sumsByType(fake: Fake, income: string | null, expense: string | null) {
   fake.transaction.groupBy.mockResolvedValue([
-    { type: TransactionType.INCOME, _sum: { amount: income } },
-    { type: TransactionType.EXPENSE, _sum: { amount: expense } },
+    {
+      type: TransactionType.INCOME,
+      _sum: { amount: income === null ? null : D(income) },
+    },
+    {
+      type: TransactionType.EXPENSE,
+      _sum: { amount: expense === null ? null : D(expense) },
+    },
   ]);
 }
 
@@ -57,15 +67,14 @@ describe('getAccountNetTransactions', () => {
     ({ fake, prisma } = createFakePrisma());
   });
 
-  it('returns income minus expense', async () => {
-    sumsByType(fake, 1500, 420.5);
-    await expect(
-      getAccountNetTransactions(prisma, accountId, userId)
-    ).resolves.toBe(1079.5);
+  it('returns income minus expense as a Decimal', async () => {
+    sumsByType(fake, '1500', '420.5');
+    const net = await getAccountNetTransactions(prisma, accountId, userId);
+    expect(text(net)).toBe('1079.50');
   });
 
   it('sums only the given account of the given user', async () => {
-    sumsByType(fake, 0, 0);
+    sumsByType(fake, '0', '0');
     await getAccountNetTransactions(prisma, accountId, userId);
     expect(fake.transaction.groupBy).toHaveBeenCalledWith({
       by: ['type'],
@@ -76,25 +85,22 @@ describe('getAccountNetTransactions', () => {
 
   it('counts a type with no rows as zero', async () => {
     fake.transaction.groupBy.mockResolvedValue([
-      { type: TransactionType.EXPENSE, _sum: { amount: 30 } },
+      { type: TransactionType.EXPENSE, _sum: { amount: D('30') } },
     ]);
-    await expect(
-      getAccountNetTransactions(prisma, accountId, userId)
-    ).resolves.toBe(-30);
+    const net = await getAccountNetTransactions(prisma, accountId, userId);
+    expect(text(net)).toBe('-30.00');
   });
 
   it('counts a null sum as zero', async () => {
     sumsByType(fake, null, null);
-    await expect(
-      getAccountNetTransactions(prisma, accountId, userId)
-    ).resolves.toBe(0);
+    const net = await getAccountNetTransactions(prisma, accountId, userId);
+    expect(text(net)).toBe('0.00');
   });
 
   it('returns zero for an account with no transactions', async () => {
     fake.transaction.groupBy.mockResolvedValue([]);
-    await expect(
-      getAccountNetTransactions(prisma, accountId, userId)
-    ).resolves.toBe(0);
+    const net = await getAccountNetTransactions(prisma, accountId, userId);
+    expect(text(net)).toBe('0.00');
   });
 });
 
@@ -121,10 +127,12 @@ describe('lockAccountForBalanceWrite', () => {
   });
 
   it('returns the locked account', async () => {
-    fake.$queryRaw.mockResolvedValue([{ id: accountId, openingBalance: 50 }]);
-    await expect(
-      lockAccountForBalanceWrite(prisma, accountId, userId)
-    ).resolves.toEqual({ id: accountId, openingBalance: 50 });
+    fake.$queryRaw.mockResolvedValue([
+      { id: accountId, openingBalance: D('50') },
+    ]);
+    const locked = await lockAccountForBalanceWrite(prisma, accountId, userId);
+    expect(locked?.id).toBe(accountId);
+    expect(text(locked!.openingBalance)).toBe('50.00');
   });
 
   it('returns null when no row matches', async () => {
@@ -134,15 +142,22 @@ describe('lockAccountForBalanceWrite', () => {
     ).resolves.toBeNull();
   });
 
-  // Once the column is numeric, $queryRaw is expected to hand back a Decimal.
-  it('returns openingBalance as a number when the row holds a Decimal', async () => {
-    fake.$queryRaw.mockResolvedValue([
-      { id: accountId, openingBalance: new Prisma.Decimal('100.25') },
-    ]);
-    const locked = await lockAccountForBalanceWrite(prisma, accountId, userId);
-    expect(locked).toEqual({ id: accountId, openingBalance: 100.25 });
-    expect(typeof locked?.openingBalance).toBe('number');
-  });
+  // Nothing types a raw row, so a number or a string is wrapped too.
+  it.each([[D('100.25')], [100.25], ['100.25']])(
+    'returns openingBalance %s as a Decimal',
+    async (raw) => {
+      fake.$queryRaw.mockResolvedValue([
+        { id: accountId, openingBalance: raw },
+      ]);
+      const locked = await lockAccountForBalanceWrite(
+        prisma,
+        accountId,
+        userId
+      );
+      expect(Prisma.Decimal.isDecimal(locked?.openingBalance)).toBe(true);
+      expect(text(locked!.openingBalance)).toBe('100.25');
+    }
+  );
 });
 
 describe('recomputeAccountBalance', () => {
@@ -157,51 +172,63 @@ describe('recomputeAccountBalance', () => {
     }));
   });
 
-  it('stores openingBalance plus income minus expense, rounded to cents', async () => {
-    fake.$queryRaw.mockResolvedValue([{ id: accountId, openingBalance: 0.1 }]);
-    sumsByType(fake, 0.2, 0);
+  it('stores openingBalance plus income minus expense, in Decimal', async () => {
+    fake.$queryRaw.mockResolvedValue([
+      { id: accountId, openingBalance: D('0.1') },
+    ]);
+    sumsByType(fake, '0.2', '0');
     const latest = new Date('2026-11-10T08:30:00.000Z');
     fake.transaction.findFirst.mockResolvedValue({ date: latest });
 
     await recomputeAccountBalance(prisma, accountId, userId);
 
-    expect(fake.financialAccount.update).toHaveBeenCalledWith({
-      where: { id: accountId, userId },
-      data: { balance: 0.3, lastActivity: latest },
-      select: { id: true, balance: true, lastActivity: true },
+    const [call] = fake.financialAccount.update.mock.calls[0];
+    expect(call.where).toEqual({ id: accountId, userId });
+    expect(call.select).toEqual({
+      id: true,
+      balance: true,
+      lastActivity: true,
     });
+    expect(call.data.lastActivity).toBe(latest);
+    expect(Prisma.Decimal.isDecimal(call.data.balance)).toBe(true);
+    expect(text(call.data.balance)).toBe('0.30');
   });
 
   it('can produce a negative balance', async () => {
-    fake.$queryRaw.mockResolvedValue([{ id: accountId, openingBalance: 100 }]);
-    sumsByType(fake, 0, 250.75);
+    fake.$queryRaw.mockResolvedValue([
+      { id: accountId, openingBalance: D('100') },
+    ]);
+    sumsByType(fake, '0', '250.75');
     fake.transaction.findFirst.mockResolvedValue({ date: new Date() });
 
     const result = await recomputeAccountBalance(prisma, accountId, userId);
 
-    expect(result.balance).toBe(-150.75);
+    expect(text(result.balance)).toBe('-150.75');
   });
 
   it('adds a Decimal openingBalance arithmetically, not as a string', async () => {
     fake.$queryRaw.mockResolvedValue([
-      { id: accountId, openingBalance: new Prisma.Decimal('100') },
+      { id: accountId, openingBalance: D('100') },
     ]);
-    sumsByType(fake, 50, 0);
+    sumsByType(fake, '50', '0');
     fake.transaction.findFirst.mockResolvedValue(null);
 
     const result = await recomputeAccountBalance(prisma, accountId, userId);
 
-    expect(result.balance).toBe(150);
+    expect(text(result.balance)).toBe('150.00');
   });
 
   it('sets lastActivity to null when the account has no transactions', async () => {
-    fake.$queryRaw.mockResolvedValue([{ id: accountId, openingBalance: 75 }]);
+    fake.$queryRaw.mockResolvedValue([
+      { id: accountId, openingBalance: D('75') },
+    ]);
     fake.transaction.groupBy.mockResolvedValue([]);
     fake.transaction.findFirst.mockResolvedValue(null);
 
     const result = await recomputeAccountBalance(prisma, accountId, userId);
 
-    expect(result).toEqual({ id: accountId, balance: 75, lastActivity: null });
+    expect(result.lastActivity).toBeNull();
+    expect(text(result.balance)).toBe('75.00');
   });
 
   it('takes lastActivity from the newest transaction of this account and user', async () => {

@@ -84,3 +84,33 @@ describe('POST /api/accounts', () => {
     expect(create).not.toHaveBeenCalled();
   });
 });
+
+describe('POST /api/accounts money', () => {
+  it('answers with balances as JSON numbers', async () => {
+    const { Prisma } = await import('@/generated/prisma');
+    create.mockResolvedValue({
+      id: 'account-1',
+      balance: new Prisma.Decimal('10.50'),
+      openingBalance: new Prisma.Decimal('10.50'),
+    });
+
+    const response = await post({ name: 'Wallet', balance: 10.5 });
+
+    expect(await response.json()).toEqual({
+      id: 'account-1',
+      balance: 10.5,
+      openingBalance: 10.5,
+    });
+  });
+
+  it('answers 400 for a balance past the cap', async () => {
+    const response = await post({
+      name: 'Card',
+      type: 'CREDIT_CARD',
+      balance: 1_000_000_000.01,
+    });
+
+    expect(response.status).toBe(400);
+    expect(create).not.toHaveBeenCalled();
+  });
+});

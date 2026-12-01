@@ -1,7 +1,11 @@
 import { Prisma } from '@/generated/prisma';
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
-import { recomputeAccountBalance } from '@/lib/transactions/balance';
+import { toJsonMoney } from '@/lib/money';
+import {
+  recomputeAccountBalance,
+  roundToCents,
+} from '@/lib/transactions/balance';
 import { transactionQuerySchema } from '@/lib/validators/transaction.query.validator';
 import { createTransactionValidator } from '@/lib/validators/transaction.validator';
 import { NextRequest, NextResponse } from 'next/server';
@@ -76,7 +80,7 @@ export async function GET(req: NextRequest) {
     ]);
 
     return NextResponse.json({
-      data,
+      data: toJsonMoney(data),
       total,
       page: currentPage,
       limit: currentLimit,
@@ -107,6 +111,7 @@ export async function POST(req: NextRequest) {
     // Convert date string to Date object
     const transactionData = {
       ...validatedTransaction,
+      amount: roundToCents(validatedTransaction.amount),
       date: new Date(validatedTransaction.date),
       userId: session.user.id,
     };
@@ -128,7 +133,7 @@ export async function POST(req: NextRequest) {
       return created;
     });
 
-    return NextResponse.json(transaction, { status: 201 });
+    return NextResponse.json(toJsonMoney(transaction), { status: 201 });
   } catch (error) {
     if (error instanceof ZodError) {
       return NextResponse.json(

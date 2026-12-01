@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { Prisma } from '@/generated/prisma';
 import { csvCell, csvDownload, toCsv } from '@/lib/csv';
 
 describe('csvCell', () => {
@@ -89,4 +90,18 @@ describe('csvDownload', () => {
     expect(response.headers.get('Cache-Control')).toBe('no-store');
     expect(await response.text()).toBe('id\r\n');
   });
+});
+
+describe('csvCell with money', () => {
+  it.each([
+    ['12.3', '12.30'],
+    ['-12.30', '-12.30'],
+    ['0', '0.00'],
+    ['999999999999.99', '999999999999.99'],
+  ])(
+    'writes the Decimal %s as %s, with no formula guard',
+    (input, expected) => {
+      expect(csvCell(new Prisma.Decimal(input))).toBe(expected);
+    }
+  );
 });
