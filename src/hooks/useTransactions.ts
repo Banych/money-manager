@@ -3,6 +3,7 @@ import { Transaction, TransactionType } from '@/generated/prisma';
 import { accountsKeys } from '@/hooks/useAccounts';
 import { accountStatisticsKeys } from '@/hooks/useAccountStatistics';
 import { TransactionWithAccount } from '@/lib/db';
+import { TransactionTotals } from '@/lib/transactions/totals';
 import {
   CreateTransactionData,
   EditTransactionData,
@@ -24,6 +25,9 @@ export const transactionsKeys = {
     [...transactionsKeys.lists(), { accountId, ...params }] as const,
   globalList: (params: Record<string, unknown>) =>
     [...transactionsKeys.lists(), 'global', params] as const,
+  // Under lists() so every mutation that invalidates the lists refetches it.
+  totals: (params: { from: string; to: string }) =>
+    [...transactionsKeys.lists(), 'totals', params] as const,
   account: (accountId: string) =>
     [...transactionsKeys.all, 'account', accountId] as const,
   detail: (id: string) => [...transactionsKeys.all, 'detail', id] as const,
@@ -135,6 +139,38 @@ export function useAllTransactions(
     enabled: options.enabled ?? true,
     staleTime: 5 * 60 * 1000, // 5 minutes
     ...queryInitialOptions,
+  });
+}
+
+async function fetchTransactionTotals(
+  from: Date,
+  to: Date
+): Promise<TransactionTotals> {
+  const search = new URLSearchParams({
+    from: from.toISOString(),
+    to: to.toISOString(),
+  });
+  const res = await fetch(`/api/transactions/totals?${search.toString()}`);
+  if (!res.ok) {
+    throw new Error('Failed to fetch transaction totals');
+  }
+  return res.json();
+}
+
+/** Income and expenses per currency between `from` and `to`, unpaged. */
+export function useTransactionTotals(
+  from: Date,
+  to: Date,
+  initialData?: TransactionTotals
+) {
+  return useQuery({
+    queryKey: transactionsKeys.totals({
+      from: from.toISOString(),
+      to: to.toISOString(),
+    }),
+    queryFn: () => fetchTransactionTotals(from, to),
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    initialData,
   });
 }
 

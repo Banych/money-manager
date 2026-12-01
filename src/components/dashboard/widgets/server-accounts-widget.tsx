@@ -10,6 +10,7 @@ import {
 import { formatBalance } from '@/constants/accounts';
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { getBalanceTotals } from '@/lib/queries/transactions';
 import { CreditCard, Eye, PiggyBank, Plus, Wallet } from 'lucide-react';
 import Link from 'next/link';
 
@@ -22,9 +23,9 @@ export default async function ServerAccountsWidget() {
     );
   }
 
-  // Get accounts with more detailed information
-  // Fetch both accounts and total count in parallel for efficiency
-  const [accounts, accountsAmount] = await Promise.all([
+  // The 3 most recently used accounts for the preview list, and the balance
+  // of every account summed per currency (never across currencies)
+  const [accounts, accountsAmount, balanceTotals] = await Promise.all([
     db.financialAccount.findMany({
       where: {
         userId: session.user.id,
@@ -32,34 +33,15 @@ export default async function ServerAccountsWidget() {
       orderBy: {
         lastActivity: 'desc',
       },
-      take: 3, // Show top 3 accounts
+      take: 3,
     }),
     db.financialAccount.count({
       where: {
         userId: session.user.id,
       },
     }),
+    getBalanceTotals(session.user.id),
   ]);
-
-  // Calculate total balance by currency
-  const balanceByCurrency = accounts.reduce(
-    (acc, account) => {
-      if (!acc[account.currency]) {
-        acc[account.currency] = 0;
-      }
-      acc[account.currency] += account.balance;
-      return acc;
-    },
-    {} as Record<string, number>
-  );
-
-  // Get the primary currency (most used)
-  const primaryCurrency =
-    Object.keys(balanceByCurrency).sort(
-      (a, b) => balanceByCurrency[b] - balanceByCurrency[a]
-    )[0] || 'EUR';
-
-  const totalBalance = balanceByCurrency[primaryCurrency] || 0;
 
   // Get account type icons
   const getAccountIcon = (type: string) => {
@@ -92,19 +74,27 @@ export default async function ServerAccountsWidget() {
         <CardDescription>Your money across all accounts</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {/* Main Balance Display */}
+        {/* Total balance, one per currency */}
         <div className="rounded-lg bg-blue-50 p-4 text-center">
-          <div className="mb-1 flex items-center justify-center gap-2">
+          {balanceTotals.length > 0 ? (
+            balanceTotals.map(({ currency, balance }) => (
+              <p
+                key={currency}
+                className="text-2xl font-bold text-blue-600"
+              >
+                {formatBalance(balance, currency)}
+              </p>
+            ))
+          ) : (
             <p className="text-2xl font-bold text-blue-600">
-              {formatBalance(totalBalance, primaryCurrency)}
-            </p>
-          </div>
-          <p className="text-sm text-gray-600">Total Balance</p>
-          {Object.keys(balanceByCurrency).length > 1 && (
-            <p className="mt-1 text-xs text-gray-500">
-              {Object.keys(balanceByCurrency).length} currencies
+              {formatBalance(0, 'EUR')}
             </p>
           )}
+          <p className="mt-1 text-sm text-gray-600">
+            Total Balance
+            {balanceTotals.length > 1 &&
+              ` · ${balanceTotals.length} currencies`}
+          </p>
         </div>
 
         {/* Account Preview */}

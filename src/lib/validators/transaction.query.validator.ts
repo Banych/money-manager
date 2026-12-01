@@ -31,3 +31,20 @@ export const transactionQuerySchema = z.object({
 });
 
 export type TransactionQueryParams = z.infer<typeof transactionQuerySchema>;
+
+const requiredDate = (name: string) =>
+  z
+    .string({ error: `${name} is required` })
+    .refine((v) => !isNaN(Date.parse(v)), `${name} must be valid date`)
+    .transform((v) => new Date(v));
+
+export const transactionTotalsQuerySchema = z
+  .object({ from: requiredDate('from'), to: requiredDate('to') })
+  .refine(({ from, to }) => from <= to, {
+    message: 'from must not be after to',
+    path: ['to'],
+  });
+
+export type TransactionTotalsQueryParams = z.infer<
+  typeof transactionTotalsQuerySchema
+>;
