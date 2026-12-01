@@ -53,7 +53,8 @@ export async function PUT(
         { status: 400 }
       );
     }
-    const parsed = editTransactionValidator.parse({ id, ...body });
+    // The path's id wins over any id in the body.
+    const parsed = editTransactionValidator.parse({ ...body, id });
     const userId = session.user.id;
 
     const result = await db.$transaction(async (prisma) => {
@@ -89,7 +90,7 @@ export async function PUT(
 
       // undefined leaves a column as it is; null (a cleared field) empties it.
       const updated = await prisma.transaction.update({
-        where: { id },
+        where: { id, userId },
         data: {
           amount: parsed.amount,
           description: parsed.description,

@@ -132,6 +132,26 @@ describe('PUT /api/transactions/[id]', () => {
     );
   });
 
+  it("updates only the signed-in user's transaction", async () => {
+    await putJson({ amount: 12 });
+
+    expect(update.mock.calls[0][0].where).toEqual({
+      id: transactionId,
+      userId: 'user-1',
+    });
+  });
+
+  it('takes the transaction id from the path, not the body', async () => {
+    // Not a cuid: it fails validation if the body's id is the one checked.
+    const response = await putJson({ id: 'not-a-cuid', amount: 12 });
+
+    expect(response.status).toBe(200);
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { id: transactionId, userId: 'user-1' },
+    });
+    expect(update.mock.calls[0][0].where.id).toBe(transactionId);
+  });
+
   it("answers 404 for an account that isn't the user's", async () => {
     lockAccountForBalanceWrite.mockImplementation(async (_tx, accountId) =>
       accountId === 'acc-a' ? null : { id: accountId, openingBalance: 0 }
