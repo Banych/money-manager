@@ -124,8 +124,10 @@ only after the trial passes.
 `docs/roadmap.md` and `docs/simplified-roadmap.md` are superseded and
 overclaim: recipes, planned purchases, the goods database and analytics are
 marked done but do not exist. `docs/data-models.md` and `architecture.md`
-describe a household model that was never built; the household spec (plan,
-issue 5) replaces them.
+describe a household model that was never built; the household spec
+(`docs/superpowers/specs/2026-12-01-household-and-decimal-money-design.md`,
+issue 5) replaces them. Until issue 6 ships it, rows are still owned by
+`userId` and money is still `Float`.
 
 ## Code map
 
