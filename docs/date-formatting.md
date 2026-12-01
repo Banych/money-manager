@@ -37,6 +37,8 @@ All helpers accept `Date | string | number`.
   the default value and on change. A string without an offset, such as
   `formatDateTime()` output, is read in the server's timezone (UTC on Vercel):
   "now" from UTC+2 was rejected as future and UTC−5 saved hours early.
+- The transaction validators reject a date without `Z` or an offset
+  (`z.iso.datetime({ offset: true })`), so a form that regresses fails loudly.
 - The create validator allows a date up to 5 minutes past the server's clock
   (`FUTURE_DATE_TOLERANCE_MS`), for a phone clock that runs ahead.
 - Use `formatDateTime` for audit/detail pages (created/updated timestamps).

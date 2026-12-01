@@ -153,6 +153,9 @@ its pre-commit hook, and GitHub secret scanning, and keeps all of them.
 - With more than 20 transactions in the month, the dashboard monthly totals
   stay correct after adding one.
 - The dashboard balance total covers every account, one total per currency.
+- Done 2026-12-01, pending a signed-in browser check in UTC+2 and UTC−5:
+  dates must carry a timezone, both totals are database aggregates per
+  currency, and monthly totals show one row per currency.
 
 **4. Edit traps and error pages (S)**
 
