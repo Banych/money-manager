@@ -4,7 +4,8 @@ Next.js App Router app (Next 15, yarn 1), NextAuth with Google only, Prisma on
 Postgres. Background docs live in `docs/` (`architecture.md`, `auth.md`,
 `folder-structure.md`; the last describes a planned layout, not the current
 tree). Session logs are in `docs/progress/`, dated decision records in
-`docs/decisions/`.
+`docs/decisions/`. Signed-in browser checks still owed are a checklist in
+`docs/browser-checks.md`.
 
 The checks are `yarn validate` (lint, Prettier, `tsc`), `yarn test` and
 `yarn build`; `validate` chains `yarn lint`, `yarn format:check` and
