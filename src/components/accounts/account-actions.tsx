@@ -12,10 +12,6 @@ interface AccountActionsProps {
 }
 
 export default function AccountActions({ account }: AccountActionsProps) {
-  const handleAccountSettings = () => {
-    // TODO: Implement account settings functionality
-  };
-
   // Delete handled by DeleteAccountButton component
 
   return (
@@ -90,15 +86,6 @@ export default function AccountActions({ account }: AccountActionsProps) {
                 <Edit3 className="mr-2 h-4 w-4" />
                 Edit Account Details
               </Link>
-            </Button>
-
-            <Button
-              onClick={handleAccountSettings}
-              className="w-full justify-start"
-              variant="outline"
-            >
-              <Settings className="mr-2 h-4 w-4" />
-              Account Settings
             </Button>
           </div>
         </div>

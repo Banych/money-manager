@@ -1,77 +1,11 @@
-import { FinancialAccountType } from '@/generated/prisma';
+import { dayjs } from '@/lib/date';
 
 export type ActivityStatus = 'active' | 'low' | 'inactive';
 export type BalanceTrend = 'up' | 'down' | 'stable';
 
-export interface AccountInsights {
-  lastActivity: Date;
-  monthlyTransactions: number;
-  trend: BalanceTrend;
-  trendPercentage: number;
-  utilization?: {
-    used: number;
-    limit: number;
-  };
-  activityStatus: ActivityStatus;
-  averageTransaction: number;
-}
-
-/**
- * Generate mock account insights for preview
- */
-export function generateAccountInsights(
-  accountId: string,
-  accountType: FinancialAccountType
-): AccountInsights {
-  // Use account ID for consistent mock data
-  const seed = accountId
-    .split('')
-    .reduce((acc, char) => acc + char.charCodeAt(0), 0);
-
-  // Generate last activity (0-30 days ago)
-  const daysAgo = (seed % 30) + 1;
-  const lastActivity = new Date();
-  lastActivity.setDate(lastActivity.getDate() - daysAgo);
-
-  // Generate monthly transactions (2-25)
-  const monthlyTransactions = (seed % 24) + 2;
-
-  // Generate trend
-  const trendOptions: BalanceTrend[] = ['up', 'down', 'stable'];
-  const trend = trendOptions[seed % 3];
-  const trendPercentage = ((seed % 20) + 1) / 10; // 0.1 to 2.0%
-
-  // Generate activity status based on last activity
-  const activityStatus: ActivityStatus =
-    daysAgo <= 7 ? 'active' : daysAgo <= 30 ? 'low' : 'inactive';
-
-  // Generate average transaction amount (10-150)
-  const averageTransaction = (seed % 140) + 10;
-
-  // Generate utilization for credit cards
-  const utilization =
-    accountType === FinancialAccountType.CREDIT_CARD
-      ? {
-          used: (seed % 3000) + 500, // 500-3500
-          limit: (seed % 2000) + 3000, // 3000-5000
-        }
-      : undefined;
-
-  return {
-    lastActivity,
-    monthlyTransactions,
-    trend,
-    trendPercentage,
-    utilization,
-    activityStatus,
-    averageTransaction,
-  };
-}
-
 /**
  * Format last activity for display
  */
-import { dayjs } from '@/lib/date';
 export function formatLastActivity(date: Date): string {
   const d = dayjs(date);
   if (!d.isValid()) return 'No recent activity';
