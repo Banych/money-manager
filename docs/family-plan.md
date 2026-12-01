@@ -178,6 +178,12 @@ its pre-commit hook, and GitHub secret scanning, and keeps all of them.
 - Includes moving money (`balance`, `openingBalance`, transaction `amount`)
   from `Float` to a decimal type in the same migration (decided 2026-11-11).
 - Approved before issue 6 starts.
+- Done 2026-12-01 (PR 91): spec
+  `docs/superpowers/specs/2026-12-01-household-and-decimal-money-design.md`,
+  with decision records on household ownership (a `Household` table and an
+  `ALLOWED_EMAILS` allowlist) and decimal money (`DECIMAL(14,2)` in place).
+  Issue 6 starts with a small PR that makes the old balance lock safe for
+  `numeric`.
 
 **6. Household implementation (L)**
 
