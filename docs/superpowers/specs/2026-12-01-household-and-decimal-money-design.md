@@ -56,7 +56,11 @@ household, so the production data is migrated once.
 - A per-person view, filters by author, or the success test's weekly count
   query. The count needs only `Transaction.userId`, which stays.
 - Currency conversion, and anything in `docs/parking-lot.md` (the account-delete
-  race and fixed categories included).
+  race and fixed categories included). The account-delete race (money vanishes
+  when an account is deleted while a transaction moves into it) was parked as
+  "does not block the trial" when one person wrote at a time; with two people
+  writing to the same accounts it becomes reachable more often. Whether it
+  moves into scope is Vlad's call.
 - Moving the allowlist into the database. Several households would need it;
   that is an additive change later.
 
@@ -154,9 +158,13 @@ model Transaction {
 - `Transaction` gets no `householdId`; its household is its account's. Owner
   filters on transactions go through the account (`account: { householdId }`).
   The existing `@@index([accountId, date])` serves them.
-- `Transaction.userId` keeps its foreign key and `onDelete: Cascade`, and its
-  `@@index([userId, date])`, which the success test's weekly count per author
-  uses.
+- `Transaction.userId` keeps its foreign key and its `@@index([userId, date])`,
+  which the success test's weekly count per author uses. It also keeps
+  `onDelete: Cascade`, which now means that deleting a member's `User` row
+  deletes every transaction they logged in the shared accounts, with no balance
+  recompute. **Never delete a member's `User` row**; the later PR of rollout
+  step 7 changes it to `Restrict`. **(implementer's call, after the branch
+  review.)**
 - `DECIMAL(14,2)` holds up to 999,999,999,999.99. The transaction validator
   caps an amount at 1,000,000, but an account's `balance` has no cap
   (`src/lib/validators/account.validator.ts`), and a value past the column's
@@ -235,21 +243,39 @@ ALTER TABLE "Transaction"
   Production, Preview and Development as a sensitive variable, and in the local
   `.env`; listed in `README.md` with the other variables.
 - **`signIn` callback**: keeps the `email_verified` check and also requires
-  `isAllowedEmail(profile.email)`. A refusal sends the visitor to the sign-in
-  page with NextAuth's `AccessDenied` error; the sign-in page shows "This
-  Google account is not allowed to use this app." In next-auth 4 the callback
+  `isAllowedEmail(profile.email)`. next-auth 4 sends a refusal to its error
+  page (`/error?error=AccessDenied`), not to `pages.signIn`, so `authConfig`
+  sets `pages.error: '/auth/signin'`, and the sign-in page shows "This Google
+  account is not allowed to use this app." for `error=AccessDenied`. A test
+  covers the config and the message. (Checked in the next-auth 4.24.15 source
+  by the branch review.) In next-auth 4 the callback
   runs before the adapter creates a user row, so a refused account leaves no
-  row (to be confirmed in a test of the callback order, or on `nonprod`).
-- **Joining the household**: in the `jwt` callback on first sign-in, when the
-  user has no `householdId`, set it to the household. The household is the only
-  row of `Household`; if there is not exactly one, the sign-in fails with a
-  logged error, because this code cannot tell which one the person belongs to.
-  The token then carries `householdId`.
-- **Tokens from before the deploy** carry no `householdId`. The `jwt` callback
-  fills it in with one database read of the user when it is missing (then it is
-  in the token and the read does not repeat), so nobody has to sign in again.
-  **(implementer's call, after the builder check: forcing a new sign-in would
-  loop, see below.)**
+  row (seen in the next-auth 4.24.15 source by the branch review,
+  `core/routes/callback.js`; a test still covers it).
+- **Joining the household**, one path for every token without a
+  `householdId` (a first sign-in, a token from before the deploy, a user row the
+  old code created in the window): the `jwt` callback reads the user's row.
+
+  - Row has a `householdId`: copy it into the token.
+  - Row has none and `isAllowedEmail()` accepts the email: set the row's
+    `householdId` to the household, then copy it. This covers the partner
+    signing in for the first time under the old code during the window.
+  - Row has none and the email is not allowed: change nothing. The row never
+    joins, so an old cookie of an unlisted account cannot make it a member.
+  - No user row at all (deleted before the deploy): change nothing; the token
+    gets no `householdId` and the session counts as signed out.
+  - The household is the only row of `Household`; if there is not exactly
+    one, the join fails with a logged error, because this code cannot tell
+    which one the person belongs to.
+
+- **Nobody has to sign in again after the deploy.** **(implementer's call,
+  after the builder check and the branch review: forcing a new sign-in would
+  loop, see below.)** The backfilled token is saved only when the client
+  fetches `/api/auth/session` (the App Router's `getServerSession` cannot set
+  a cookie), so until then each server request repeats the read; for a row
+  that never joins it repeats on every request, which is acceptable for a
+  refused account.
+
 - **Revocation** (Vlad's default, 2026-12-01: on the next request rather than
   at token expiry, which is 30 days). The check has to hold on both sides, or
   the pages loop: `AuthRedirect` (`src/components/auth-redirect.tsx`) and the
@@ -315,18 +341,36 @@ SELECT "id", "openingBalance" FROM "FinancialAccount"
 WHERE "id" = $1 AND "householdId" = $2
 FOR NO KEY UPDATE;
 
--- lockTransactionForWrite(prisma, transactionId, householdId)
-SELECT t."id", t."accountId" FROM "Transaction" t
-JOIN "FinancialAccount" a ON a."id" = t."accountId"
-WHERE t."id" = $1 AND a."householdId" = $2
-FOR UPDATE OF t;
+-- lockTransactionForWrite(prisma, transactionId, householdId): two statements
+SELECT "id", "accountId" FROM "Transaction"
+WHERE "id" = $1
+FOR UPDATE;
+-- then, with the accountId the lock returned:
+SELECT 1 FROM "FinancialAccount" WHERE "id" = $accountId AND "householdId" = $2;
+-- no row: return null (404), as today for a foreign transaction
 ```
 
-`OF t` is required. A plain `FOR UPDATE` on the join also locks the account
-row, with `FOR UPDATE`, before the accounts are locked in id order: that breaks
-the lock order, and `FOR UPDATE` on an account conflicts with the `FOR KEY
-SHARE` a transaction insert takes, the deadlock `balance.ts` already documents.
-A test asserts the SQL text contains `FOR UPDATE OF t`.
+The transaction lock takes the row by id alone and checks the household in a
+second, unlocked statement. Each statement is there to avoid a failure:
+
+- A join with plain `FOR UPDATE` would also lock the account row, with
+  `FOR UPDATE`, before the accounts are locked in id order. That breaks the
+  lock order, and `FOR UPDATE` on an account conflicts with the `FOR KEY SHARE`
+  a transaction insert takes, the deadlock `balance.ts` already documents.
+- A join with `FOR UPDATE OF t`, or an `IN (SELECT …)` subquery (which Postgres
+  folds into a semi-join), locks only the transaction row, but has a race. If
+  the lock waited on a row that a concurrent move changed, Postgres re-checks
+  the new row against the old account row and drops it. The partner's edit
+  would then answer 404 instead of waiting and going through.
+- Two statements avoid both. Under READ COMMITTED the second statement takes a
+  new snapshot, so it sees the committed move.
+
+Locking a row of another household by id only blocks for the moment of the
+check. The ids are unguessable cuids, and the second statement then refuses
+it. All of this is reasoned from Postgres's locking and re-check behaviour,
+not run; issue 6 exercises the race on `nonprod` (two browsers, one moving a
+transaction while the other edits it). A test asserts the order of the two
+statements and that the first has no household condition.
 
 Two partners now write to the same accounts at the same time, which is the case
 the locks exist for. Nothing new is needed; the locks were built for it, but
@@ -358,6 +402,11 @@ browsers editing one account at once.
     the cent for display; no client arithmetic depends on more.
 - **CSV export** writes money with `toFixed(2)`, so `12.3` becomes `12.30`.
   That changes the exported text, not its value. **(implementer's call.)**
+  `src/lib/csv.ts` puts a leading `'` on any string that starts with `-` (the
+  formula guard), so a negative balance as a string would export as `'-50.00`
+  and no longer add up in a spreadsheet. `CsvCell` gains a money case (a
+  `Prisma.Decimal`, written with `toFixed(2)`) that skips the guard, as numbers
+  do today. A test: a balance of `-12.30` exports as `-12.30`.
 - The statistics route's running balance (`accounts/[id]/statistics`) adds in
   `Decimal` and converts the series at the end.
 
@@ -378,7 +427,8 @@ issue 6's to settle; it adds no column.
 1. Build on a branch; tests and the real-target checks run against `nonprod`
    (`CLAUDE.md`, the two databases). Applying the migration there changes the
    schema under every other worktree and preview; say so first.
-2. **Old code against the new schema, on `nonprod`.** With the migration
+2. **Old code against the new schema, on `nonprod`**, after step 0 is merged
+   (otherwise this step only finds the bug step 0 fixes). With the migration
    applied, run `master`'s code (a worktree of `master`, `yarn dev`) against
    `nonprod`: list accounts, create an account and a transaction, edit and
    delete it, open the dashboard, and check that the account's balance after
@@ -401,13 +451,15 @@ issue 6's to settle; it adds no column.
    old code has no allowlist, so any Google account that signed in since would
    otherwise join the household. Stop if it shows more.
 6. **Merge**; Vercel deploys. Both partners open the app; their tokens get a
-   `householdId` on the next request. The partner signs in for the first time
-   and sees Vlad's accounts. A user row the old code creates after step 5 gets
-   no household and is refused by the new code; it is deleted by hand later
-   if it appears.
+   `householdId` on the next request. The partner signs in and sees Vlad's
+   accounts, also when their first sign-in happened under the old code after
+   step 5 (their row joins on the next request). A row of an unlisted account
+   created in the window never joins; it stays, since deleting a user row
+   cascades (see "Data model").
 7. **Later PR**: drop the temporary default on
    `FinancialAccount.householdId`, check it has no nulls, then `SET NOT NULL`.
-   Drop `FinancialAccount.userId` only once no code writes it.
+   Change `Transaction.userId`'s `onDelete` to `Restrict`. Drop
+   `FinancialAccount.userId` only once no code writes it.
 
 **Removing someone later**: edit `ALLOWED_EMAILS` in Vercel, then redeploy
 production with the Ignored Build Step cleared (a plain Redeploy of the same
@@ -419,34 +471,56 @@ out on their next request after that deploy.
 A read-only script, `scripts/check-money-migration.cjs`, alongside
 `scripts/count-rows.cjs` **(implementer's call: name)**, printing:
 
-1. Row counts of every table (as `count-rows.cjs` does).
-2. Per account: `id`, `balance`, `openingBalance`, and the sum of income and of
+1. Row counts of `User`, `Account`, `FinancialAccount`, `Session` and
+   `Transaction`. Not `_prisma_migrations` or the last migration time, which
+   change by design, and `Household` only after the migration.
+2. **Before the migration only: values with digits below the cent.** The count
+   of rows where `x::numeric <> ROUND(x::numeric, 2)`, for `amount`, `balance`
+   and `openingBalance`. Expected 0. Nothing has ever rounded `amount` on write
+   (the validator takes any positive number), so a stored `10.005` is possible
+   and the migration would move it by half a cent, which check 3 cannot see
+   because it rounds on both sides. If the count is not 0, stop: the script
+   lists those rows, and Vlad decides before the migration runs (accept the
+   rounding, or correct the entries first). That `float8::numeric` keeps 15
+   significant digits, so an ordinary `12.3` is not flagged, is expected and
+   is checked on `nonprod` first.
+3. Per account: `id`, `balance`, `openingBalance`, and the sum of income and of
    expense, each with `ROUND(x::numeric, 2)`. These SQL expressions give the
    same text before (on `double precision`) and after (on `numeric`), so the
    two outputs are compared with `diff`.
-3. Accounts where `balance <> openingBalance + Σ income − Σ expense`. Expected
-   none. If any appear before the migration, they are reported, not fixed: the
-   migration does not recompute balances.
-4. After the migration only: rows with a null `householdId` in `User` and
+4. Accounts where `ROUND(balance::numeric, 2) <> ROUND((openingBalance + Σ
+income − Σ expense)::numeric, 2)`. Rounded on both sides, so float noise
+   before the migration does not show. Expected none. If any appear before the
+   migration, they are reported, not fixed: the migration does not recompute
+   balances.
+5. After the migration only: rows with a null `householdId` in `User` and
    `FinancialAccount` (expected none), and the number of households (expected
    one).
 
 Run before and after on `nonprod` first, then on `prod` in step 5. Pass means
-step 1's counts are equal, step 2's output is identical, and steps 3 and 4 show
-what they expect. The output goes into the issue 6 progress log, without the
+check 1's counts are equal, check 2 is 0, check 3's output is identical, and
+checks 4 and 5 show what they expect. The output goes into the issue 6 progress log, without the
 connection string.
 
 ## Tests (issue 6)
 
-- `isAllowedEmail`: listed, other, case and spaces, unset, empty.
+- `isAllowedEmail`: listed, other, case and spaces, unset, empty, a trailing
+  comma (`"a@x.com,"`) against an empty or missing email; empty entries are
+  dropped.
 - `signIn` callback: refused when not listed, refused when unverified, allowed
   otherwise. `getAuthSession`: `null` when the email was removed or the token
   has no `householdId`.
-- The `jwt` callback joins the one household; fails with none or two.
-- Lock SQL: `householdId` in both, `FOR UPDATE OF t` in the transaction lock;
+- The `jwt` callback: copies an existing `householdId`; joins an allowed row
+  without one; leaves an unlisted row without one unchanged; fails with no
+  household or two. `authConfig.pages.error` is `/auth/signin`.
+- Lock SQL: `householdId` in the account lock; the transaction lock locks by
+  id, then checks the household in a second statement and returns null on a
+  mismatch;
   the lock order test in `transactions.id.route.test.ts` still passes.
 - Route tests: every route's `where` uses `householdId` (or
-  `account.householdId`); a create sets `userId` to the author.
+  `account.householdId`); a create sets `userId` to the author and, for an account, `householdId`
+  explicitly (the temporary column default would otherwise hide a forgotten
+  one).
 - Money: `moneyToNumber`, the recompute with `Decimal` values, the delete check
   on `Decimal(0)`, CSV `12.30`, a response body with numbers, not strings.
 

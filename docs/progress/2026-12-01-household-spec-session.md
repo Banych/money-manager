@@ -41,6 +41,26 @@ database.
   would have had no household; the spec gives the column a temporary default
   of the household's literal id.
 
+- The whole-branch review (`task-reviewer-capable`) asked for changes, all
+  applied:
+  - The migration checks rounded both sides, so they could not see a stored
+    amount with digits below the cent (nothing rounds `amount` on write). A
+    pre-migration count of such rows now has to be 0, or the migration stops.
+  - The household record still said everyone signs in again; it now matches
+    the spec.
+  - next-auth 4 sends an `AccessDenied` refusal to its error page, not the
+    sign-in page: the spec sets `pages.error`.
+  - The CSV formula guard would quote a negative balance written as a string;
+    money gets its own cell type.
+  - The household join now covers a user row with no household and requires
+    an allowed email; deleting a member row would cascade to their
+    transactions, so it is ruled out until `Restrict`.
+  - The transaction lock locks the row by id, then checks the household in a
+    second statement. A join with `FOR UPDATE OF t`, and the `IN` subquery
+    tried first in the fix round, are both expected to answer 404 to an edit
+    racing a move, because Postgres re-checks against the old account row
+    (reasoned, not run; issue 6 exercises it on `nonprod`).
+
 ## Still open
 
 - Vlad's approval of the spec (issue 5's last criterion).
@@ -49,3 +69,5 @@ database.
 - Whether Starter takes a backup on demand (`docs/backups.md`), needed right
   before the migration.
 - Signed-in browser checks of issues 2–4 (`docs/browser-checks.md`).
+- Whether the parked account-delete race moves into scope now that two people
+  write to the same accounts (Vlad's call).

@@ -36,12 +36,15 @@ client components), so client code does not change.
 
 - Unknown until issue 6 checks it on `nonprod`: whether the old Prisma client,
   which types these fields as `Float`, reads the `numeric` columns. If it does
-  not, the `prod` migration and the merge happen back to back, with the app
-  down for those minutes.
+  not, the likely fallback is to run the `prod` migration and the merge back to
+  back, with the app down for those minutes; Vlad decides at that point.
 - The old balance lock reads `openingBalance` with `$queryRaw`, which is
   expected to return `numeric` as a `Decimal`; the old recompute's `+` would
   then concatenate (100 + 50 → 10050) and store a wrong balance silently. Found
   by the spec's builder check. Vlad chose (2026-12-01) a small PR that converts the value with `Number(...)` on `master` before the migration; see the spec's rollout, step 0.
 - The CSV export writes money with two decimals (`12.30`, not `12.3`).
+- `Transaction.amount` was never rounded on write, so the migration's
+  `ROUND(…, 2)` could move a stored value with digits below the cent. The
+  migration checks count such rows first and stop if any exist.
 - Going back to `Float` would be another in-place type change; nothing is
   lost by it, but nothing would make it worth doing.

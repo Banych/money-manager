@@ -36,11 +36,13 @@ removing an email signs that person out on their next request.
 ## Consequences
 
 - Owner filters move from `userId` to `householdId` (transactions through their
-  account). `FinancialAccount.userId` stays as "created by" until a later PR.
+  account). Deleting a member's `User` row would cascade to every transaction
+  they logged, so member rows are never deleted until `Restrict` replaces the
+  cascade. `FinancialAccount.userId` stays as "created by" until a later PR.
 - The household's foreign keys are the part that is expensive to reverse.
   Moving the list into an `AllowedEmail` table later, for several households,
   is additive.
 - `ALLOWED_EMAILS` must be set in Vercel before the household code deploys, or
   everyone is locked out.
-- Everyone signs in once more after the deploy: tokens from before it carry no
-  `householdId`.
+- Nobody signs in again after the deploy: tokens from before it carry no
+  `householdId`, and the `jwt` callback fills it in from the user's row.
