@@ -158,8 +158,10 @@ Paths are relative to the repository root.
 - `PUT /api/transactions/[id]` edits and moves a transaction: a missing field
   keeps its value, `''` or `null` clears the description or category. A new
   `accountId` moves it only between the user's accounts of one currency
-  (404 for a foreign account, 400 across currencies), locking both accounts
-  in id order before the write and recomputing both after it.
+  (404 for a foreign account, 400 across currencies). Lock order on every
+  transaction edit or delete: the transaction row first
+  (`lockTransactionForWrite()`, `FOR UPDATE`), then the accounts sorted by
+  id; a move recomputes both accounts.
 - Smoke-test writes go through the API from a signed-in page:
   `POST /api/accounts` and `POST /api/transactions` take the bodies in
   `src/lib/validators/account.validator.ts` and `transaction.validator.ts`.

@@ -2,6 +2,7 @@ import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
 import {
   lockAccountForBalanceWrite,
+  lockTransactionForWrite,
   recomputeAccountBalance,
 } from '@/lib/transactions/balance';
 import { editTransactionValidator } from '@/lib/validators/transaction.validator';
@@ -58,17 +59,15 @@ export async function PUT(
     const userId = session.user.id;
 
     const result = await db.$transaction(async (prisma) => {
-      const existing = await prisma.transaction.findFirst({
-        where: { id, userId },
-      });
+      const existing = await lockTransactionForWrite(prisma, id, userId);
       if (!existing) {
         throw new Error('NOT_FOUND');
       }
 
       const targetAccountId = parsed.accountId ?? existing.accountId;
       const isMove = targetAccountId !== existing.accountId;
-      // Sorted, so every write that touches both accounts locks them in the
-      // same order and two moves in opposite directions cannot deadlock.
+      // Lock order: the transaction row (above), then accounts sorted by id,
+      // as on every other path, so no two writes can deadlock.
       const accountIds = [existing.accountId, targetAccountId]
         .filter((accountId, i, all) => all.indexOf(accountId) === i)
         .sort();
@@ -150,19 +149,15 @@ export async function DELETE(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const userId = session.user.id;
+
     const result = await db.$transaction(async (prisma) => {
-      const existing = await prisma.transaction.findFirst({
-        where: { id, userId: session.user.id },
-      });
+      const existing = await lockTransactionForWrite(prisma, id, userId);
       if (!existing) {
         throw new Error('NOT_FOUND');
       }
-      await prisma.transaction.delete({ where: { id } });
-      await recomputeAccountBalance(
-        prisma,
-        existing.accountId,
-        session.user.id
-      );
+      await prisma.transaction.delete({ where: { id, userId } });
+      await recomputeAccountBalance(prisma, existing.accountId, userId);
       return { success: true };
     });
 

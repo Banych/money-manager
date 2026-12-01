@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const {
   getAuthSession,
-  findFirst,
+  lockTransactionForWrite,
   update,
+  remove,
   findMany,
   lockAccountForBalanceWrite,
   recomputeAccountBalance,
@@ -13,8 +14,9 @@ const {
   return {
     calls,
     getAuthSession: vi.fn(),
-    findFirst: vi.fn(),
+    lockTransactionForWrite: vi.fn(),
     update: vi.fn(),
+    remove: vi.fn(),
     findMany: vi.fn(),
     lockAccountForBalanceWrite: vi.fn(),
     recomputeAccountBalance: vi.fn(),
@@ -23,12 +25,13 @@ const {
 
 vi.mock('@/lib/auth', () => ({ getAuthSession }));
 vi.mock('@/lib/transactions/balance', () => ({
+  lockTransactionForWrite,
   lockAccountForBalanceWrite,
   recomputeAccountBalance,
 }));
 
 const prisma = {
-  transaction: { findFirst, update },
+  transaction: { update, delete: remove },
   financialAccount: { findMany },
 };
 vi.mock('@/lib/db', () => ({
@@ -37,20 +40,11 @@ vi.mock('@/lib/db', () => ({
   },
 }));
 
-import { PUT } from '@/app/api/transactions/[id]/route';
+import { DELETE, PUT } from '@/app/api/transactions/[id]/route';
 
 const transactionId = 'clh3am8ar0000qzrmn7q1d2k5';
 
-const existing = {
-  id: transactionId,
-  userId: 'user-1',
-  accountId: 'acc-b',
-  amount: 10,
-  description: 'Lunch',
-  category: 'Food',
-  type: 'EXPENSE',
-  date: new Date('2026-11-01T12:00:00.000Z'),
-};
+const existing = { id: transactionId, accountId: 'acc-b' };
 
 const put = (body: string) =>
   PUT(
@@ -67,7 +61,13 @@ beforeEach(() => {
   vi.clearAllMocks();
   calls.length = 0;
   getAuthSession.mockResolvedValue({ user: { id: 'user-1' } });
-  findFirst.mockResolvedValue(existing);
+  lockTransactionForWrite.mockImplementation(async () => {
+    calls.push('lock:tx');
+    return existing;
+  });
+  remove.mockImplementation(async () => {
+    calls.push('delete');
+  });
   update.mockImplementation(async ({ data }) => {
     calls.push('update');
     return { ...existing, ...data };
@@ -116,9 +116,11 @@ describe('PUT /api/transactions/[id]', () => {
 
     expect(response.status).toBe(200);
     expect(update.mock.calls[0][0].data.accountId).toBe('acc-a');
-    // Both accounts are locked in id order before the write, so two moves in
-    // opposite directions cannot deadlock.
+    // The transaction row first, then both accounts in id order, so a move
+    // cannot deadlock with an edit or delete of the same transaction, nor with
+    // a move in the opposite direction.
     expect(calls).toEqual([
+      'lock:tx',
       'lock:acc-a',
       'lock:acc-b',
       'update',
@@ -146,9 +148,11 @@ describe('PUT /api/transactions/[id]', () => {
     const response = await putJson({ id: 'not-a-cuid', amount: 12 });
 
     expect(response.status).toBe(200);
-    expect(findFirst).toHaveBeenCalledWith({
-      where: { id: transactionId, userId: 'user-1' },
-    });
+    expect(lockTransactionForWrite).toHaveBeenCalledWith(
+      prisma,
+      transactionId,
+      'user-1'
+    );
     expect(update.mock.calls[0][0].where.id).toBe(transactionId);
   });
 
@@ -161,6 +165,18 @@ describe('PUT /api/transactions/[id]', () => {
 
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ error: 'Account not found' });
+    expect(update).not.toHaveBeenCalled();
+    expect(recomputeAccountBalance).not.toHaveBeenCalled();
+  });
+
+  it('answers 404 for a foreign account that sorts after the source', async () => {
+    lockAccountForBalanceWrite.mockImplementation(async (_tx, accountId) =>
+      accountId === 'acc-c' ? null : { id: accountId, openingBalance: 0 }
+    );
+
+    const response = await putJson({ accountId: 'acc-c' });
+
+    expect(response.status).toBe(404);
     expect(update).not.toHaveBeenCalled();
     expect(recomputeAccountBalance).not.toHaveBeenCalled();
   });
@@ -189,14 +205,12 @@ describe('PUT /api/transactions/[id]', () => {
   });
 
   it("answers 404 for a transaction that isn't the user's", async () => {
-    findFirst.mockResolvedValue(null);
+    lockTransactionForWrite.mockResolvedValue(null);
 
     const response = await putJson({ accountId: 'acc-a' });
 
     expect(response.status).toBe(404);
-    expect(findFirst).toHaveBeenCalledWith({
-      where: { id: transactionId, userId: 'user-1' },
-    });
+    expect(lockAccountForBalanceWrite).not.toHaveBeenCalled();
     expect(update).not.toHaveBeenCalled();
   });
 
@@ -221,5 +235,40 @@ describe('PUT /api/transactions/[id]', () => {
 
     expect((await putJson({ amount: 1 })).status).toBe(401);
     expect(update).not.toHaveBeenCalled();
+  });
+});
+
+describe('DELETE /api/transactions/[id]', () => {
+  const del = () =>
+    DELETE(
+      new Request(`http://localhost/api/transactions/${transactionId}`, {
+        method: 'DELETE',
+      }) as never,
+      { params: Promise.resolve({ id: transactionId }) }
+    );
+
+  it('locks the transaction, deletes it and recomputes its account', async () => {
+    const response = await del();
+
+    expect(response.status).toBe(200);
+    expect(lockTransactionForWrite).toHaveBeenCalledWith(
+      prisma,
+      transactionId,
+      'user-1'
+    );
+    expect(calls).toEqual(['lock:tx', 'delete', 'recompute:acc-b']);
+    expect(remove).toHaveBeenCalledWith({
+      where: { id: transactionId, userId: 'user-1' },
+    });
+  });
+
+  it("answers 404 for a transaction that isn't the user's", async () => {
+    lockTransactionForWrite.mockResolvedValue(null);
+
+    const response = await del();
+
+    expect(response.status).toBe(404);
+    expect(remove).not.toHaveBeenCalled();
+    expect(recomputeAccountBalance).not.toHaveBeenCalled();
   });
 });

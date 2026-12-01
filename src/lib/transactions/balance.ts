@@ -87,21 +87,24 @@ export async function recomputeAccountBalance(
 }
 
 /**
- * Validate transaction ownership and account access
+ * Lock the transaction row and return its id and account, or null when it does
+ * not exist or belongs to someone else. Every edit or delete of a transaction
+ * calls this first, inside a Prisma transaction, before locking any account:
+ * the account it reads is then the one it is in until the commit (a concurrent
+ * move cannot change it), and every path takes its locks in the same order,
+ * transaction row first, then accounts sorted by id, so none can deadlock.
+ *
+ * FOR UPDATE is safe here, unlike on accounts: no foreign key references a
+ * transaction row, so nothing takes FOR KEY SHARE on it.
  */
-export async function validateTransactionAccess(
+export async function lockTransactionForWrite(
   prisma: PrismaClient | Prisma.TransactionClient,
   transactionId: string,
   userId: string
-) {
-  const transaction = await prisma.transaction.findFirst({
-    where: { id: transactionId, userId },
-    select: { id: true, accountId: true, amount: true, type: true },
-  });
-
-  if (!transaction) {
-    throw new Error('Transaction not found or access denied');
-  }
-
-  return transaction;
+): Promise<{ id: string; accountId: string } | null> {
+  const rows = await prisma.$queryRaw<{ id: string; accountId: string }[]>`
+    SELECT "id", "accountId" FROM "Transaction"
+    WHERE "id" = ${transactionId} AND "userId" = ${userId}
+    FOR UPDATE`;
+  return rows[0] ?? null;
 }
