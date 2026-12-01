@@ -55,6 +55,44 @@ Override the browser timezone in DevTools (Sensors → Location → timezone).
       dashboard". Remove the throw, press "Try again": the dashboard loads.
       Check with `git status` that the throw is gone.
 
+## Issue 6: household migration and decimal money (PR #94, open)
+
+Not on `master`: this runs from the PR branch's worktree, and the migration
+step changes `nonprod` under every worktree and preview. Commands, expected
+outputs and stop points are in
+`.superpowers/handover-household-migration-nonprod.md`; the PR merges only
+after the `prod` migration, on Vlad's go-ahead.
+
+Database, from the branch's worktree (`.env` linked, fingerprint `nonprod`):
+
+- [ ] `node scripts/check-money-migration.cjs before`: exit 0, nothing below
+      the cent, no mismatches.
+- [ ] `yarn prisma migrate status` with the migration pending: write down
+      its exit code (`CLAUDE.md` chains `status && deploy`).
+- [ ] `yarn prisma migrate deploy` (say first: it changes `nonprod` for
+      everyone); note whether it ran as one transaction.
+- [ ] `check-money-migration.cjs after`: exit 0, one household, no user or
+      account without one; the `diff` of the compared blocks prints nothing.
+- [ ] Drift check, the `prisma migrate diff` in the handover: no
+      difference.
+
+`master`'s code against the new schema (a worktree of `origin/master`):
+
+- [ ] Accounts list loads. New account with balance 100; income 50 → 150;
+      edit it to 60 → 160; expense 20.50 → 139.50; delete the income →
+      79.50; dashboard loads. A wrong balance is the silent failure. If any
+      step fails, stop: the `prod` migration and the merge must then happen
+      back to back.
+
+The branch's code (`yarn dev` in its worktree):
+
+- [ ] The same sequence as above, same balances.
+- [ ] Account page and its chart, both edit modals, the transactions list.
+- [ ] Network tab: every money field is a JSON number, not a string.
+- [ ] CSV downloads: a negative balance reads `-12.30`, no apostrophe.
+- [ ] An amount of 0.004 → 400; an account balance above 1,000,000,000 → 400.
+- [ ] Clean up the smoke data (below) and remove the `master` worktree.
+
 ## Cleanup
 
 - [ ] Delete the `Smoke` transactions, then set each `Smoke` account's
