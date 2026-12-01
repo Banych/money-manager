@@ -27,7 +27,12 @@ order (`src/tests/api/transactions.id.route.test.ts`). CI
 the frozen install, `tsc`, lint, Prettier, the tests and `yarn build` (with
 placeholder env values and no secrets; the build opens no database connection).
 `quality` is a required check on `master`, with branches required to be up to
-date (`gh pr update-branch <n>` for one that is behind). A push to a branch
+date (`gh pr update-branch <n>` for one that is behind). Waiting for it: `gh pr checks <n> --watch` can exit 0 while the
+newest commit's `quality` run is still queued, listing only Vercel, and
+`--required` answered "no required checks reported" (2026-12-01, PR 89); find
+the run with `gh run list --branch <branch>` and `gh run watch <id>
+--exit-status`, then check that `gh pr view <n> --json mergeStateStatus` says
+`CLEAN`. A push to a branch
 without a PR runs no CI, and neither does retargeting a PR to `master`: push a
 commit, or close and reopen it, to get a run. Vercel (project
 `money-manager`) deploys a preview for each PR and comments on it.
