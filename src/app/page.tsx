@@ -7,7 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { PieChart, Receipt, TrendingUp, Wallet } from 'lucide-react';
+import { Receipt, Wallet } from 'lucide-react';
 import Link from 'next/link';
 
 export const dynamic = 'force-static';
@@ -57,7 +57,7 @@ export default function Home() {
               </CardContent>
             </Card>
 
-            <Card className="opacity-60 transition-shadow hover:shadow-lg">
+            <Card className="transition-shadow hover:shadow-lg">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Receipt className="h-5 w-5 text-green-600" />
@@ -69,50 +69,11 @@ export default function Home() {
               </CardHeader>
               <CardContent>
                 <Button
-                  disabled
+                  asChild
                   className="w-full"
+                  variant="outline"
                 >
-                  Coming Soon
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card className="opacity-60 transition-shadow hover:shadow-lg">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <TrendingUp className="h-5 w-5 text-purple-600" />
-                  Analytics
-                </CardTitle>
-                <CardDescription>
-                  View your spending trends and insights
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button
-                  disabled
-                  className="w-full"
-                >
-                  Coming Soon
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card className="opacity-60 transition-shadow hover:shadow-lg">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <PieChart className="h-5 w-5 text-orange-600" />
-                  Planned Purchases
-                </CardTitle>
-                <CardDescription>
-                  Manage your wishlist and planned expenses
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button
-                  disabled
-                  className="w-full"
-                >
-                  Coming Soon
+                  <Link href="/auth/signin">Sign In to Access</Link>
                 </Button>
               </CardContent>
             </Card>

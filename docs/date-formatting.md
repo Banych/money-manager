@@ -22,7 +22,6 @@ All helpers accept `Date | string | number`.
 
 ## Component-Level Helpers
 
-- `formatTransactionDate` (in `account-details-data.ts`): Returns semantic labels: `Today`, `Yesterday`, `<n> days ago`, else ISO (`YYYY-MM-DD`). Uses `dayjs` internally.
 - `formatLastActivity` (in `account-insights.ts`): Provides activity phrases (`Used today`, `Used yesterday`, `Used <n> days/weeks ago`).
 
 ## API Date Shapes

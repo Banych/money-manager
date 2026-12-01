@@ -8,7 +8,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { toSafeCallbackPath } from '@/lib/callback-url';
-import { Shield, Users, Wallet } from 'lucide-react';
+import { Shield, Wallet } from 'lucide-react';
 import { signIn, useSession } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -149,17 +149,6 @@ function SignInContent() {
             <Wallet className="h-5 w-5 text-green-600" />
             <span className="text-sm">Manage multiple financial accounts</span>
           </div>
-          <div className="flex items-center space-x-3 text-gray-600">
-            <Users className="h-5 w-5 text-purple-600" />
-            <span className="text-sm">Share expenses with family members</span>
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="mt-8 text-center text-sm text-gray-500">
-          <p>
-            By signing in, you agree to our terms of service and privacy policy.
-          </p>
         </div>
       </div>
     </div>

@@ -1,6 +1,3 @@
-import AnalyticsWidget from '@/components/dashboard/widgets/analytics-widget';
-import GroceryWidget from '@/components/dashboard/widgets/grocery-widget';
-import PlannedPurchasesWidget from '@/components/dashboard/widgets/planned-purchases-widget';
 import ServerAccountsWidget from '@/components/dashboard/widgets/server-accounts-widget';
 import ServerExpensesIncomeWidget from '@/components/dashboard/widgets/server-expenses-income-widget';
 import { Button } from '@/components/ui/button';
@@ -44,9 +41,6 @@ export default async function Dashboard() {
         <div className="mb-8 grid gap-6 md:grid-cols-2">
           <ServerAccountsWidget />
           <ServerExpensesIncomeWidget />
-          <GroceryWidget />
-          <AnalyticsWidget />
-          <PlannedPurchasesWidget />
         </div>
 
         {/* Quick Actions */}
@@ -70,12 +64,6 @@ export default async function Dashboard() {
                 variant="outline"
               >
                 <Link href="/transactions/new">Add Transaction</Link>
-              </Button>
-              <Button
-                disabled
-                variant="outline"
-              >
-                View Reports
               </Button>
             </div>
           </CardContent>

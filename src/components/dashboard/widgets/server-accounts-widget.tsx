@@ -10,14 +10,7 @@ import {
 import { formatBalance } from '@/constants/accounts';
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
-import {
-  CreditCard,
-  Eye,
-  PiggyBank,
-  Plus,
-  TrendingUp,
-  Wallet,
-} from 'lucide-react';
+import { CreditCard, Eye, PiggyBank, Plus, Wallet } from 'lucide-react';
 import Link from 'next/link';
 
 export default async function ServerAccountsWidget() {
@@ -81,9 +74,6 @@ export default async function ServerAccountsWidget() {
     }
   };
 
-  // Calculate if balance is trending up (mock for now)
-  const isPositiveTrend = totalBalance > 0; // This would be based on historical data
-
   return (
     <Card className="transition-shadow hover:shadow-lg">
       <CardHeader className="pb-3">
@@ -108,9 +98,6 @@ export default async function ServerAccountsWidget() {
             <p className="text-2xl font-bold text-blue-600">
               {formatBalance(totalBalance, primaryCurrency)}
             </p>
-            {isPositiveTrend && (
-              <TrendingUp className="h-5 w-5 text-green-600" />
-            )}
           </div>
           <p className="text-sm text-gray-600">Total Balance</p>
           {Object.keys(balanceByCurrency).length > 1 && (

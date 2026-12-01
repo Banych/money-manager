@@ -142,6 +142,9 @@ its pre-commit hook, and GitHub secret scanning, and keeps all of them.
 - The landing page and sign-in page claim only what exists (no "Coming Soon"
   on working features, no "share with family" until issue 6 lands).
 - Unused mock helpers and the two 0-byte component files are deleted.
+- Done 2026-12-01, pending a signed-in browser check: also removed the
+  accounts widget's fake trend arrow and the sign-in footer citing terms and a
+  privacy policy that do not exist.
 
 **3. Correct dates and totals (M)**
 

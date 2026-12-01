@@ -182,20 +182,20 @@ Paths are relative to the repository root.
 - `src/app/layout.tsx` → `src/components/navigation.tsx` (no bar on
   `/auth/signin`; top links only when signed in and only from `md` up, with no
   phone menu) → `src/components/profile/profile-dropdown.tsx` (the avatar
-  menu: a `/profile/…` link with no page behind it, the CSV downloads, sign
-  out).
-- `/dashboard` (`src/app/dashboard/page.tsx`) composes
-  `src/components/dashboard/widgets/`: `server-accounts-widget.tsx` (its
-  total is the largest single-currency sum among the 3 accounts with the
-  latest `lastActivity`; issue 3) and
-  `server-expenses-income-widget.tsx` read real data; `analytics-widget.tsx`,
-  `grocery-widget.tsx` and `planned-purchases-widget.tsx` are hard-coded
-  mocks, and `enhanced-accounts-widget.tsx` is empty.
-- Issue 2 of `docs/family-plan.md` removes those, and these dead controls:
-  "View Reports" (disabled buttons in the dashboard page and the analytics
-  widget); "Account Settings", an enabled button with an empty handler in
-  `src/components/accounts/account-actions.tsx`, on `/accounts/[id]`; the
-  "Coming Soon" badges on the landing page `src/app/page.tsx`.
+  menu: the user's name and email as a label, the CSV downloads, sign out;
+  there is no profile page).
+- `/dashboard` (`src/app/dashboard/page.tsx`) composes two widgets from
+  `src/components/dashboard/widgets/`, both on real data:
+  `server-accounts-widget.tsx` (its total is the largest single-currency sum
+  among the 3 accounts with the latest `lastActivity`; issue 3) and
+  `server-expenses-income-widget.tsx`. The mock widgets and dead buttons
+  were removed by issue 2; the landing page (`src/app/page.tsx`) and the
+  sign-in page list only features that exist. Add a feature to them when it
+  ships, not before.
+- `src/components/accounts/account-details-data.ts` holds only
+  `formatCurrency`, and `account-insights.ts` only display helpers; the
+  account card's trend and activity come from the statistics API
+  (`src/hooks/useAccountStatistics.ts`).
 
 **Config**
 
@@ -210,6 +210,9 @@ Paths are relative to the repository root.
   Its Ignored Build Step skips any build whose diff since the last deployed
   commit touches only `*.md`, `docs/` and `.claude/` (`git diff --quiet
 ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ':(exclude)*.md' …`). So a
-  Redeploy of the same commit is always cancelled (observed 2026-11-14), and a
+  Redeploy of the same commit is always cancelled (observed 2026-11-14); a
+  new PR whose newest commit is docs-only gets no preview even when earlier
+  commits change code (PR 87, 2026-12-01; probably no previous SHA on a new
+  branch, so the step compares against `HEAD^`, unconfirmed), and a
   changed environment variable reaches production only with the next merge
   that touches other files, or a redeploy with that step cleared.
