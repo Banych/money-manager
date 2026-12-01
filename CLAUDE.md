@@ -186,9 +186,15 @@ Paths are relative to the repository root.
   there is no profile page).
 - `/dashboard` (`src/app/dashboard/page.tsx`) composes two widgets from
   `src/components/dashboard/widgets/`, both on real data:
-  `server-accounts-widget.tsx` (its total is the largest single-currency sum
-  among the 3 accounts with the latest `lastActivity`; issue 3) and
-  `server-expenses-income-widget.tsx`. The mock widgets and dead buttons
+  `server-accounts-widget.tsx` (one balance total per currency over every
+  account, `getBalanceTotals()`; the list shows the 3 with the latest
+  `lastActivity`) and `server-expenses-income-widget.tsx` (month income and
+  expenses per currency from `getTransactionTotals()`, a database `groupBy`
+  with no page size; the client refetches them from
+  `GET /api/transactions/totals`, keyed under `transactionsKeys.lists()` so
+  mutations refresh it). Both helpers are in `src/lib/queries/transactions.ts`
+  over `src/lib/transactions/totals.ts`; amounts in different currencies are
+  never added together. The mock widgets and dead buttons
   were removed by issue 2; the landing page (`src/app/page.tsx`) and the
   sign-in page list only features that exist. Add a feature to them when it
   ships, not before.
