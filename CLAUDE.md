@@ -155,6 +155,11 @@ Paths are relative to the repository root.
   write that derives one of the two columns from the transaction sums (the
   recompute, `PUT /api/accounts/[id]` with a balance) calls
   `lockAccountForBalanceWrite()` first, inside `db.$transaction`.
+- `PUT /api/transactions/[id]` edits and moves a transaction: a missing field
+  keeps its value, `''` or `null` clears the description or category. A new
+  `accountId` moves it only between the user's accounts of one currency
+  (404 for a foreign account, 400 across currencies), locking both accounts
+  in id order before the write and recomputing both after it.
 - Smoke-test writes go through the API from a signed-in page:
   `POST /api/accounts` and `POST /api/transactions` take the bodies in
   `src/lib/validators/account.validator.ts` and `transaction.validator.ts`.
@@ -198,6 +203,10 @@ Paths are relative to the repository root.
   were removed by issue 2; the landing page (`src/app/page.tsx`) and the
   sign-in page list only features that exist. Add a feature to them when it
   ships, not before.
+- Errors: `src/app/error.tsx` (below the root layout; "Try again" runs
+  `router.refresh()` then `reset()`, so a server render is retried too) and
+  `src/app/global-error.tsx` (the root layout itself failing; its own
+  `<html>`). Both show only the error's digest, never its message.
 - `src/components/accounts/account-details-data.ts` holds only
   `formatCurrency`, and `account-insights.ts` only display helpers; the
   account card's trend and activity come from the statistics API
