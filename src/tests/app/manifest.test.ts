@@ -6,6 +6,7 @@ describe('web app manifest', () => {
   it('opens the dashboard standalone', () => {
     const result = manifest();
     expect(result.start_url).toBe('/dashboard');
+    expect(result.id).toBe('/dashboard');
     expect(result.display).toBe('standalone');
     expect(result.name).toBe('Money Manager');
   });

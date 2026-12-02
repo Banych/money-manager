@@ -60,7 +60,9 @@ export const metadata: Metadata = {
   },
   // No `icons` here: it would replace the file-based ones (favicon.ico,
   // icon.tsx, apple-icon.tsx), dropping the apple-touch-icon link.
-  // Added to the home screen on iPhone: open without Safari's chrome.
+  // The iPhone's home-screen title and status bar. Opening without Safari's
+  // bars comes from the manifest's display: standalone; Next 15.5 writes
+  // `capable` as mobile-web-app-capable, not the apple- prefixed tag.
   appleWebApp: {
     capable: true,
     title: 'Money',

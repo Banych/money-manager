@@ -8,6 +8,9 @@ import type { MetadataRoute } from 'next';
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
+    // Pins the app's identity: without it Chrome derives it from start_url,
+    // and changing start_url would make an installed app a different one.
+    id: '/dashboard',
     name: 'Money Manager',
     short_name: 'Money',
     description: 'Shared household money: accounts, expenses and income',

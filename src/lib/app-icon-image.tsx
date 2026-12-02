@@ -3,7 +3,8 @@ import { APP_ICON_BACKGROUND } from '@/lib/app-icon';
 /**
  * The app's icon as an element for `next/og`'s ImageResponse: the sign-in
  * page's wallet, white on its blue, full-bleed so it also works as a
- * maskable icon (the glyph stays inside the central 60% safe zone).
+ * maskable icon (the glyph, half the icon wide, stays inside the safe zone:
+ * a centred circle 80% of the icon wide).
  */
 export function AppIcon({ size }: { size: number }) {
   const glyph = Math.round(size * 0.5);

@@ -276,8 +276,9 @@ Paths are relative to the repository root.
   sign-in page list only features that exist. Add a feature to them when it
   ships, not before.
 - Installing: `src/app/manifest.ts` (standalone, starts at `/dashboard`),
-  icons drawn at build time with `next/og` (`src/app/icon.tsx` → `/icon/192`
-  and `/icon/512`, `src/app/apple-icon.tsx`; the drawing is
+  icons drawn with `next/og` (`src/app/icon.tsx` → `/icon/192` and
+  `/icon/512`, on first request and cached a year, unhashed;
+  `src/app/apple-icon.tsx`, built ahead; the drawing is
   `src/lib/app-icon-image.tsx`), and `appleWebApp` and `themeColor` in the
   root layout. The layout's metadata sets no `icons`: an `icons` object
   replaces the file-based icons and drops the apple-touch-icon link (seen

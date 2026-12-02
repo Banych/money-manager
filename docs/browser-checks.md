@@ -166,9 +166,11 @@ In Chrome's device mode at 375×667, then on both real phones:
 
 Checked locally on 2026-12-02 with `next start`: the manifest, `/icon/192`,
 `/icon/512` and `/apple-icon` answer 200 with PNGs of those sizes, and
-every page links them. Owed on the real phones, from a deployment (a preview
-cannot sign in, so production after the merge, or `yarn dev` reached from
-the phone is not possible either: Google accepts only localhost):
+every page links them. Owed on the real phones. The two install checks need
+no sign-in, so a preview deployment will do (if Chrome offers no install
+there, check whether Vercel's deployment protection answers the manifest
+with 401). Sign-in from the installed app needs production, after the
+merge: a preview cannot sign in, and Google accepts only localhost besides.
 
 - [ ] iPhone, Safari: Share → Add to Home Screen shows "Money" with the blue
       wallet; it opens without Safari's bars.
@@ -176,8 +178,10 @@ the phone is not possible either: Google accepts only localhost):
       it opens standalone with the blue bar colour.
 - [ ] Google sign-in from the installed app on both phones ends signed in
       inside the app, not in a browser tab (the unverified iOS risk in
-      `docs/family-plan.md`). If iOS opens Google in a sheet and comes back
-      signed out, record it in a findings note before changing anything.
+      `docs/family-plan.md`). If it fails, note the page it ends on and any
+      `error=` value (a separate cookie store on iOS would more likely show
+      `error=OAuthCallback` than a quiet sign-out), and record it in a
+      findings note before changing anything.
 
 ## Cleanup
 
