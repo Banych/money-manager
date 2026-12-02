@@ -249,6 +249,11 @@ Paths are relative to the repository root.
 - `next.config.ts`: image hosts only, no `experimental` flags.
 - `.github/dependabot.yml`: npm and GitHub Actions updates; Dependabot alerts
   and security updates are repository settings, not in the file.
+- `eslint.config.mjs`: `FlatCompat` over `eslint:recommended`, Next's configs,
+  `react` and `react-hooks`, then `eslint-config-prettier`. The installed
+  `eslint-plugin-css`, `eslint-plugin-prettier` and
+  `eslint-plugin-react-refresh` are not loaded, so a bump of one of them
+  cannot change lint results.
 - `package.json` `resolutions` forces Next's PostCSS to 8.5.32: every Next 15
   and Next 16.0–16.2 pin 8.4.31 exactly, which carries security alerts
   (2026-11-14). Next 16.3 is the first to pin a fixed one (8.5.23); drop the
@@ -271,5 +276,11 @@ ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ':(exclude)*.md' …`). So a
   nor Dependabot (the alert it fixed stayed open). Cause unconfirmed (a
   dropped push webhook, probably). Fixed with a production deployment of
   that commit through the connector's `create_deployment` (`gitSource`
-  GitHub, `ref: master`, the `sha`, `target: production`); the alert is
-  expected to close on the next push or scheduled scan (unconfirmed).
+  GitHub, `ref: master`, the `sha`, `target: production`). A merge that
+  touches only docs also gets no GitHub deployment (none of five docs-only
+  commits had one, 2026-12-02), so the check means something only for a
+  merge that changes code. Whether GitHub saw a push shows in its
+  dependency graph: `gh api repos/Banych/money-manager/dependency-graph/sbom`
+  still listed `@tailwindcss/oxide` 4.1.8 after PR 66 and PR 98, and the
+  tar alert it had fixed closed only with the next code merge (PR 97,
+  2026-12-02).
