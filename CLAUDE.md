@@ -260,3 +260,13 @@ ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ':(exclude)*.md' …`). So a
   branch, so the step compares against `HEAD^`, unconfirmed), and a
   changed environment variable reaches production only with the next merge
   that touches other files, or a redeploy with that step cleared.
+- After merging into `master`, check that Vercel deployed the merge commit
+  (`gh api "repos/Banych/money-manager/deployments?sha=<full sha>"`, or the
+  Vercel connector's `list_deployments` with that `sha`). PR 66's merge
+  (2026-12-02) answered `gh pr merge` with a 502 yet merged, and its push
+  reached neither Vercel (no deployment at all, not even a cancelled one)
+  nor Dependabot (the alert it fixed stayed open). Cause unconfirmed (a
+  dropped push webhook, probably). Fixed with a production deployment of
+  that commit through the connector's `create_deployment` (`gitSource`
+  GitHub, `ref: master`, the `sha`, `target: production`); the alert is
+  expected to close on the next push or scheduled scan (unconfirmed).
