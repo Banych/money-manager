@@ -32,7 +32,10 @@ newest commit's `quality` run is still queued, listing only Vercel, and
 `--required` answered "no required checks reported" (2026-12-01, PR 89); find
 the run with `gh run list --branch <branch>` and `gh run watch <id>
 --exit-status`, then check that `gh pr view <n> --json mergeStateStatus` says
-`CLEAN`. A push to a branch
+`CLEAN`. `gh run watch` also exits 1 when GitHub's API answers 502 while it
+fetches annotations, with the run still going (2026-12-02, PR 97); before
+reading an exit 1 as a failed run, check `gh run view <id> --json
+status,conclusion` and watch again. A push to a branch
 without a PR runs no CI, and neither does retargeting a PR to `master`: push a
 commit, or close and reopen it, to get a run. Vercel (project
 `money-manager`) deploys a preview for each PR and comments on it.
@@ -256,6 +259,11 @@ Paths are relative to the repository root.
 - `next.config.ts`: image hosts only, no `experimental` flags.
 - `.github/dependabot.yml`: npm and GitHub Actions updates; Dependabot alerts
   and security updates are repository settings, not in the file.
+- `eslint.config.mjs`: `FlatCompat` over `eslint:recommended`, Next's configs,
+  `react` and `react-hooks`, then `eslint-config-prettier`. The installed
+  `eslint-plugin-css`, `eslint-plugin-prettier` and
+  `eslint-plugin-react-refresh` are not loaded, so a bump of one of them
+  cannot change lint results.
 - `package.json` `resolutions` forces Next's PostCSS to 8.5.32: every Next 15
   and Next 16.0–16.2 pin 8.4.31 exactly, which carries security alerts
   (2026-11-14). Next 16.3 is the first to pin a fixed one (8.5.23); drop the
@@ -278,5 +286,13 @@ ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ':(exclude)*.md' …`). So a
   nor Dependabot (the alert it fixed stayed open). Cause unconfirmed (a
   dropped push webhook, probably). Fixed with a production deployment of
   that commit through the connector's `create_deployment` (`gitSource`
-  GitHub, `ref: master`, the `sha`, `target: production`); the alert is
-  expected to close on the next push or scheduled scan (unconfirmed).
+  GitHub, `ref: master`, the `sha`, `target: production`). A merge that
+  touches only docs also gets no GitHub deployment (neither docs-only merge
+  of 2026-12-02 had one, nor three docs-only branch commits), so the check
+  means something only for a merge that changes code. After a merge that
+  changes `package.json` or `yarn.lock`, GitHub's dependency graph
+  (`gh api repos/Banych/money-manager/dependency-graph/sbom`) shows whether
+  GitHub saw the push: it still listed `@tailwindcss/oxide` 4.1.8 after
+  PR 66, and the tar alert PR 66 had fixed closed only with the next
+  lockfile change (PR 97, 2026-12-02). Whether a docs-only push refreshes
+  the graph is unknown.
