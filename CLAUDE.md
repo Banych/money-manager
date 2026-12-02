@@ -268,5 +268,5 @@ ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ':(exclude)*.md' …`). So a
   nor Dependabot (the alert it fixed stayed open). Cause unconfirmed (a
   dropped push webhook, probably). Fixed with a production deployment of
   that commit through the connector's `create_deployment` (`gitSource`
-  GitHub, `ref: master`, the `sha`, `target: production`); the alert waits
-  for the next push or scheduled scan.
+  GitHub, `ref: master`, the `sha`, `target: production`); the alert is
+  expected to close on the next push or scheduled scan (unconfirmed).
