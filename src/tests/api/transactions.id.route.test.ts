@@ -8,6 +8,7 @@ const {
   findMany,
   lockAccountForBalanceWrite,
   recomputeAccountBalance,
+  findFirst,
   calls,
 } = vi.hoisted(() => {
   const calls: string[] = [];
@@ -20,6 +21,7 @@ const {
     findMany: vi.fn(),
     lockAccountForBalanceWrite: vi.fn(),
     recomputeAccountBalance: vi.fn(),
+    findFirst: vi.fn(),
   };
 });
 
@@ -39,12 +41,13 @@ const prisma = {
 vi.mock('@/lib/db', () => ({
   db: {
     $transaction: (fn: (tx: typeof prisma) => unknown) => fn(prisma),
+    transaction: { findFirst },
   },
 }));
 
 import { Prisma } from '@/generated/prisma';
 
-import { DELETE, PUT } from '@/app/api/transactions/[id]/route';
+import { DELETE, GET, PUT } from '@/app/api/transactions/[id]/route';
 
 const transactionId = 'clh3am8ar0000qzrmn7q1d2k5';
 
@@ -296,5 +299,48 @@ describe('PUT /api/transactions/[id] money', () => {
     const response = await putJson({ amount: 12.3 });
     expect(response.status).toBe(200);
     expect((await response.json()).amount).toBe(12.3);
+  });
+});
+
+describe('GET /api/transactions/[id]', () => {
+  const get = () =>
+    GET(
+      new Request(
+        `http://localhost/api/transactions/${transactionId}`
+      ) as never,
+      { params: Promise.resolve({ id: transactionId }) }
+    );
+
+  it("returns the household's transaction with its account and author", async () => {
+    findFirst.mockResolvedValue({
+      id: transactionId,
+      amount: new Prisma.Decimal('12.30'),
+      account: { id: 'acc-b', name: 'Cash', currency: 'EUR' },
+      user: { name: null, email: 'partner@example.com' },
+    });
+
+    const response = await get();
+
+    expect(response.status).toBe(200);
+    // The details page's cache is refilled from this response.
+    expect(findFirst).toHaveBeenCalledWith({
+      where: {
+        id: transactionId,
+        account: { householdId: 'household-1' },
+      },
+      include: {
+        account: { select: { id: true, name: true, currency: true } },
+        user: { select: { name: true, email: true } },
+      },
+    });
+    const body = await response.json();
+    expect(body.amount).toBe(12.3);
+    expect(body.account.name).toBe('Cash');
+    expect(body.user.email).toBe('partner@example.com');
+  });
+
+  it('answers 404 for a transaction outside the household', async () => {
+    findFirst.mockResolvedValue(null);
+    expect((await get()).status).toBe(404);
   });
 });
