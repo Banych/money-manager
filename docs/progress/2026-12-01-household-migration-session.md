@@ -94,3 +94,64 @@ statistics route; one was added.
   Prisma rows reach `toJsonMoney` as plain objects holding `Prisma.Decimal`.
 - Then Vlad's steps 3–5 (`ALLOWED_EMAILS` waits for PR 3; backup; `prod`
   migration with the checks) and the merge.
+
+## Nonprod run (2026-12-02, on the phone)
+
+Rollout steps 1–2 against `nonprod`, from the main checkout at `7516d2f`
+(the branch with `master` merged in, the allowlist included). The phone's
+connection to `db.prisma.io` was slow and dropped repeatedly, so every
+database command ran with `connect_timeout=30&pool_timeout=60` appended to
+both URLs (exported over `.env`), and failed commands were retried.
+
+- Check script `before`: exit 0. User 1, Account 1, FinancialAccount 0,
+  Session 0, Transaction 0.
+- `yarn prisma migrate deploy`: exit 0, applied
+  `20261201173443_household_and_decimal_money`. Earlier attempts failed to
+  connect (P1001) and applied nothing; the debug log showed the 8 older
+  migrations only.
+- Check script `after`: exit 0. 1 household, 0 users and 0 accounts outside
+  it. The `diff` of the compared blocks printed nothing.
+- `prisma migrate diff` (drift): "No difference detected."
+  `migrate status`: exit 0, "Database schema is up to date!".
+- `migrate status` exits **1** while a migration is pending (seen in this
+  session; the saved output kept the text, not the exit code), so CLAUDE.md's
+  `migrate status && migrate deploy` never deploys. CLAUDE.md now prompts
+  for `deploy` instead; that zsh line was not run (no zsh on the phone).
+- The check script needs `node --env-file=.env` locally: a plain `node`
+  run reported `DATABASE_URL` not found.
+
+Browser steps, run through the API with a session JWT minted from the local
+`NEXTAUTH_SECRET` for the one allowlisted user (`next-auth.session-token`
+cookie), against `yarn dev` on port 3000:
+
+- **`master` (`bd40674`) on the new schema** (rollout step 2): account
+  list, create with balance 100, income 50 → 150, edit to 60 → 160, expense
+  20.50 → 139.50, delete the income → 79.50, `/dashboard` 200. One run passed
+  7/7, the next 6/7. Failures, each passing on another run or on retry: in a
+  first run (interrupted; its server log was overwritten on restart, so these
+  were seen but not kept) P2024 (pool timeout) on the list and the dashboard
+  and an unlogged 500 on the edit; in the kept runs P2028 (transaction
+  timeout) twice on the balance reset at cleanup, and an unlogged 500 on
+  deleting the income.
+- **This branch**: the same sequence plus money as JSON numbers (account,
+  list, transaction amount), `/accounts/[id]`, its edit page,
+  `/transactions`, `/transactions/[id]` and its edit page (all 200), the
+  account statistics (200), an amount of 0.004 → 400, an opening balance of
+  1,000,000,001 → 400, and CSV export: a CREDIT_CARD account at −12.30 reads
+  `-12.30` with no apostrophe, an expense reads `20.50`. Retry 1: 21/21.
+  Retry 2: 19/21, the edit answered 500 and the next balance check was off by
+  the 10 it did not add; the balance stayed consistent (150), so the failed
+  edit wrote nothing. The first two runs failed at the first request
+  ("Can't reach database server").
+- Three 500s from `/api/transactions/[id]` left no log line (`master`'s edit
+  and delete, this branch's edit): the route's `catch` logs nothing for an
+  unexpected error. Cause inferred, not seen: Prisma's 5 s transaction limit,
+  as the logged P2028s were (the branch's edit took 7.7 s). Parked.
+- Every smoke account and transaction was deleted; 0 left.
+
+Not seen: whether `migrate deploy` ran the file as one transaction. Seen
+now: the check script's SQL runs on both column types, and real rows reach
+`toJsonMoney` and come out as numbers.
+
+Still open: Vlad's backup and the `prod` migration (rollout steps 4–5), then
+the merge.

@@ -115,8 +115,12 @@ household and decimal money migration (issue 6), on `nonprod` first and then
 on `prod` in the same subshell as the deploy: `before` (on `prod` with
 `--users=1`) and `after`, each saved to a file. The compared blocks (row
 counts, per-account lines, mismatches) must be identical; its header has the
-commands. It exits 1 on any failed expectation. Not yet run against a database (written 2026-12-01 on a machine
-without one).
+commands. It exits 1 on any failed expectation. Run on `nonprod` on
+2026-12-02: `before` and `after` exited 0 and the compared blocks were
+identical (`docs/progress/2026-12-01-household-migration-session.md`). Run
+locally, it needs `node --env-file=.env scripts/check-money-migration.cjs …`;
+a plain `node` run did not pick up `.env`. In the deploy subshell the exported
+variables are what it reads.
 
 ## Open
 
