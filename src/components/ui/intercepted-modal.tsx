@@ -120,7 +120,8 @@ export default function InterceptedModal({
         open={open}
         onOpenChange={handleOpenChange}
       >
-        <DialogContent>
+        {/* Never taller than the screen; the form scrolls inside it. */}
+        <DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)]">
           <DialogHeader className="pb-4 text-left">
             <DialogTitle className="text-lg sm:text-xl">
               {resolvedTitle}

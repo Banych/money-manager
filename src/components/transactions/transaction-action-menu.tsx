@@ -58,7 +58,7 @@ export default function TransactionActionMenu({
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 w-8 p-0"
+            className="h-11 w-11 p-0 sm:h-8 sm:w-8"
             onClick={(e) => e.stopPropagation()}
           >
             <MoreVertical className="h-4 w-4" />

@@ -136,6 +136,26 @@ is merged; needs both partners in `ALLOWED_EMAILS`.
       "Logged by"), not the full Google name; it
       stays after editing the transaction and after a reload.
 
+## Issue 42: fast entry on a phone (branch `feat/phone-fast-entry`)
+
+In Chrome's device mode at 375×667, then on both real phones:
+
+- [ ] Signed in, every page shows the bottom bar (Dashboard, Accounts,
+      Transactions, "+"); the last item on a long page is not hidden behind
+      it; it is absent on the sign-in page and when signed out.
+- [ ] "+" from any page opens the add form; it fits the screen, scrolls,
+      and its buttons are reachable with the keyboard open.
+- [ ] The amount field is empty, focused and opens a decimal keypad (iPhone
+      Safari and Android Chrome); "12,50" saves as 12.50.
+- [ ] After one expense, the next "+" starts on the same account and
+      category: "+", amount, "Add Expense" (plus closing the keypad if it
+      covers the button) is at most 4 taps plus the amount.
+- [ ] Switching to Income clears an expense category (Shopping) and keeps
+      Other; switching back offers the last expense category.
+- [ ] Form controls and the list rows' menu buttons are at least 44px tall
+      (device mode, inspect).
+- [ ] A toast after saving shows above the bottom bar.
+
 ## Cleanup
 
 - [ ] Delete the `Smoke` transactions, then set each `Smoke` account's
