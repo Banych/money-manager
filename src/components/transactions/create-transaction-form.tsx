@@ -42,6 +42,9 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
+/** Radix Select has no item for '' (its "no value"), so "none" gets a token. */
+const NO_CATEGORY = '__none__';
+
 /** Form controls at least 44px tall, so they are easy to tap on a phone. */
 const triggerClass = cn('w-full data-[size=default]:h-11');
 
@@ -150,26 +153,28 @@ const TransactionForm = ({
           render={({ field }) => (
             <FormItem>
               <FormLabel>Transaction Type</FormLabel>
-              <div
-                role="group"
-                aria-label="Transaction type"
-                className="grid grid-cols-2 gap-2"
-              >
-                {[TransactionType.EXPENSE, TransactionType.INCOME].map(
-                  (type) => (
-                    <Button
-                      key={type}
-                      type="button"
-                      variant={field.value === type ? 'default' : 'outline'}
-                      aria-pressed={field.value === type}
-                      className="h-11"
-                      onClick={() => selectType(type)}
-                    >
-                      {type === TransactionType.INCOME ? 'Income' : 'Expense'}
-                    </Button>
-                  )
-                )}
-              </div>
+              <FormControl>
+                <div
+                  role="group"
+                  aria-label="Transaction type"
+                  className="grid grid-cols-2 gap-2"
+                >
+                  {[TransactionType.EXPENSE, TransactionType.INCOME].map(
+                    (type) => (
+                      <Button
+                        key={type}
+                        type="button"
+                        variant={field.value === type ? 'default' : 'outline'}
+                        aria-pressed={field.value === type}
+                        className="h-11"
+                        onClick={() => selectType(type)}
+                      >
+                        {type === TransactionType.INCOME ? 'Income' : 'Expense'}
+                      </Button>
+                    )
+                  )}
+                </div>
+              </FormControl>
               <FormMessage />
             </FormItem>
           )}
@@ -285,7 +290,9 @@ const TransactionForm = ({
             <FormItem>
               <FormLabel>Category (Optional)</FormLabel>
               <Select
-                onValueChange={field.onChange}
+                onValueChange={(value) =>
+                  field.onChange(value === NO_CATEGORY ? '' : value)
+                }
                 value={field.value}
               >
                 <FormControl>
@@ -294,6 +301,8 @@ const TransactionForm = ({
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
+                  {/* A remembered category is preselected; this clears it. */}
+                  <SelectItem value={NO_CATEGORY}>No category</SelectItem>
                   {DEFAULT_CATEGORIES[selectedType]?.map((category) => (
                     <SelectItem
                       key={category}
@@ -331,8 +340,15 @@ const TransactionForm = ({
           )}
         />
 
-        {/* Form Actions */}
-        <div className="flex gap-3 pt-4">
+        {/* Form Actions: in the modal they stay at the bottom of its scroll
+            area, so "Add" is reachable on a short phone screen without
+            scrolling (on the page, the phone's bottom bar would cover them). */}
+        <div
+          className={cn(
+            'flex gap-3 pt-4',
+            modal && 'bg-background sticky bottom-0 z-10 pb-1'
+          )}
+        >
           <BackButton
             label="Cancel"
             className="h-11 flex-1"

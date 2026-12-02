@@ -42,6 +42,13 @@ describe('parseAmountInput', () => {
     expect(parseAmountInput('.')).toBeNaN();
     expect(parseAmountInput('1e3')).toBeNaN();
   });
+
+  it('refuses more than two decimals rather than rounding them away', () => {
+    expect(parseAmountInput('1,234')).toBeNaN();
+    expect(parseAmountInput('12.345')).toBeNaN();
+    expect(parseAmountInput('.123')).toBeNaN();
+    expect(parseAmountInput('12.34')).toBe(12.34);
+  });
 });
 
 describe('categoryForType', () => {
@@ -95,7 +102,7 @@ describe('last entry storage', () => {
     });
   });
 
-  it('keeps the remembered category when an entry has none', () => {
+  it('forgets the remembered category when an entry has none', () => {
     const storage = memoryStorage();
     rememberEntry(storage, {
       accountId: 'a',
@@ -104,7 +111,7 @@ describe('last entry storage', () => {
     });
     rememberEntry(storage, { accountId: 'a', type: TransactionType.EXPENSE });
 
-    expect(readLastEntry(storage).category).toEqual({ EXPENSE: 'Shopping' });
+    expect(readLastEntry(storage).category).toEqual({});
   });
 
   it('reads nothing from missing, broken or foreign data', () => {

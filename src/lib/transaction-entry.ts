@@ -5,12 +5,14 @@ import { TransactionType } from '@/generated/prisma';
  * The amount typed into the add-transaction form, as the validator wants it:
  * undefined while empty ("Amount is required"), NaN when it is not a number
  * ("Amount must be a number"). A decimal comma counts as a point, since a
- * phone's decimal keypad shows a comma in many locales.
+ * phone's decimal keypad shows a comma in many locales. More than two
+ * decimals is NaN too: "1,234" is more likely a thousands separator than
+ * 1.234, and the server would round it to 1.23 without a word.
  */
 export const parseAmountInput = (text: string): number | undefined => {
   const normalized = text.replace(/\s/g, '').replace(',', '.');
   if (normalized === '') return undefined;
-  if (!/^(\d+\.?\d*|\.\d+)$/.test(normalized)) return Number.NaN;
+  if (!/^(\d+(\.\d{0,2})?|\.\d{1,2})$/.test(normalized)) return Number.NaN;
   return Number(normalized);
 };
 
@@ -69,7 +71,8 @@ export const readLastEntry = (storage?: ReadableStorage | null): LastEntry => {
 };
 
 /**
- * Remember the account and, per type, the category of an entry just saved.
+ * Remember the account and, per type, the category of an entry just saved
+ * (none clears it, so "No category" sticks too).
  * A failing storage (private mode, quota) is ignored: it is a convenience.
  */
 export const rememberEntry = (
@@ -80,6 +83,7 @@ export const rememberEntry = (
     const last = readLastEntry(storage);
     const category = { ...last.category };
     if (entry.category) category[entry.type] = entry.category;
+    else delete category[entry.type];
     storage?.setItem(
       LAST_ENTRY_KEY,
       JSON.stringify({ accountId: entry.accountId, category })

@@ -145,15 +145,21 @@ In Chrome's device mode at 375×667, then on both real phones:
       it; it is absent on the sign-in page and when signed out.
 - [ ] "+" from any page opens the add form; it fits the screen, scrolls,
       and its buttons are reachable with the keyboard open.
-- [ ] The amount field is empty, focused and opens a decimal keypad (iPhone
-      Safari and Android Chrome); "12,50" saves as 12.50.
+- [ ] The amount field is empty and focused, and opens a decimal keypad
+      (Android Chrome may open it at once; iPhone Safari needs a tap on the
+      field, since iOS shows a keyboard only for a focus from a tap).
+      "12,50" saves as 12.50; "1,234" and "12.345" are refused, not rounded.
 - [ ] After one expense, the next "+" starts on the same account and
-      category: "+", amount, "Add Expense" (plus closing the keypad if it
-      covers the button) is at most 4 taps plus the amount.
+      category. In the modal, "Cancel" and "Add Expense" stay at the bottom
+      of the visible form while it scrolls; count the taps from "+" to the
+      saved entry (iPhone: "+", the field, Done, "Add Expense"; at most 4
+      plus the amount). "No category" clears a remembered category and
+      sticks for the next entry.
 - [ ] Switching to Income clears an expense category (Shopping) and keeps
       Other; switching back offers the last expense category.
-- [ ] Form controls and the list rows' menu buttons are at least 44px tall
-      (device mode, inspect).
+- [ ] Form controls, the options in the account and category lists, the
+      modal's close button (its hit area) and the list rows' menu buttons
+      are at least 44px tall (device mode, inspect).
 - [ ] A toast after saving shows above the bottom bar.
 
 ## Cleanup
