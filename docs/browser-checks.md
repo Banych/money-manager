@@ -162,6 +162,23 @@ In Chrome's device mode at 375×667, then on both real phones:
       are at least 44px tall (device mode, inspect).
 - [ ] A toast after saving shows above the bottom bar.
 
+## Issue 43: install to the home screen (branch `feat/pwa-install`)
+
+Checked locally on 2026-12-02 with `next start`: the manifest, `/icon/192`,
+`/icon/512` and `/apple-icon` answer 200 with PNGs of those sizes, and
+every page links them. Owed on the real phones, from a deployment (a preview
+cannot sign in, so production after the merge, or `yarn dev` reached from
+the phone is not possible either: Google accepts only localhost):
+
+- [ ] iPhone, Safari: Share → Add to Home Screen shows "Money" with the blue
+      wallet; it opens without Safari's bars.
+- [ ] Android, Chrome: Install app (or Add to Home screen) offers the app;
+      it opens standalone with the blue bar colour.
+- [ ] Google sign-in from the installed app on both phones ends signed in
+      inside the app, not in a browser tab (the unverified iOS risk in
+      `docs/family-plan.md`). If iOS opens Google in a sheet and comes back
+      signed out, record it in a findings note before changing anything.
+
 ## Cleanup
 
 - [ ] Delete the `Smoke` transactions, then set each `Smoke` account's

@@ -1,7 +1,8 @@
 import MobileNav from '@/components/mobile-nav';
 import Navigation from '@/components/navigation';
 import Providers from '@/components/providers/';
-import type { Metadata } from 'next';
+import { APP_ICON_BACKGROUND } from '@/lib/app-icon';
+import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { Toaster } from 'sonner';
 import './globals.css';
@@ -57,9 +58,18 @@ export const metadata: Metadata = {
       },
     ],
   },
-  icons: {
-    icon: '/favicon.ico',
+  // No `icons` here: it would replace the file-based ones (favicon.ico,
+  // icon.tsx, apple-icon.tsx), dropping the apple-touch-icon link.
+  // Added to the home screen on iPhone: open without Safari's chrome.
+  appleWebApp: {
+    capable: true,
+    title: 'Money',
+    statusBarStyle: 'default',
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: APP_ICON_BACKGROUND,
 };
 
 export default function RootLayout({
