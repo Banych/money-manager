@@ -208,3 +208,36 @@ below the cent. Both need a decision before the deploy.
 Then: record the outputs here, and merge PR #94 on Vlad's go-ahead (`master`'s
 code already ran on the new schema on `nonprod`, so production stays usable
 in between). Confirm Vercel's Production deployment of the merge commit.
+
+## Prod run (2026-12-02, on the phone)
+
+Run by Vlad in his own terminal with `~/mm-prod-migrate.sh` (outside the
+repository: the steps above in bash, since the phone has no zsh; the URL read
+hidden, refused when it equals `.env`'s; `connect_timeout=30&pool_timeout=60`
+appended; every database step retried on a connection error only). From the
+main checkout at `4ad6dc7`.
+
+- Backup: the console offers no on-demand backup (recorded in
+  `docs/backups.md`). Newest daily backup 2026-12-02 13:41 UTC;
+  `lastTransactionUpdate` 2026-11-10T11:05:48Z, so the backup holds every
+  row.
+- Before: User 1, Account 1, FinancialAccount 1, Session 0, Transaction 1,
+  8 migrations (last 2026-11-10). One account, balance 80.00 = opening
+  100.00 − expense 20.00. No mismatches, nothing below the cent: all passed.
+- `migrate status`: exactly one pending,
+  `20261201173443_household_and_decimal_money`.
+- First deploy attempt: **P1002**, "Timed out trying to acquire a postgres
+  advisory lock (SELECT pg_advisory_lock(72707369)). Timeout: 10000ms."
+  Nothing applied (the next run still counted 8 migrations). Cause unknown;
+  on the next run the lock query showed nobody holding it.
+- One run failed the `before` check with "Can't reach database server"
+  (no check failed); the next needed two retries for the row counts.
+- Deploy (third run, first try): applied. After: the same counts and the
+  same account line, 1 household, 0 users and 0 accounts outside it, all
+  passed. Compared blocks: IDENTICAL.
+- Outputs on the phone: `~/mm-prod-before-20261202-170828.txt`,
+  `~/mm-prod-after-20261202-170828.txt`.
+
+Production now runs `master`'s code on the new schema (as `nonprod` did).
+Next: merge PR #94 on Vlad's go-ahead, then confirm Vercel's Production
+deployment of the merge commit.
