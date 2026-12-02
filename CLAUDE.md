@@ -277,10 +277,12 @@ ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ':(exclude)*.md' …`). So a
   dropped push webhook, probably). Fixed with a production deployment of
   that commit through the connector's `create_deployment` (`gitSource`
   GitHub, `ref: master`, the `sha`, `target: production`). A merge that
-  touches only docs also gets no GitHub deployment (none of five docs-only
-  commits had one, 2026-12-02), so the check means something only for a
-  merge that changes code. Whether GitHub saw a push shows in its
-  dependency graph: `gh api repos/Banych/money-manager/dependency-graph/sbom`
-  still listed `@tailwindcss/oxide` 4.1.8 after PR 66 and PR 98, and the
-  tar alert it had fixed closed only with the next code merge (PR 97,
-  2026-12-02).
+  touches only docs also gets no GitHub deployment (neither docs-only merge
+  of 2026-12-02 had one, nor three docs-only branch commits), so the check
+  means something only for a merge that changes code. After a merge that
+  changes `package.json` or `yarn.lock`, GitHub's dependency graph
+  (`gh api repos/Banych/money-manager/dependency-graph/sbom`) shows whether
+  GitHub saw the push: it still listed `@tailwindcss/oxide` 4.1.8 after
+  PR 66, and the tar alert PR 66 had fixed closed only with the next
+  lockfile change (PR 97, 2026-12-02). Whether a docs-only push refreshes
+  the graph is unknown.
