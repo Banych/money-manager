@@ -139,7 +139,9 @@ overclaim: recipes, planned purchases, the goods database and analytics are
 marked done but do not exist. `docs/data-models.md` and `architecture.md`
 describe a household model that was never built; the household spec
 (`docs/superpowers/specs/2026-12-01-household-and-decimal-money-design.md`,
-issue 5) replaces them; issue 6 builds it in several PRs. Money is
+issue 5) replaces them; issue 6 builds it in several PRs. Its `prod` migration steps, and what the
+`nonprod` run showed, are in
+`docs/progress/2026-12-01-household-migration-session.md`. Money is
 `DECIMAL(14,2)` and every row has a `householdId` once the household
 migration is merged, but until issue 6's ownership PR rows are still owned by
 `userId`.
@@ -217,7 +219,12 @@ Paths are relative to the repository root.
   `src/lib/validators/account.validator.ts` and `transaction.validator.ts`.
   `DELETE /api/accounts/[id]` answers 409 while the balance is not zero, so
   cleanup deletes the transactions, then `PUT`s `{ id, balance: 0 }`, then
-  deletes the account.
+  deletes the account. Without a browser (the phone), a session cookie
+  minted with `encode` from `next-auth/jwt` and the local `NEXTAUTH_SECRET`
+  (token fields as the `jwt` callback in `src/lib/auth.ts` sets them, for an
+  allowlisted user) works as `next-auth.session-token` against `yarn dev`, for
+  API routes and server pages alike; an account's transactions for cleanup
+  come from `GET /api/accounts/[id]/transactions`.
 - Data export: `GET /api/export/accounts` and `GET /api/export/transactions`
   (linked from the profile menu, `src/components/profile/profile-dropdown.tsx`)
   build CSV with `src/lib/csv.ts`: RFC 4180 quoting (`;` quoted too, for
