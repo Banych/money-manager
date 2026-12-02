@@ -42,21 +42,3 @@ export const supportedCurrencies = [
   { code: 'GBP', symbol: '£', label: 'GBP (£)' },
   { code: 'JPY', symbol: '¥', label: 'JPY (¥)' },
 ] as const;
-
-/**
- * Format balance with currency symbol
- */
-export const formatBalance = (
-  balance: number,
-  currency: string,
-  hasFraction: boolean = true
-): string => {
-  const symbol =
-    currencySymbols[currency as keyof typeof currencySymbols] || currency;
-  const formatted = new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: hasFraction ? 2 : 0,
-    maximumFractionDigits: hasFraction ? 2 : 0,
-  }).format(Math.abs(balance));
-
-  return balance < 0 ? `-${symbol}${formatted}` : `${symbol}${formatted}`;
-};

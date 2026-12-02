@@ -7,7 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Receipt, Wallet } from 'lucide-react';
+import { ChartPie, Receipt, Wallet } from 'lucide-react';
 import Link from 'next/link';
 
 export const dynamic = 'force-static';
@@ -35,7 +35,7 @@ export default function Home() {
             </Button>
           </div>
 
-          <div className="mb-8 grid gap-6 md:grid-cols-2 lg:grid-cols-2">
+          <div className="mb-8 grid gap-6 md:grid-cols-3">
             <Card className="transition-shadow hover:shadow-lg">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -65,6 +65,27 @@ export default function Home() {
                 </CardTitle>
                 <CardDescription>
                   Track your spending and income
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button
+                  asChild
+                  className="w-full"
+                  variant="outline"
+                >
+                  <Link href="/auth/signin">Sign In to Access</Link>
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card className="transition-shadow hover:shadow-lg">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <ChartPie className="h-5 w-5 text-purple-600" />
+                  Monthly Report
+                </CardTitle>
+                <CardDescription>
+                  Spending and income by category, month by month
                 </CardDescription>
               </CardHeader>
               <CardContent>

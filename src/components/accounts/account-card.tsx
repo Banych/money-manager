@@ -3,11 +3,8 @@
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  accountTypeIcons,
-  accountTypeLabels,
-  formatBalance,
-} from '@/constants/accounts';
+import { accountTypeIcons, accountTypeLabels } from '@/constants/accounts';
+import { formatMoney } from '@/lib/format-money';
 import { useAccountStatistics } from '@/hooks/useAccountStatistics';
 import { cn } from '@/lib/utils';
 import {
@@ -66,7 +63,7 @@ export default function AccountCard({ account, onClick }: AccountCardProps) {
                 isNegative ? 'text-red-600' : 'text-green-600'
               )}
             >
-              {formatBalance(account.balance, account.currency)}
+              {formatMoney(account.balance, account.currency)}
             </div>
             <div className="flex items-center space-x-2">
               <Badge
@@ -121,7 +118,7 @@ export default function AccountCard({ account, onClick }: AccountCardProps) {
               ) : (
                 <>
                   {'Avg: '}
-                  {formatBalance(
+                  {formatMoney(
                     stats?.averageTransaction || 0,
                     account.currency
                   )}

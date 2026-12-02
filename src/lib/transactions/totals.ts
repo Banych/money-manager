@@ -78,6 +78,93 @@ export function sumTransactionGroupsByCurrency(
   };
 }
 
+/** One category's total in a month report; `category` null is "none". */
+export type CategoryTotal = {
+  category: string | null;
+  total: number;
+  count: number;
+};
+
+/** A currency's month: income and expenses, each by category. */
+export type CurrencyCategoryTotals = {
+  currency: string;
+  income: { total: number; categories: CategoryTotal[] };
+  expenses: { total: number; categories: CategoryTotal[] };
+};
+
+/**
+ * Shape of `db.transaction.groupBy({ by: ['accountId', 'type', 'category'] })`
+ * rows.
+ */
+export type TransactionCategoryGroup = TransactionGroup & {
+  category: string | null;
+};
+
+/**
+ * Folds per-account, per-type, per-category sums into per-currency totals by
+ * category, the largest first. Summed in Decimal; amounts in different
+ * currencies are never added together.
+ */
+export function sumCategoryGroupsByCurrency(
+  groups: TransactionCategoryGroup[],
+  currencyByAccountId: Map<string, string>
+): CurrencyCategoryTotals[] {
+  type Side = Map<string | null, { total: Prisma.Decimal; count: number }>;
+  const byCurrency = new Map<
+    string,
+    { income: Side; expenses: Side; count: number }
+  >();
+
+  for (const group of groups) {
+    const currency = currencyByAccountId.get(group.accountId);
+    if (!currency) continue;
+    const entry = byCurrency.get(currency) ?? {
+      income: new Map(),
+      expenses: new Map(),
+      count: 0,
+    };
+    const side =
+      group.type === TransactionType.INCOME ? entry.income : entry.expenses;
+    const category = group.category || null;
+    const sums = side.get(category) ?? { total: ZERO, count: 0 };
+    side.set(category, {
+      total: sums.total.plus(group._sum.amount ?? ZERO),
+      count: sums.count + group._count._all,
+    });
+    entry.count += group._count._all;
+    byCurrency.set(currency, entry);
+  }
+
+  const toSide = (side: Side) => {
+    const categories = [...side.entries()]
+      .map(([category, sums]) => ({ category, ...sums }))
+      .sort(
+        (a, b) =>
+          b.total.comparedTo(a.total) ||
+          (a.category ?? '').localeCompare(b.category ?? '')
+      );
+    const total = categories.reduce((sum, c) => sum.plus(c.total), ZERO);
+    return {
+      total: moneyToNumber(total),
+      categories: categories.map((c) => ({
+        category: c.category,
+        total: moneyToNumber(c.total),
+        count: c.count,
+      })),
+    };
+  };
+
+  return [...byCurrency.entries()]
+    .map(([currency, entry]) => ({
+      currency,
+      count: entry.count,
+      income: toSide(entry.income),
+      expenses: toSide(entry.expenses),
+    }))
+    .sort(byUsageThenName)
+    .map(({ currency, income, expenses }) => ({ currency, income, expenses }));
+}
+
 /** The balance of every account of one currency. */
 export type CurrencyBalance = {
   currency: string;

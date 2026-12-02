@@ -1,6 +1,6 @@
 'use client';
 
-import { formatBalance } from '@/constants/accounts';
+import { formatMoney } from '@/lib/format-money';
 import { useTransactionTotals } from '@/hooks/useTransactions';
 import { CurrencyTotals, TransactionTotals } from '@/lib/transactions/totals';
 import {
@@ -35,7 +35,7 @@ const CurrencySummary: FC<{ totals: CurrencyTotals; showLabel: boolean }> = ({
             <p className="text-xs font-medium text-green-700">Income</p>
           </div>
           <p className="text-lg font-bold text-green-600">
-            +{formatBalance(income, currency, false)}
+            +{formatMoney(income, currency)}
           </p>
         </div>
 
@@ -45,7 +45,7 @@ const CurrencySummary: FC<{ totals: CurrencyTotals; showLabel: boolean }> = ({
             <p className="text-xs font-medium text-red-700">Expenses</p>
           </div>
           <p className="text-lg font-bold text-red-600">
-            -{formatBalance(expenses, currency, false)}
+            -{formatMoney(expenses, currency)}
           </p>
         </div>
 
@@ -68,7 +68,7 @@ const CurrencySummary: FC<{ totals: CurrencyTotals; showLabel: boolean }> = ({
             className={`text-lg font-bold ${netIncome >= 0 ? 'text-blue-600' : 'text-orange-600'}`}
           >
             {netIncome >= 0 ? '+' : '-'}
-            {formatBalance(Math.abs(netIncome), currency, false)}
+            {formatMoney(Math.abs(netIncome), currency)}
           </p>
         </div>
       </div>

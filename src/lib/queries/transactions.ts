@@ -4,6 +4,8 @@ import { authorSelect, TransactionAuthor } from '@/lib/author';
 import { MoneyAsNumber, toJsonMoney } from '@/lib/money';
 import {
   CurrencyBalance,
+  CurrencyCategoryTotals,
+  sumCategoryGroupsByCurrency,
   sumTransactionGroupsByCurrency,
   toCurrencyBalances,
   TransactionTotals,
@@ -196,6 +198,40 @@ export async function getTransactionTotals(params: {
     : [];
 
   return sumTransactionGroupsByCurrency(
+    groups,
+    new Map(accounts.map((account) => [account.id, account.currency]))
+  );
+}
+
+/**
+ * The household's income and expenses between `from` and `to` (inclusive),
+ * per currency and category. Aggregated in the database, so no page size
+ * applies; the same `where` as the transaction list with those dates, so
+ * each total equals the list's sum.
+ */
+export async function getCategoryTotals(params: {
+  householdId: string;
+  from: Date;
+  to: Date;
+}): Promise<CurrencyCategoryTotals[]> {
+  const { householdId, from, to } = params;
+
+  const groups = await db.transaction.groupBy({
+    by: ['accountId', 'type', 'category'],
+    where: { account: { householdId }, date: { gte: from, lte: to } },
+    _sum: { amount: true },
+    _count: { _all: true },
+  });
+
+  const accountIds = [...new Set(groups.map((group) => group.accountId))];
+  const accounts = accountIds.length
+    ? await db.financialAccount.findMany({
+        where: { householdId, id: { in: accountIds } },
+        select: { id: true, currency: true },
+      })
+    : [];
+
+  return sumCategoryGroupsByCurrency(
     groups,
     new Map(accounts.map((account) => [account.id, account.currency]))
   );

@@ -7,7 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { formatBalance } from '@/constants/accounts';
+import { formatMoney } from '@/lib/format-money';
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { moneyToNumber } from '@/lib/money';
@@ -83,12 +83,12 @@ export default async function ServerAccountsWidget() {
                 key={currency}
                 className="text-2xl font-bold text-blue-600"
               >
-                {formatBalance(balance, currency)}
+                {formatMoney(balance, currency)}
               </p>
             ))
           ) : (
             <p className="text-2xl font-bold text-blue-600">
-              {formatBalance(0, 'EUR')}
+              {formatMoney(0, 'EUR')}
             </p>
           )}
           <p className="mt-1 text-sm text-gray-600">
@@ -122,7 +122,7 @@ export default async function ServerAccountsWidget() {
                     </span>
                   </div>
                   <span className="text-sm font-semibold">
-                    {formatBalance(
+                    {formatMoney(
                       moneyToNumber(account.balance),
                       account.currency
                     )}

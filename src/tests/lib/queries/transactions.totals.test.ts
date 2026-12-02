@@ -33,6 +33,7 @@ import {
   getAccountTransactions,
   getAllTransactions,
   getBalanceTotals,
+  getCategoryTotals,
   getTransactionTotals,
 } from '@/lib/queries/transactions';
 
@@ -151,5 +152,40 @@ describe('transaction lists', () => {
       accountId: 'a1',
       account: { householdId: 'household-1' },
     });
+  });
+});
+
+describe('getCategoryTotals', () => {
+  it("groups the household's month by account, type and category in the database", async () => {
+    transactionGroupBy.mockResolvedValue([
+      {
+        accountId: 'a1',
+        type: TransactionType.EXPENSE,
+        category: 'Shopping',
+        _sum: { amount: D(30) },
+        _count: { _all: 2 },
+      },
+    ]);
+    accountFindMany.mockResolvedValue([{ id: 'a1', currency: 'EUR' }]);
+
+    const result = await getCategoryTotals({
+      householdId: 'household-1',
+      from,
+      to,
+    });
+
+    const args = transactionGroupBy.mock.calls[0][0];
+    expect(args.by).toEqual(['accountId', 'type', 'category']);
+    // The transaction list's where for the same dates, so the sums match.
+    expect(args.where).toEqual({
+      account: { householdId: 'household-1' },
+      date: { gte: from, lte: to },
+    });
+    expect(args).not.toHaveProperty('take');
+    expect(accountFindMany).toHaveBeenCalledWith({
+      where: { householdId: 'household-1', id: { in: ['a1'] } },
+      select: { id: true, currency: true },
+    });
+    expect(result[0].expenses.total).toBe(30);
   });
 });

@@ -1,4 +1,4 @@
-import { formatCurrency } from '@/components/accounts/account-details-data';
+import { formatMoney } from '@/lib/format-money';
 import { TransactionType } from '@/generated/prisma';
 import { accountsKeys } from '@/hooks/useAccounts';
 import { accountStatisticsKeys } from '@/hooks/useAccountStatistics';
@@ -232,7 +232,7 @@ export function useCreateTransaction() {
       });
 
       toast.success(
-        `${variables.type === 'INCOME' ? 'Income' : 'Expense'} of ${formatCurrency(variables.amount, 'EUR')} added.`
+        `${variables.type === 'INCOME' ? 'Income' : 'Expense'} of ${formatMoney(variables.amount, 'EUR')} added.`
       );
     },
     onError: (error) => {

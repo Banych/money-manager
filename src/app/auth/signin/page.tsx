@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/card';
 import { toSafeCallbackPath } from '@/lib/callback-url';
 import { signInErrorMessage } from '@/lib/sign-in-error';
-import { Shield, Wallet } from 'lucide-react';
+import { ChartPie, Shield, Wallet } from 'lucide-react';
 import { signIn, useSession } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -160,6 +160,10 @@ function SignInContent() {
           <div className="flex items-center space-x-3 text-gray-600">
             <Wallet className="h-5 w-5 text-green-600" />
             <span className="text-sm">Manage multiple financial accounts</span>
+          </div>
+          <div className="flex items-center space-x-3 text-gray-600">
+            <ChartPie className="h-5 w-5 text-purple-600" />
+            <span className="text-sm">Monthly report by category</span>
           </div>
         </div>
       </div>

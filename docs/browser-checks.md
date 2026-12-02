@@ -183,6 +183,17 @@ merge: a preview cannot sign in, and Google accepts only localhost besides.
       `error=OAuthCallback` than a quiet sign-out), and record it in a
       findings note before changing anything.
 
+## Issue 44: monthly report (branch `feat/monthly-report`)
+
+- [ ] "Report" in the top bar (desktop) and the bottom bar (phone; five
+      items at 375px, labels not clipped) opens this month.
+- [ ] With an EUR and a USD account, both with expenses this month: two
+      blocks, never one total; the arrows switch months, also across a year.
+- [ ] Click a category: the transaction list shows that month, type and
+      category, and its entries add up to the report's figure.
+- [ ] Every amount in the app (cards, dashboard, list, report) shows cents
+      with the same symbol style (`€1,234.50`).
+
 ## Cleanup
 
 - [ ] Delete the `Smoke` transactions, then set each `Smoke` account's

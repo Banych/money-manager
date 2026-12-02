@@ -253,7 +253,7 @@ Paths are relative to the repository root.
   `src/components/profile/profile-dropdown.tsx` (the avatar menu: the user's
   name and email as a label, the CSV downloads, sign out; there is no profile
   page). Below `md`, `src/components/mobile-nav.tsx` is a bottom bar with the
-  three sections and a "+" to `/transactions/new` (the modal), with a spacer
+  four sections and a "+" to `/transactions/new` (the modal), with a spacer
   so pages end above it; the toaster sits above it on phones.
 - The add-transaction form (`create-transaction-form.tsx`) is tuned for
   phones: the amount is a text input with `inputMode="decimal"` that starts
@@ -288,14 +288,21 @@ Paths are relative to the repository root.
   `router.refresh()` then `reset()`, so a server render is retried too) and
   `src/app/global-error.tsx` (the root layout itself failing; its own
   `<html>`). Both show only the error's digest, never its message.
-- Money is formatted in two places: `formatCurrency` in
-  `src/components/accounts/account-details-data.ts` and `formatBalance` in
-  `src/constants/accounts.ts` (account cards and overview, and the dashboard
-  widgets).
-- `src/components/accounts/account-details-data.ts` holds only
-  `formatCurrency`, and `account-insights.ts` only display helpers; the
-  account card's trend and activity come from the statistics API
+- Money is shown with one formatter, `formatMoney(amount, currency)`
+  (`src/lib/format-money.ts`): the symbol from `currencySymbols`
+  (`src/constants/accounts.ts`, else the code), thousands separators, always
+  two decimals. It takes a number, so a `Decimal` goes through
+  `moneyToNumber()` first.
+- `account-insights.ts` holds only display helpers; the account card's trend
+  and activity come from the statistics API
   (`src/hooks/useAccountStatistics.ts`).
+- The monthly report, `/reports` (`src/app/reports/page.tsx`, `?month=YYYY-MM`,
+  a UTC month from `parseMonth()` in `src/lib/month.ts`): expenses and income
+  by category per currency, from `getCategoryTotals()` (a `groupBy` with the
+  transaction list's `where` for those dates) and
+  `sumCategoryGroupsByCurrency()` in `src/lib/transactions/totals.ts`. Each
+  named category links to `/transactions` with the same type, category and
+  dates, so its total equals that list's sum.
 
 **Config**
 
