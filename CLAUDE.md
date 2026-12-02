@@ -32,7 +32,10 @@ newest commit's `quality` run is still queued, listing only Vercel, and
 `--required` answered "no required checks reported" (2026-12-01, PR 89); find
 the run with `gh run list --branch <branch>` and `gh run watch <id>
 --exit-status`, then check that `gh pr view <n> --json mergeStateStatus` says
-`CLEAN`. A push to a branch
+`CLEAN`. `gh run watch` also exits 1 when GitHub's API answers 502 while it
+fetches annotations, with the run still going (2026-12-02, PR 97); before
+reading an exit 1 as a failed run, check `gh run view <id> --json
+status,conclusion` and watch again. A push to a branch
 without a PR runs no CI, and neither does retargeting a PR to `master`: push a
 commit, or close and reopen it, to get a run. Vercel (project
 `money-manager`) deploys a preview for each PR and comments on it.
