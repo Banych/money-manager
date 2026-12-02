@@ -75,6 +75,7 @@ export const authConfig: NextAuthOptions = {
 
 1. **Email Verification Requirement**: The `signIn` callback ensures that only users with verified Google emails can sign in.
 2. **Allowlist** (since 2026-12-02): the email must also be in `ALLOWED_EMAILS` (`src/lib/allowlist.ts`; unset or empty refuses everyone). A refusal lands on `/auth/signin?error=AccessDenied`, which names it. Removing an address revokes access on the next request: `getAuthSession()` returns `null` and the `session` callback drops `user`. The snippet above is abridged; `src/lib/auth.ts` is the source.
+   Since the ownership PR the `jwt` callback also joins the user to the household (`src/lib/household.ts`), and a session without a household counts as signed out.
 3. **JWT Strategy**: Uses JWT tokens for session management (implicit default).
 4. **Custom Session Data**: Includes user ID, role, name, email, and image in the session object.
 5. **Prisma Adapter**: Integrates with the database for user and session management.

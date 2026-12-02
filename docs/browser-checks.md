@@ -111,6 +111,22 @@ The branch's code (`yarn dev` in its worktree):
 - [ ] An amount of 0.004 → 400; an account balance above 1,000,000,000 → 400.
 - [ ] Clean up the smoke data (below) and remove the `master` worktree.
 
+## Issue 6: household ownership (branch `feat/household-ownership`)
+
+Stacked on the allowlist branch; needs both partners in `ALLOWED_EMAILS`.
+
+- [ ] Signed in from before this branch: the dashboard loads without signing
+      in again (the token gains a household on the next request).
+- [ ] The partner signs in (a second browser or profile) and sees the same
+      accounts, balances and transactions; a transaction either one adds
+      shows for the other after a reload.
+- [ ] The lock race: in two browsers on one transaction, one moves it to
+      another account of the same currency while the other edits its
+      amount; both go through (neither answers 404), and both accounts'
+      balances equal opening balance plus income minus expense.
+- [ ] Two browsers adding transactions to one account at once: both land,
+      the balance is right.
+
 ## Cleanup
 
 - [ ] Delete the `Smoke` transactions, then set each `Smoke` account's

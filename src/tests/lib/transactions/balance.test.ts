@@ -73,7 +73,7 @@ describe('getAccountNetTransactions', () => {
     expect(text(net)).toBe('1079.50');
   });
 
-  it('sums only the given account of the given user', async () => {
+  it('sums only the given account, within the household', async () => {
     sumsByType(fake, '0', '0');
     await getAccountNetTransactions(prisma, accountId, householdId);
     expect(fake.transaction.groupBy).toHaveBeenCalledWith({
