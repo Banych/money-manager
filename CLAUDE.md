@@ -143,12 +143,20 @@ Paths are relative to the repository root.
   `getAuthSession()`, the one session helper → `src/app/api/auth/[...nextauth]/route.ts`
   → sign-in page `src/app/auth/signin/page.tsx`. `getAuthSession()` returns
   `null` for a session without `user.id`, because owner filters use it and
-  Prisma reads `userId: undefined` as no filter.
+  Prisma reads `userId: undefined` as no filter, and for an email
+  `ALLOWED_EMAILS` no longer lists (revocation on the next request).
+- Allowlist: `isAllowedEmail()` (`src/lib/allowlist.ts`) reads
+  `ALLOWED_EMAILS` on every call; unset or empty refuses everyone. The
+  `signIn` callback refuses unlisted accounts before the adapter creates a
+  row; `pages.error` is the sign-in page, which shows
+  `signInErrorMessage()` (`src/lib/sign-in-error.ts`) for `?error=`.
 - Client-side, the landing page's `AuthRedirect`
-  (`src/components/auth-redirect.tsx`) sends a `useSession()` whose `status` is
-  `authenticated` on to `/dashboard`, and the sign-in page sends it to the safe
-  `callbackUrl`; a server check that refuses that session must be matched on
-  the client, or the pages redirect in a loop (household spec, "Revocation").
+  (`src/components/auth-redirect.tsx`) sends a session with a `user` on to
+  `/dashboard`, and the sign-in page sends it to the safe `callbackUrl`.
+  Decide on `session?.user`, never on `status === 'authenticated'`: the
+  `session` callback strips `user` from a revoked session, and
+  `useSession()` still calls a user-less session "authenticated", so a status
+  check loops between `/dashboard` and `/` (household spec, "Revocation").
 - Redirect targets from user input go through `toSafeCallbackPath()`
   (`src/lib/callback-url.ts`), which keeps only same-origin paths; the sign-in
   page uses it for `callbackUrl`.

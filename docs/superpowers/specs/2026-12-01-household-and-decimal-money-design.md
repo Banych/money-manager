@@ -251,7 +251,10 @@ ALTER TABLE "Transaction"
   by the branch review.) In next-auth 4 the callback
   runs before the adapter creates a user row, so a refused account leaves no
   row (seen in the next-auth 4.24.15 source by the branch review,
-  `core/routes/callback.js`; a test still covers it).
+  `core/routes/callback.js`; a test still covers it). **Amended 2026-12-02
+  (allowlist PR):** the unit test covers only the callback's `false`; the
+  missing row is checked in the browser instead (`docs/browser-checks.md`),
+  since a unit test of next-auth's own callback route would test the library.
 - **Joining the household**, one path for every token without a
   `householdId` (a first sign-in, a token from before the deploy, a user row the
   old code created in the window): the `jwt` callback reads the user's row.
@@ -290,6 +293,10 @@ ALTER TABLE "Transaction"
     (`auth-redirect.tsx`, `src/app/auth/signin/page.tsx`,
     `src/components/navigation.tsx`). How next-auth 4.24 reports such a session
     to `useSession()` is to be confirmed in a test, not assumed.
+    **Amended 2026-12-02 (allowlist PR):** confirmed in the source instead:
+    `next-auth/react/index.js` (4.24.15) sets `status` to "authenticated"
+    for any truthy session object, so a session without `user` is
+    "authenticated"; the browser check covers the no-loop behaviour.
   - A removed person still holds a cookie; it grants nothing. **(implementer's
     call.)**
 - `types/next-auth.d.ts` gains `householdId: string` on `Session.user` and on
@@ -439,7 +446,12 @@ issue 6's to settle; it adds no column.
    those minutes. Vlad's call at that point.
 3. **Before `prod`**: set `ALLOWED_EMAILS` in Vercel (Production, Preview,
    Development) with both partners' emails, and in the local `.env`. A missing
-   variable locks everyone out once the new code deploys.
+   variable locks everyone out once the new code deploys. **Amended
+   2026-12-02:** the allowlist PR (#101) goes to `master` on its own and is
+   merged and deployed before step 5, so `prod` refuses unlisted Google
+   accounts before the "before" count is taken (whole-PR review of the stack:
+   stacked on the migration, sign-in stayed open until the migration shipped).
+
 4. **Backup.** Whether Starter takes a backup on demand is still open
    (`docs/backups.md`). Otherwise either the newest backup is later than the
    last write, or Vlad takes a `pg_dump` with PostgreSQL 17 tools over the
@@ -447,9 +459,10 @@ issue 6's to settle; it adds no column.
 5. **Migrate `prod`** with Vlad's steps in `CLAUDE.md` (a connection string
    made for it, `migrate status` showing exactly this one pending migration,
    `migrate deploy`, the string deleted), with the checks below run before and
-   after in the same subshell. The "before" run must show one `User` row: the
-   old code has no allowlist, so any Google account that signed in since would
-   otherwise join the household. Stop if it shows more.
+   after in the same subshell. The "before" run must show one `User` row: with
+   the allowlist deployed first (step 3), no unlisted Google account can have
+   signed in since. Stop if it shows more: the list or the deploy order went
+   wrong.
 6. **Merge**; Vercel deploys. Both partners open the app; their tokens get a
    `householdId` on the next request. The partner signs in and sees Vlad's
    accounts, also when their first sign-in happened under the old code after
