@@ -1,4 +1,5 @@
 import { PrismaClient } from '@/generated/prisma';
+import type { TransactionAuthor } from '@/lib/author';
 import type { TransactionJson } from '@/lib/money';
 
 const globalForPrisma = globalThis as unknown as {
@@ -15,4 +16,6 @@ export type TransactionWithAccount = TransactionJson & {
     name: string;
     currency: string;
   };
+  /** Who logged it; optional because not every response carries it. */
+  user?: TransactionAuthor;
 };

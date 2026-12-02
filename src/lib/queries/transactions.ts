@@ -1,5 +1,6 @@
 import { Prisma, Transaction, TransactionType } from '@/generated/prisma';
 import { db } from '@/lib/db';
+import { authorSelect, TransactionAuthor } from '@/lib/author';
 import { MoneyAsNumber, toJsonMoney } from '@/lib/money';
 import {
   CurrencyBalance,
@@ -28,6 +29,7 @@ export type TransactionListItem = MoneyAsNumber<Transaction> & {
     currency: string;
     type: string;
   };
+  user: TransactionAuthor;
 };
 
 export interface TransactionListResult {
@@ -87,6 +89,7 @@ export async function getAccountTransactions(
             type: true,
           },
         },
+        user: authorSelect,
       },
       orderBy: { date: 'desc' },
       skip,
@@ -147,6 +150,7 @@ export async function getAllTransactions(
             type: true,
           },
         },
+        user: authorSelect,
       },
       orderBy: { date: 'desc' },
       skip,

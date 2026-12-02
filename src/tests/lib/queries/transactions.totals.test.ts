@@ -135,6 +135,9 @@ describe('transaction lists', () => {
     expect(transactionFindMany.mock.calls[0][0].where).toEqual({
       account: { householdId: 'household-1' },
     });
+    expect(transactionFindMany.mock.calls[0][0].include.user).toEqual({
+      select: { name: true, email: true },
+    });
     expect(result.data[0].date).toBe(row.date);
   });
 

@@ -131,6 +131,9 @@ is merged; needs both partners in `ALLOWED_EMAILS`.
       balances equal opening balance plus income minus expense.
 - [ ] Two browsers adding transactions to one account at once: both land,
       the balance is right.
+- [ ] (branch `feat/household-author`) The transactions list and the
+      details page show who logged each entry ("by Vlad", "Logged by"); it
+      stays after editing the transaction and after a reload.
 
 ## Cleanup
 

@@ -4,6 +4,7 @@ import TransactionDetails from '@/components/transactions/transaction-details';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getAuthSession } from '@/lib/auth';
+import { authorSelect } from '@/lib/author';
 import { db } from '@/lib/db';
 import { toJsonMoney } from '@/lib/money';
 import { Edit2, Wallet } from 'lucide-react';
@@ -35,6 +36,7 @@ export default async function TransactionPage({ params }: Props) {
           currency: true,
         },
       },
+      user: authorSelect,
     },
   });
 

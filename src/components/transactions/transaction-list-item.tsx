@@ -3,6 +3,7 @@
 import { formatCurrency } from '@/components/accounts/account-details-data';
 import { Badge } from '@/components/ui/badge';
 import { TransactionType } from '@/generated/prisma';
+import { authorName, type TransactionAuthor } from '@/lib/author';
 import { formatDateTime } from '@/lib/date';
 import { cn } from '@/lib/utils';
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react';
@@ -24,6 +25,8 @@ interface TransactionWithAccount {
   };
   // For account transactions where account details come from context
   accountId?: string;
+  /** Who logged it, shown so partners can tell their entries apart. */
+  user?: TransactionAuthor;
 }
 
 interface TransactionListItemProps {
@@ -40,6 +43,7 @@ const TransactionListItem = forwardRef<HTMLLIElement, TransactionListItemProps>(
   ({ transaction, showAccount = true, account, className }, ref) => {
     // Use the transaction's account if available, otherwise use the passed account
     const displayAccount = transaction.account || account;
+    const author = authorName(transaction.user);
 
     const getTransactionIcon = (type: TransactionType) =>
       type === TransactionType.INCOME ? (
@@ -129,6 +133,8 @@ const TransactionListItem = forwardRef<HTMLLIElement, TransactionListItemProps>(
                   )}
                   {showAccount && <span>•</span>}
                   <span>{formatDateTime(transaction.date)}</span>
+                  {author && <span>•</span>}
+                  {author && <span className="truncate">{author}</span>}
                 </div>
                 <TransactionActionMenu transaction={transaction} />
               </div>
@@ -179,6 +185,7 @@ const TransactionListItem = forwardRef<HTMLLIElement, TransactionListItemProps>(
                 <span className="flex-shrink-0">
                   {formatDateTime(transaction.date)}
                 </span>
+                {author && <span className="truncate">by {author}</span>}
               </div>
             </div>
           </div>

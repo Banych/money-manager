@@ -213,6 +213,11 @@ Paths are relative to the repository root.
   (`lockTransactionForWrite()`: `FOR UPDATE` by id alone, then an unlocked
   household check on its account, never a join; see its comment), then the
   accounts sorted by id; a move recomputes both accounts.
+- The author: a transaction's `userId` is who logged it, shown as
+  `authorName()` (`src/lib/author.ts`: the name, else the email before the
+  `@`) on the list item and the details page. Every query feeding them
+  includes `user: authorSelect`, including `GET` and `PUT`
+  `/api/transactions/[id]`, whose responses replace the cached details.
 - Smoke-test writes go through the API from a signed-in page:
   `POST /api/accounts` and `POST /api/transactions` take the bodies in
   `src/lib/validators/account.validator.ts` and `transaction.validator.ts`.

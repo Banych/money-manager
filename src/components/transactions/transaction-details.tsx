@@ -4,8 +4,16 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTransaction } from '@/hooks/useTransactions';
+import { authorName, type TransactionAuthor } from '@/lib/author';
 import { formatDateTime } from '@/lib/date';
-import { Calendar, CreditCard, DollarSign, FileText, Tag } from 'lucide-react';
+import {
+  Calendar,
+  CreditCard,
+  DollarSign,
+  FileText,
+  Tag,
+  User,
+} from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { FC } from 'react';
 import type { TransactionJson } from '@/lib/money';
@@ -17,6 +25,7 @@ type TransactionDetailsProps = {
       name: string;
       currency: string;
     };
+    user?: TransactionAuthor;
   };
 };
 
@@ -157,6 +166,23 @@ const TransactionDetails: FC<TransactionDetailsProps> = ({
                 <div className="font-medium">{transaction.account.name}</div>
               </div>
             </div>
+
+            {/* Author */}
+            {authorName(transaction.user) && (
+              <div className="flex items-start gap-3">
+                <div className="bg-muted rounded-lg p-2">
+                  <User className="h-4 w-4" />
+                </div>
+                <div className="flex-1">
+                  <div className="text-muted-foreground mb-1 text-xs font-medium tracking-wide uppercase">
+                    Logged by
+                  </div>
+                  <div className="font-medium">
+                    {authorName(transaction.user)}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Description - Full Width */}

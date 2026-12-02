@@ -144,6 +144,10 @@ describe('PUT /api/transactions/[id]', () => {
     await putJson({ amount: 12 });
 
     expect(update.mock.calls[0][0].where).toEqual({ id: transactionId });
+    // The response replaces the cached details, so it carries the author.
+    expect(update.mock.calls[0][0].include.user).toEqual({
+      select: { name: true, email: true },
+    });
     expect(update.mock.calls[0][0].data.userId).toBeUndefined();
   });
 
