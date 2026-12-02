@@ -1,7 +1,10 @@
 import { authConfig, getAuthSession } from '@/lib/auth';
+import { resolveHouseholdId } from '@/lib/household';
 import { getServerSession, type Session } from 'next-auth';
 import type { JWT } from 'next-auth/jwt';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/lib/household', () => ({ resolveHouseholdId: vi.fn() }));
 
 vi.mock('next-auth', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next-auth')>()),
@@ -21,6 +24,7 @@ afterEach(() => {
     process.env.ALLOWED_EMAILS = original;
   }
   vi.mocked(getServerSession).mockReset();
+  vi.mocked(resolveHouseholdId).mockReset();
 });
 
 const signIn = (email: string, emailVerified: boolean) =>
@@ -61,19 +65,33 @@ describe('authConfig', () => {
       user: { name: 'Vlad', email: 'vlad@example.com', image: null },
     } as unknown as Session;
     const token = (email: string) =>
-      ({ id: 'u1', email, name: 'Vlad', role: 'USER' }) as JWT;
-    const session = (email: string) =>
+      ({
+        id: 'u1',
+        householdId: 'h1',
+        email,
+        name: 'Vlad',
+        role: 'USER',
+      }) as JWT;
+    const session = (email: string, overrides: Partial<JWT> = {}) =>
       authConfig.callbacks!.session!({
         session: structuredClone(base),
-        token: token(email),
+        token: { ...token(email), ...overrides },
       } as never) as Promise<Session>;
 
-    it('fills the user for a listed email', async () => {
+    it('fills the user and household for a listed email', async () => {
       const result = await session('vlad@example.com');
       expect(result.user).toMatchObject({
         id: 'u1',
+        householdId: 'h1',
         email: 'vlad@example.com',
       });
+    });
+
+    it('drops the user while the token has no household', async () => {
+      const result = await session('vlad@example.com', {
+        householdId: undefined,
+      });
+      expect(result).toEqual({ expires: base.expires });
     });
 
     it('drops the user once the email is no longer listed', async () => {
@@ -81,6 +99,30 @@ describe('authConfig', () => {
       const result = await session('vlad@example.com');
       expect(result).toEqual({ expires: base.expires });
       expect(result.user).toBeUndefined();
+    });
+  });
+
+  describe('jwt callback', () => {
+    const jwt = (token: Partial<JWT>) =>
+      authConfig.callbacks!.jwt!({ token } as never) as Promise<JWT>;
+
+    it('keeps a household the token already has, without a lookup', async () => {
+      const result = await jwt({ id: 'u1', householdId: 'h1' });
+      expect(result.householdId).toBe('h1');
+      expect(resolveHouseholdId).not.toHaveBeenCalled();
+    });
+
+    it('copies the household the user row has or joins', async () => {
+      vi.mocked(resolveHouseholdId).mockResolvedValue('h1');
+      const result = await jwt({ id: 'u1' });
+      expect(resolveHouseholdId).toHaveBeenCalledWith(expect.anything(), 'u1');
+      expect(result.householdId).toBe('h1');
+    });
+
+    it('leaves the token without a household when the row cannot join', async () => {
+      vi.mocked(resolveHouseholdId).mockResolvedValue(null);
+      const result = await jwt({ id: 'u1' });
+      expect(result.householdId).toBeUndefined();
     });
   });
 });
@@ -93,18 +135,23 @@ describe('getAuthSession', () => {
     } as Session);
 
   it('returns the session of a listed user', async () => {
-    withSession({ id: 'u1', email: 'vlad@example.com' });
+    withSession({ id: 'u1', householdId: 'h1', email: 'vlad@example.com' });
     expect(await getAuthSession()).toMatchObject({ user: { id: 'u1' } });
   });
 
   it('returns null once the email is removed from ALLOWED_EMAILS', async () => {
-    withSession({ id: 'u1', email: 'vlad@example.com' });
+    withSession({ id: 'u1', householdId: 'h1', email: 'vlad@example.com' });
     process.env.ALLOWED_EMAILS = 'partner@example.com';
     expect(await getAuthSession()).toBeNull();
   });
 
+  it('returns null for a session without a household', async () => {
+    withSession({ id: 'u1', email: 'vlad@example.com' });
+    expect(await getAuthSession()).toBeNull();
+  });
+
   it('returns null for a session without user.id', async () => {
-    withSession({ email: 'vlad@example.com' });
+    withSession({ householdId: 'h1', email: 'vlad@example.com' });
     expect(await getAuthSession()).toBeNull();
   });
 

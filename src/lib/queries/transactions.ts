@@ -10,7 +10,7 @@ import {
 
 export interface TransactionListParams {
   accountId?: string;
-  userId: string;
+  householdId: string;
   page?: number;
   limit?: number;
   type?: TransactionType;
@@ -41,7 +41,7 @@ export interface TransactionListResult {
 export async function getAccountTransactions(
   params: TransactionListParams
 ): Promise<TransactionListResult> {
-  const { accountId, userId } = params;
+  const { accountId, householdId } = params;
 
   if (!accountId) {
     throw new Error('accountId is required for getAccountTransactions');
@@ -54,7 +54,7 @@ export async function getAccountTransactions(
 
   const where: Prisma.TransactionWhereInput = {
     accountId,
-    userId,
+    account: { householdId },
     ...(params.type ? { type: params.type } : {}),
     ...(params.category ? { category: params.category } : {}),
     ...(params.search
@@ -107,14 +107,14 @@ export async function getAccountTransactions(
 export async function getAllTransactions(
   params: Omit<TransactionListParams, 'accountId'>
 ): Promise<TransactionListResult> {
-  const { userId } = params;
+  const { householdId } = params;
   const page = params.page && params.page > 0 ? params.page : 1;
   const limit =
     params.limit && params.limit > 0 ? Math.min(params.limit, 100) : 20;
   const skip = (page - 1) * limit;
 
   const where: Prisma.TransactionWhereInput = {
-    userId,
+    account: { householdId },
     ...(params.type ? { type: params.type } : {}),
     ...(params.category ? { category: params.category } : {}),
     ...(params.search
@@ -165,20 +165,20 @@ export async function getAllTransactions(
 }
 
 /**
- * Income and expenses per currency for every transaction of the user between
+ * Income and expenses per currency for every transaction of the household between
  * `from` and `to` (inclusive). Aggregated in the database, so no page size
  * applies.
  */
 export async function getTransactionTotals(params: {
-  userId: string;
+  householdId: string;
   from: Date;
   to: Date;
 }): Promise<TransactionTotals> {
-  const { userId, from, to } = params;
+  const { householdId, from, to } = params;
 
   const groups = await db.transaction.groupBy({
     by: ['accountId', 'type'],
-    where: { userId, date: { gte: from, lte: to } },
+    where: { account: { householdId }, date: { gte: from, lte: to } },
     _sum: { amount: true },
     _count: { _all: true },
   });
@@ -186,7 +186,7 @@ export async function getTransactionTotals(params: {
   const accountIds = [...new Set(groups.map((group) => group.accountId))];
   const accounts = accountIds.length
     ? await db.financialAccount.findMany({
-        where: { userId, id: { in: accountIds } },
+        where: { householdId, id: { in: accountIds } },
         select: { id: true, currency: true },
       })
     : [];
@@ -197,13 +197,13 @@ export async function getTransactionTotals(params: {
   );
 }
 
-/** The summed balance of all the user's accounts, one entry per currency. */
+/** The summed balance of all the household's accounts, one entry per currency. */
 export async function getBalanceTotals(
-  userId: string
+  householdId: string
 ): Promise<CurrencyBalance[]> {
   const groups = await db.financialAccount.groupBy({
     by: ['currency'],
-    where: { userId },
+    where: { householdId },
     _sum: { balance: true },
     _count: { _all: true },
   });

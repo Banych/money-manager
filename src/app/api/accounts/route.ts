@@ -16,7 +16,7 @@ export async function GET() {
 
     const accounts = await db.financialAccount.findMany({
       where: {
-        userId: session.user.id,
+        householdId: session.user.householdId,
       },
       orderBy: {
         lastActivity: 'asc',
@@ -66,6 +66,9 @@ export async function POST(request: Request) {
         ...validatedData,
         balance,
         openingBalance: balance,
+        // Set explicitly: the column's temporary default would hide a
+        // forgotten one. userId is the creator.
+        householdId: session.user.householdId,
         userId: session.user.id,
       },
     });

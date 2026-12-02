@@ -43,7 +43,6 @@ export interface UseTransactionsOptions {
   to?: Date;
   search?: string;
   enabled?: boolean;
-  userId?: string;
 }
 
 export interface TransactionsListResponse {
@@ -134,7 +133,6 @@ export function useAllTransactions(
       category: options.category,
       from: options.from?.toISOString(),
       to: options.to?.toISOString(),
-      userId: options.userId,
     } as Record<string, unknown>),
     queryFn: () => fetchAllTransactions(options),
     enabled: options.enabled ?? true,
@@ -189,7 +187,6 @@ export function useInfiniteAllTransactions(
       category: options.category,
       from: options.from?.toISOString(),
       to: options.to?.toISOString(),
-      userId: options.userId,
     } as Record<string, unknown>),
     queryFn: ({ pageParam = 1 }) =>
       fetchAllTransactions({ ...options, page: String(pageParam) }),

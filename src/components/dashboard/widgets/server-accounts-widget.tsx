@@ -29,7 +29,7 @@ export default async function ServerAccountsWidget() {
   const [accounts, accountsAmount, balanceTotals] = await Promise.all([
     db.financialAccount.findMany({
       where: {
-        userId: session.user.id,
+        householdId: session.user.householdId,
       },
       orderBy: {
         lastActivity: 'desc',
@@ -38,10 +38,10 @@ export default async function ServerAccountsWidget() {
     }),
     db.financialAccount.count({
       where: {
-        userId: session.user.id,
+        householdId: session.user.householdId,
       },
     }),
-    getBalanceTotals(session.user.id),
+    getBalanceTotals(session.user.householdId),
   ]);
 
   // Get account type icons

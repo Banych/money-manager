@@ -22,7 +22,7 @@ export async function GET(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     const transaction = await db.transaction.findFirst({
-      where: { id, userId: session.user.id },
+      where: { id, account: { householdId: session.user.householdId } },
     });
     if (!transaction) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
@@ -58,10 +58,10 @@ export async function PUT(
     }
     // The path's id wins over any id in the body.
     const parsed = editTransactionValidator.parse({ ...body, id });
-    const userId = session.user.id;
+    const householdId = session.user.householdId;
 
     const result = await db.$transaction(async (prisma) => {
-      const existing = await lockTransactionForWrite(prisma, id, userId);
+      const existing = await lockTransactionForWrite(prisma, id, householdId);
       if (!existing) {
         throw new Error('NOT_FOUND');
       }
@@ -76,12 +76,14 @@ export async function PUT(
 
       if (isMove) {
         for (const accountId of accountIds) {
-          if (!(await lockAccountForBalanceWrite(prisma, accountId, userId))) {
+          if (
+            !(await lockAccountForBalanceWrite(prisma, accountId, householdId))
+          ) {
             throw new Error('ACCOUNT_NOT_FOUND');
           }
         }
         const accounts = await prisma.financialAccount.findMany({
-          where: { id: { in: accountIds }, userId },
+          where: { id: { in: accountIds }, householdId },
           select: { id: true, currency: true },
         });
         if (new Set(accounts.map((account) => account.currency)).size > 1) {
@@ -90,8 +92,10 @@ export async function PUT(
       }
 
       // undefined leaves a column as it is; null (a cleared field) empties it.
+      // The author (userId) never changes on an edit. The row is locked and
+      // its household checked above, so the id alone identifies it.
       const updated = await prisma.transaction.update({
-        where: { id, userId },
+        where: { id },
         data: {
           amount:
             parsed.amount === undefined
@@ -109,7 +113,7 @@ export async function PUT(
       });
 
       for (const accountId of accountIds) {
-        await recomputeAccountBalance(prisma, accountId, userId);
+        await recomputeAccountBalance(prisma, accountId, householdId);
       }
       return updated;
     });
@@ -154,15 +158,16 @@ export async function DELETE(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const userId = session.user.id;
+    const householdId = session.user.householdId;
 
     const result = await db.$transaction(async (prisma) => {
-      const existing = await lockTransactionForWrite(prisma, id, userId);
+      const existing = await lockTransactionForWrite(prisma, id, householdId);
       if (!existing) {
         throw new Error('NOT_FOUND');
       }
-      await prisma.transaction.delete({ where: { id, userId } });
-      await recomputeAccountBalance(prisma, existing.accountId, userId);
+      // Locked and checked above, so the id alone identifies the row.
+      await prisma.transaction.delete({ where: { id } });
+      await recomputeAccountBalance(prisma, existing.accountId, householdId);
       return { success: true };
     });
 

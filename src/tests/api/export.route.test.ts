@@ -31,7 +31,9 @@ const lines = async (response: Response) => {
 beforeEach(() => {
   accountFindMany.mockReset();
   transactionFindMany.mockReset();
-  getAuthSession.mockResolvedValue({ user: { id: 'user-1' } });
+  getAuthSession.mockResolvedValue({
+    user: { id: 'user-1', householdId: 'household-1' },
+  });
 });
 
 describe('GET /api/export/accounts', () => {
@@ -58,7 +60,7 @@ describe('GET /api/export/accounts', () => {
     const response = await exportAccounts();
 
     expect(accountFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { userId: 'user-1' } })
+      expect.objectContaining({ where: { householdId: 'household-1' } })
     );
     expect(response.status).toBe(200);
     expect(response.headers.get('Content-Disposition')).toMatch(
@@ -107,7 +109,7 @@ describe('GET /api/export/transactions', () => {
 
     expect(transactionFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { userId: 'user-1', account: { userId: 'user-1' } },
+        where: { account: { householdId: 'household-1' } },
       })
     );
     expect(response.status).toBe(200);

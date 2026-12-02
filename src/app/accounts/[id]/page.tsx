@@ -28,7 +28,7 @@ export async function generateMetadata({
     const account = await db.financialAccount.findUnique({
       where: {
         id,
-        userId: session.user.id,
+        householdId: session.user.householdId,
       },
     });
 
@@ -57,7 +57,7 @@ const AccountPage = async ({ params }: AccountPageProps) => {
   const account = await db.financialAccount.findUnique({
     where: {
       id,
-      userId: session.user.id,
+      householdId: session.user.householdId,
     },
   });
 

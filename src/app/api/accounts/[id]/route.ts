@@ -26,7 +26,7 @@ export async function GET(
     const account = await db.financialAccount.findUnique({
       where: {
         id,
-        userId: session.user.id,
+        householdId: session.user.householdId,
       },
     });
 
@@ -64,7 +64,7 @@ export async function PUT(
     const existingAccount = await db.financialAccount.findUnique({
       where: {
         id,
-        userId: session.user.id,
+        householdId: session.user.householdId,
       },
     });
 
@@ -109,21 +109,25 @@ export async function PUT(
     if (currency !== undefined) updateData.currency = currency;
     if (type !== undefined) updateData.type = type;
 
-    const userId = session.user.id;
+    const householdId = session.user.householdId;
     const account = await db.$transaction(async (prisma) => {
       if (balance !== undefined) {
         // "Current Balance": the account holds this now, so the opening
         // balance is whatever makes openingBalance + net equal it.
-        const locked = await lockAccountForBalanceWrite(prisma, id, userId);
+        const locked = await lockAccountForBalanceWrite(
+          prisma,
+          id,
+          householdId
+        );
         if (!locked) throw new Error('Account not found');
-        const net = await getAccountNetTransactions(prisma, id, userId);
+        const net = await getAccountNetTransactions(prisma, id, householdId);
         const current = new Prisma.Decimal(roundToCents(balance));
         updateData.balance = current;
         updateData.openingBalance = current.minus(net);
       }
 
       return prisma.financialAccount.update({
-        where: { id, userId },
+        where: { id, householdId },
         data: updateData,
       });
     });
@@ -172,7 +176,7 @@ export async function DELETE(
     }
 
     const existingAccount = await db.financialAccount.findUnique({
-      where: { id, userId: session.user.id },
+      where: { id, householdId: session.user.householdId },
       select: { id: true, balance: true },
     });
     if (!existingAccount) {

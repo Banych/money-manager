@@ -26,7 +26,9 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(now);
   vi.clearAllMocks();
-  getAuthSession.mockResolvedValue({ user: { id: 'user-1' } });
+  getAuthSession.mockResolvedValue({
+    user: { id: 'user-1', householdId: 'household-1' },
+  });
   findFirst.mockResolvedValue({
     id: 'acc-1',
     balance: D('130.30'),

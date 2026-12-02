@@ -19,7 +19,7 @@ export async function GET(
     }
 
     const account = await db.financialAccount.findFirst({
-      where: { id, userId: session.user.id },
+      where: { id, householdId: session.user.householdId },
       select: {
         id: true,
         balance: true,
@@ -45,7 +45,7 @@ export async function GET(
       by: ['type'],
       where: {
         accountId: id,
-        userId: session.user.id,
+        account: { householdId: session.user.householdId },
         date: { gte: currentMonthStart },
       },
       _sum: { amount: true },
@@ -55,7 +55,7 @@ export async function GET(
       by: ['type'],
       where: {
         accountId: id,
-        userId: session.user.id,
+        account: { householdId: session.user.householdId },
         date: { gte: prevMonthStart, lt: currentMonthStart },
       },
       _sum: { amount: true },
@@ -97,7 +97,7 @@ export async function GET(
     const txLast7 = await db.transaction.findMany({
       where: {
         accountId: id,
-        userId: session.user.id,
+        account: { householdId: session.user.householdId },
         date: { gte: sevenDaysAgo },
       },
       orderBy: { date: 'asc' },
@@ -107,7 +107,7 @@ export async function GET(
       by: ['type'],
       where: {
         accountId: id,
-        userId: session.user.id,
+        account: { householdId: session.user.householdId },
         date: { lt: sevenDaysAgo },
       },
       _sum: { amount: true },

@@ -1,0 +1,106 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const {
+  getAuthSession,
+  accountFindFirst,
+  create,
+  findMany,
+  count,
+  recomputeAccountBalance,
+} = vi.hoisted(() => ({
+  getAuthSession: vi.fn(),
+  accountFindFirst: vi.fn(),
+  create: vi.fn(),
+  findMany: vi.fn(),
+  count: vi.fn(),
+  recomputeAccountBalance: vi.fn(),
+}));
+
+vi.mock('@/lib/auth', () => ({ getAuthSession }));
+vi.mock('@/lib/transactions/balance', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/transactions/balance')>()),
+  recomputeAccountBalance,
+}));
+
+const prisma = {
+  financialAccount: { findFirst: accountFindFirst },
+  transaction: { create },
+};
+vi.mock('@/lib/db', () => ({
+  db: {
+    $transaction: (fn: (tx: typeof prisma) => unknown) => fn(prisma),
+    transaction: { findMany, count },
+  },
+}));
+
+import { GET, POST } from '@/app/api/transactions/route';
+
+const accountId = 'clh3am8ar0000qzrmn7q1d2k5';
+
+const post = (body: unknown) =>
+  POST(
+    new Request('http://localhost/api/transactions', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }) as never
+  );
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  getAuthSession.mockResolvedValue({
+    user: { id: 'user-1', householdId: 'household-1' },
+  });
+  accountFindFirst.mockResolvedValue({ id: accountId });
+  create.mockImplementation(async ({ data }) => ({ id: 't1', ...data }));
+  findMany.mockResolvedValue([]);
+  count.mockResolvedValue(0);
+});
+
+describe('POST /api/transactions', () => {
+  const body = {
+    accountId,
+    amount: 12.5,
+    type: 'EXPENSE',
+    date: '2026-12-01T10:00:00.000Z',
+  };
+
+  it('checks the account against the household and records the author', async () => {
+    const response = await post(body);
+
+    expect(response.status).toBe(201);
+    expect(accountFindFirst).toHaveBeenCalledWith({
+      where: { id: accountId, householdId: 'household-1' },
+    });
+    expect(create.mock.calls[0][0].data).toMatchObject({
+      accountId,
+      userId: 'user-1',
+    });
+    expect(recomputeAccountBalance).toHaveBeenCalledWith(
+      prisma,
+      accountId,
+      'household-1'
+    );
+  });
+
+  it('answers 404 for an account of another household', async () => {
+    accountFindFirst.mockResolvedValue(null);
+
+    const response = await post(body);
+
+    expect(response.status).toBe(404);
+    expect(create).not.toHaveBeenCalled();
+  });
+});
+
+describe('GET /api/transactions', () => {
+  it("lists the household's transactions through their account", async () => {
+    const response = await GET(
+      new Request('http://localhost/api/transactions') as never
+    );
+
+    expect(response.status).toBe(200);
+    expect(findMany.mock.calls[0][0].where).toEqual({
+      account: { householdId: 'household-1' },
+    });
+  });
+});

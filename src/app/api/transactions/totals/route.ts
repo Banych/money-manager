@@ -26,10 +26,10 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // userId last, so nothing parsed from the query can override the owner
+    // householdId last, so nothing parsed from the query can override the owner
     const totals = await getTransactionTotals({
       ...parsed.data,
-      userId: session.user.id,
+      householdId: session.user.householdId,
     });
 
     return NextResponse.json(totals);

@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
     const skip = (currentPage - 1) * currentLimit;
 
     const where: Prisma.TransactionWhereInput = {
-      userId: session.user.id,
+      account: { householdId: session.user.householdId },
       ...(type ? { type } : {}),
       ...(category ? { category } : {}),
       ...(search
@@ -113,12 +113,16 @@ export async function POST(req: NextRequest) {
       ...validatedTransaction,
       amount: roundToCents(validatedTransaction.amount),
       date: new Date(validatedTransaction.date),
+      // The author; the household is the account's.
       userId: session.user.id,
     };
 
     const transaction = await db.$transaction(async (prisma) => {
       const account = await prisma.financialAccount.findFirst({
-        where: { id: validatedTransaction.accountId, userId: session.user.id },
+        where: {
+          id: validatedTransaction.accountId,
+          householdId: session.user.householdId,
+        },
       });
       if (!account) throw new Error('Account not found');
 
@@ -128,7 +132,7 @@ export async function POST(req: NextRequest) {
       await recomputeAccountBalance(
         prisma,
         transactionData.accountId,
-        session.user.id
+        session.user.householdId
       );
       return created;
     });

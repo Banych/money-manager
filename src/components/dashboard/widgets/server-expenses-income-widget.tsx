@@ -51,13 +51,13 @@ export default async function ServerExpensesIncomeWidget() {
   // with the 3 most recent transactions for display
   const [monthlyTotals, recentTransactions] = await Promise.all([
     getTransactionTotals({
-      userId: session.user.id,
+      householdId: session.user.householdId,
       from: firstDayOfMonth,
       to: lastDayOfMonth,
     }),
     db.transaction.findMany({
       where: {
-        userId: session.user.id,
+        account: { householdId: session.user.householdId },
       },
       include: {
         account: {
@@ -99,7 +99,6 @@ export default async function ServerExpensesIncomeWidget() {
               firstDayOfMonth={firstDayOfMonth}
               initialTransactions={toJsonMoney(recentTransactions)}
               lastDayOfMonth={lastDayOfMonth}
-              userId={session.user.id}
             />
           </>
         ) : (

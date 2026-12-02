@@ -19,7 +19,9 @@ const to = '2026-12-31T23:59:59.000Z';
 
 beforeEach(() => {
   getTransactionTotals.mockReset();
-  getAuthSession.mockResolvedValue({ user: { id: 'user-1' } });
+  getAuthSession.mockResolvedValue({
+    user: { id: 'user-1', householdId: 'household-1' },
+  });
 });
 
 describe('GET /api/transactions/totals', () => {
@@ -59,7 +61,7 @@ describe('GET /api/transactions/totals', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(totals);
     expect(getTransactionTotals).toHaveBeenCalledWith({
-      userId: 'user-1',
+      householdId: 'household-1',
       from: new Date(from),
       to: new Date(to),
     });
