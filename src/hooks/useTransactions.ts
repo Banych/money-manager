@@ -40,6 +40,8 @@ export interface UseTransactionsOptions {
   limit?: number;
   type?: TransactionType;
   category?: string;
+  /** The account's currency; only the household-wide list applies it. */
+  currency?: string;
   from?: Date;
   to?: Date;
   search?: string;
@@ -92,6 +94,7 @@ async function fetchAllTransactions(
   if (params.limit) search.set('limit', String(params.limit));
   if (params.type) search.set('type', params.type);
   if (params.category) search.set('category', params.category);
+  if (params.currency) search.set('currency', params.currency);
   if (params.search) search.set('search', params.search);
   if (params.from) search.set('from', params.from.toISOString());
   if (params.to) search.set('to', params.to.toISOString());
@@ -133,6 +136,7 @@ export function useAllTransactions(
       limit: options.limit,
       type: options.type,
       category: options.category,
+      currency: options.currency,
       from: options.from?.toISOString(),
       to: options.to?.toISOString(),
     } as Record<string, unknown>),
@@ -187,6 +191,7 @@ export function useInfiniteAllTransactions(
       limit: options.limit,
       type: options.type,
       category: options.category,
+      currency: options.currency,
       from: options.from?.toISOString(),
       to: options.to?.toISOString(),
     } as Record<string, unknown>),

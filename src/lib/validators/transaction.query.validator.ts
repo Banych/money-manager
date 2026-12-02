@@ -17,6 +17,11 @@ export const transactionQuerySchema = z.object({
     ),
   type: z.enum(TransactionType).optional(),
   category: z.string().min(1).optional(),
+  // The account's currency, matched exactly as stored; the monthly report's
+  // links set it, since its totals are per currency. Not narrowed to ISO
+  // codes: the account validators store any non-empty string, and a link
+  // for such an account must still filter.
+  currency: z.string().min(1).max(16).optional(),
   search: z.string().min(1).optional(),
   from: z
     .string()

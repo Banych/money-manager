@@ -18,6 +18,8 @@ export interface TransactionListParams {
   limit?: number;
   type?: TransactionType;
   category?: string;
+  /** The account's currency; only {@link getAllTransactions} applies it. */
+  currency?: string;
   from?: Date;
   to?: Date;
   search?: string;
@@ -119,7 +121,10 @@ export async function getAllTransactions(
   const skip = (page - 1) * limit;
 
   const where: Prisma.TransactionWhereInput = {
-    account: { householdId },
+    account: {
+      householdId,
+      ...(params.currency ? { currency: params.currency } : {}),
+    },
     ...(params.type ? { type: params.type } : {}),
     ...(params.category ? { category: params.category } : {}),
     ...(params.search

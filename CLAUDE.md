@@ -314,8 +314,11 @@ Paths are relative to the repository root.
   by category per currency, from `getCategoryTotals()` (a `groupBy` with the
   transaction list's `where` for those dates) and
   `sumCategoryGroupsByCurrency()` in `src/lib/transactions/totals.ts`. Each
-  named category links to `/transactions` with the same type, category and
-  dates, so its total equals that list's sum.
+  named category links to `/transactions` with the same type, category,
+  currency and dates (`reportListHref()`, `src/lib/report-link.ts`), so its
+  total equals that list's sum. The list's `currency` filter (the account's)
+  exists for these links only: `getAllTransactions()` and
+  `GET /api/transactions` apply it, the list page has no control for it.
 
 **Config**
 

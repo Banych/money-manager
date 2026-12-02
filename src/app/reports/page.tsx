@@ -11,6 +11,7 @@ import { getAuthSession } from '@/lib/auth';
 import { formatMoney } from '@/lib/format-money';
 import { parseMonth } from '@/lib/month';
 import { getCategoryTotals } from '@/lib/queries/transactions';
+import { reportListHref } from '@/lib/report-link';
 import type { CategoryTotal } from '@/lib/transactions/totals';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
@@ -23,8 +24,8 @@ interface ReportPageProps {
 /**
  * The month's expenses and income by category, one block per currency
  * (never summed across currencies). Each named category links to the
- * transaction list with the same month, type and category, whose sum it
- * equals.
+ * transaction list with the same month, type, category and currency, whose
+ * sum it equals.
  */
 export default async function ReportPage({ searchParams }: ReportPageProps) {
   const session = await getAuthSession();
@@ -38,14 +39,6 @@ export default async function ReportPage({ searchParams }: ReportPageProps) {
     from: month.from,
     to: month.to,
   });
-
-  const listHref = (type: TransactionType, category: string) =>
-    `/transactions?${new URLSearchParams({
-      type,
-      category,
-      from: month.from.toISOString(),
-      to: month.to.toISOString(),
-    })}`;
 
   const Side = ({
     title,
@@ -84,7 +77,13 @@ export default async function ReportPage({ searchParams }: ReportPageProps) {
             >
               {category ? (
                 <Link
-                  href={listHref(type, category)}
+                  href={reportListHref({
+                    from: month.from,
+                    to: month.to,
+                    type,
+                    category,
+                    currency,
+                  })}
                   className="truncate hover:underline"
                 >
                   {category}

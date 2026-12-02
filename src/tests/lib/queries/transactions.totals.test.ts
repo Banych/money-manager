@@ -199,14 +199,18 @@ describe('getCategoryTotals', () => {
       householdId: 'household-1',
       type: TransactionType.EXPENSE,
       category: 'Shopping',
+      currency: 'USD',
       from,
       to,
     });
 
-    // The list's where is the report's plus the link's type and category,
-    // so a category's total equals the sum of that list.
+    // The list's where is the report's plus the link's type, category and
+    // currency (the report sums per currency through each account's), so a
+    // category's total equals the sum of that list.
+    const report = transactionGroupBy.mock.calls[0][0].where;
     expect(transactionFindMany.mock.calls[0][0].where).toEqual({
-      ...transactionGroupBy.mock.calls[0][0].where,
+      ...report,
+      account: { ...report.account, currency: 'USD' },
       type: TransactionType.EXPENSE,
       category: 'Shopping',
     });

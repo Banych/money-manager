@@ -190,7 +190,9 @@ merge: a preview cannot sign in, and Google accepts only localhost besides.
 - [ ] With an EUR and a USD account, both with expenses this month: two
       blocks, never one total; the arrows switch months, also across a year.
 - [ ] Click a category: the transaction list shows that month, type and
-      category, and its entries add up to the report's figure.
+      category, and its entries add up to the report's figure. With Shopping
+      in both EUR and USD, each block's link lists only its own currency
+      ("… transactions found in USD"); "Clear" removes that filter too.
 - [ ] Every amount in the app (cards, dashboard, list, report) shows cents
       with the same symbol style (`€1,234.50`).
 
