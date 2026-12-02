@@ -88,6 +88,8 @@ export type CategoryTotal = {
 /** A currency's month: income and expenses, each by category. */
 export type CurrencyCategoryTotals = {
   currency: string;
+  /** Income minus expenses, computed in Decimal. */
+  net: number;
   income: { total: number; categories: CategoryTotal[] };
   expenses: { total: number; categories: CategoryTotal[] };
 };
@@ -135,6 +137,9 @@ export function sumCategoryGroupsByCurrency(
     byCurrency.set(currency, entry);
   }
 
+  const sumOf = (side: Side) =>
+    [...side.values()].reduce((sum, c) => sum.plus(c.total), ZERO);
+
   const toSide = (side: Side) => {
     const categories = [...side.entries()]
       .map(([category, sums]) => ({ category, ...sums }))
@@ -143,9 +148,8 @@ export function sumCategoryGroupsByCurrency(
           b.total.comparedTo(a.total) ||
           (a.category ?? '').localeCompare(b.category ?? '')
       );
-    const total = categories.reduce((sum, c) => sum.plus(c.total), ZERO);
     return {
-      total: moneyToNumber(total),
+      total: moneyToNumber(sumOf(side)),
       categories: categories.map((c) => ({
         category: c.category,
         total: moneyToNumber(c.total),
@@ -158,11 +162,17 @@ export function sumCategoryGroupsByCurrency(
     .map(([currency, entry]) => ({
       currency,
       count: entry.count,
+      net: moneyToNumber(sumOf(entry.income).minus(sumOf(entry.expenses))),
       income: toSide(entry.income),
       expenses: toSide(entry.expenses),
     }))
     .sort(byUsageThenName)
-    .map(({ currency, income, expenses }) => ({ currency, income, expenses }));
+    .map(({ currency, net, income, expenses }) => ({
+      currency,
+      net,
+      income,
+      expenses,
+    }));
 }
 
 /** The balance of every account of one currency. */

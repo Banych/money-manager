@@ -188,4 +188,27 @@ describe('getCategoryTotals', () => {
     });
     expect(result[0].expenses.total).toBe(30);
   });
+
+  it("filters like the transaction list a category's link opens", async () => {
+    transactionGroupBy.mockResolvedValue([]);
+    transactionFindMany.mockReset().mockResolvedValue([]);
+    transactionCount.mockReset().mockResolvedValue(0);
+
+    await getCategoryTotals({ householdId: 'household-1', from, to });
+    await getAllTransactions({
+      householdId: 'household-1',
+      type: TransactionType.EXPENSE,
+      category: 'Shopping',
+      from,
+      to,
+    });
+
+    // The list's where is the report's plus the link's type and category,
+    // so a category's total equals the sum of that list.
+    expect(transactionFindMany.mock.calls[0][0].where).toEqual({
+      ...transactionGroupBy.mock.calls[0][0].where,
+      type: TransactionType.EXPENSE,
+      category: 'Shopping',
+    });
+  });
 });

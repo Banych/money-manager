@@ -24,6 +24,7 @@ import { DEFAULT_CATEGORIES } from '@/constants/categories';
 import { TransactionType } from '@/generated/prisma';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useCreateTransaction } from '@/hooks/useTransactions';
+import { formatMoney } from '@/lib/format-money';
 import {
   categoryForType,
   parseAmountInput,
@@ -251,8 +252,8 @@ const TransactionForm = ({
                         key={account.id}
                         value={account.id}
                       >
-                        {account.name} ({account.currency}{' '}
-                        {account.balance.toFixed(2)})
+                        {account.name} (
+                        {formatMoney(account.balance, account.currency)})
                       </SelectItem>
                     ))}
                   </SelectContent>

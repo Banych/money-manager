@@ -1,8 +1,9 @@
 /**
- * A calendar month for the report, in UTC, like the dashboard's month
- * (the server runs in UTC on Vercel). `from` is its first instant and `to`
- * its last millisecond, matching the transaction list's inclusive
- * `from`/`to` filter.
+ * A calendar month for the report, in UTC. The dashboard's month uses the
+ * server's local time (UTC on Vercel) and ends a second early, so the two
+ * can differ at the edges; neither uses the family's own time zone (parked).
+ * `from` is its first instant and `to` its last millisecond, matching the
+ * transaction list's inclusive `from`/`to` filter.
  */
 export interface Month {
   /** `YYYY-MM`, as in the report's `?month=`. */

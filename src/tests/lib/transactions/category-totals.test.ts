@@ -63,6 +63,20 @@ describe('sumCategoryGroupsByCurrency', () => {
     expect(result[0].expenses.total).toBe(20);
     expect(result[0].income.total).toBe(100);
     expect(result[1].expenses.total).toBe(10);
+    expect(result[0].net).toBe(80);
+    expect(result[1].net).toBe(-10);
+  });
+
+  it('computes the net in Decimal, exact to the cent', () => {
+    const [eur] = sumCategoryGroupsByCurrency(
+      [
+        group('eur-1', INCOME, 'Salary', '0.30'),
+        group('eur-1', EXPENSE, 'Shopping', '0.10'),
+        group('eur-2', EXPENSE, 'Shopping', '0.20'),
+      ],
+      currencies
+    );
+    expect(eur.net).toBe(0);
   });
 
   it('collects transactions without a category as one "none" row', () => {

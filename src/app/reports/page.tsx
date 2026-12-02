@@ -148,16 +148,12 @@ export default async function ReportPage({ searchParams }: ReportPageProps) {
           </CardContent>
         </Card>
       ) : (
-        currencies.map(({ currency, income, expenses }) => (
+        currencies.map(({ currency, net, income, expenses }) => (
           <Card key={currency}>
             <CardHeader>
               <CardTitle>{currency}</CardTitle>
               <CardDescription>
-                Net{' '}
-                {formatMoney(
-                  Math.round((income.total - expenses.total) * 100) / 100,
-                  currency
-                )}
+                Net {formatMoney(net, currency)}
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-6 md:grid-cols-2">

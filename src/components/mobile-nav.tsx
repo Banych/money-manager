@@ -59,7 +59,9 @@ export default function MobileNav() {
               )}
             >
               <Icon className="h-5 w-5" />
-              {label}
+              <span className="w-full truncate px-0.5 text-center">
+                {label}
+              </span>
             </Link>
           ))}
           <Link
