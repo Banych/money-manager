@@ -241,3 +241,16 @@ main checkout at `4ad6dc7`.
 Production now runs `master`'s code on the new schema (as `nonprod` did).
 Next: merge PR #94 on Vlad's go-ahead, then confirm Vercel's Production
 deployment of the merge commit.
+
+## Merge and deployment (2026-12-02)
+
+- PR #94 merged by auto-merge at 17:55 UTC as `c7c6bee`, after `quality`
+  passed on the branch's last commit. GitHub Actions was in a major outage
+  and webhooks degraded (githubstatus.com): the docs commit `428a356`
+  started no CI run for 12 minutes, so the empty commit `cdebe53` was
+  pushed; its run came only once Actions recovered.
+- No Vercel deployment of `c7c6bee` 7 minutes after the merge (the newest
+  production deployment was still `bd40674`), the same as PR 66's merge.
+  Created through the Vercel connector's `create_deployment` once Vlad asked
+  for it (auto mode had refused it before): READY, target production, about
+  a minute later. CLAUDE.md records the pattern.

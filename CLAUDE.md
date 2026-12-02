@@ -139,12 +139,11 @@ overclaim: recipes, planned purchases, the goods database and analytics are
 marked done but do not exist. `docs/data-models.md` and `architecture.md`
 describe a household model that was never built; the household spec
 (`docs/superpowers/specs/2026-12-01-household-and-decimal-money-design.md`,
-issue 5) replaces them; issue 6 builds it in several PRs. Its `prod` migration steps, and what the
-`nonprod` run showed, are in
-`docs/progress/2026-12-01-household-migration-session.md`. Money is
-`DECIMAL(14,2)` and every row has a `householdId` once the household
-migration is merged, but until issue 6's ownership PR rows are still owned by
-`userId`.
+issue 5) replaces them; issue 6 builds it in several PRs. Its migration ran on
+`nonprod` and `prod` on 2026-12-02 and merged with PR 94; the steps and both
+runs are in `docs/progress/2026-12-01-household-migration-session.md`. Money is
+`DECIMAL(14,2)` and every row has a `householdId`, but until issue 6's
+ownership PR rows are still owned by `userId`.
 
 ## Code map
 
@@ -309,10 +308,19 @@ ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ':(exclude)*.md' …`). So a
   so check an empty answer there with the connector). PR 66's merge
   (2026-12-02) answered `gh pr merge` with a 502 yet merged, and its push
   reached neither Vercel (no deployment at all, not even a cancelled one)
-  nor Dependabot (the alert it fixed stayed open). Cause unconfirmed (a
-  dropped push webhook, probably). Fixed with a production deployment of
+  nor Dependabot (the alert it fixed stayed open). The household
+  migration's merge (PR 94, `c7c6bee`, by auto-merge) got no deployment either, 7 minutes on, while
+  githubstatus.com showed Webhooks degraded and Actions in a major outage;
+  the PR's own pushes had started no CI run until Actions recovered. Vercel's
+  Git integration deploys on GitHub's push webhook (its documented
+  behaviour, not checked here), so a dropped delivery is the likely
+  cause of both (still not seen directly). Check githubstatus.com when a
+  merge gets no deployment. Fixed both times with a production deployment of
   that commit through the connector's `create_deployment` (`gitSource`
-  GitHub, `ref: master`, the `sha`, `target: production`). A merge that
+  GitHub with the repository's numeric `repoId`, `ref: master`, the
+  `sha`, `target: production`; READY about a minute later for PR 94).
+  Claude Code's auto mode refused that call until Vlad explicitly asked
+  for the deployment. A merge that
   touches only docs also gets no GitHub deployment (neither docs-only merge
   of 2026-12-02 had one, nor three docs-only branch commits), so the check
   means something only for a merge that changes code. After a merge that
