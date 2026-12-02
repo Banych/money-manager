@@ -422,7 +422,9 @@ browsers editing one account at once.
 The transaction list item and the transaction details page show who logged an
 entry: the user's `name`, else the part of their email before `@`. Queries that
 feed them include `user: { select: { name: true, email: true } }`. The look is
-issue 6's to settle; it adds no column.
+issue 6's to settle; it adds no column. **Amended 2026-12-02 (author PR):**
+only the first word of the name, since Google gives the full name and a
+phone's list row cut it off.
 
 ## Rollout (issue 6)
 

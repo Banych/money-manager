@@ -132,7 +132,8 @@ is merged; needs both partners in `ALLOWED_EMAILS`.
 - [ ] Two browsers adding transactions to one account at once: both land,
       the balance is right.
 - [ ] (branch `feat/household-author`) The transactions list and the
-      details page show who logged each entry ("by Vlad", "Logged by"); it
+      details page show who logged each entry by first name ("by Vladislav",
+      "Logged by"), not the full Google name; it
       stays after editing the transaction and after a reload.
 
 ## Cleanup
