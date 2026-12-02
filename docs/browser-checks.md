@@ -81,22 +81,25 @@ outputs and stop points are in
 `.superpowers/handover-household-migration-nonprod.md`; the PR merges only
 after the `prod` migration, on Vlad's go-ahead.
 
+Ran 2026-12-02 on the phone, through the API instead of a browser (results
+and counts: `docs/progress/2026-12-01-household-migration-session.md`).
+
 Database, from the branch's worktree (`.env` linked, fingerprint `nonprod`):
 
-- [ ] `node scripts/check-money-migration.cjs before`: exit 0, nothing below
+- [x] `node scripts/check-money-migration.cjs before`: exit 0, nothing below
       the cent, no mismatches.
-- [ ] `yarn prisma migrate status` with the migration pending: write down
-      its exit code (`CLAUDE.md` chains `status && deploy`).
-- [ ] `yarn prisma migrate deploy` (say first: it changes `nonprod` for
-      everyone); note whether it ran as one transaction.
-- [ ] `check-money-migration.cjs after`: exit 0, one household, no user or
+- [x] `yarn prisma migrate status` with the migration pending: exit 1, so
+      `CLAUDE.md` now prompts for `deploy` instead of chaining it.
+- [x] `yarn prisma migrate deploy` (say first: it changes `nonprod` for
+      everyone). Whether it ran as one transaction was not seen.
+- [x] `check-money-migration.cjs after`: exit 0, one household, no user or
       account without one; the `diff` of the compared blocks prints nothing.
-- [ ] Drift check, the `prisma migrate diff` in the handover: no
+- [x] Drift check, the `prisma migrate diff` in the handover: no
       difference.
 
 `master`'s code against the new schema (a worktree of `origin/master`):
 
-- [ ] Accounts list loads. New account with balance 100; income 50 → 150;
+- [x] Accounts list loads. New account with balance 100; income 50 → 150;
       edit it to 60 → 160; expense 20.50 → 139.50; delete the income →
       79.50; dashboard loads. A wrong balance is the silent failure. If any
       step fails, stop: the `prod` migration and the merge must then happen
@@ -104,12 +107,15 @@ Database, from the branch's worktree (`.env` linked, fingerprint `nonprod`):
 
 The branch's code (`yarn dev` in its worktree):
 
-- [ ] The same sequence as above, same balances.
-- [ ] Account page and its chart, both edit modals, the transactions list.
-- [ ] Network tab: every money field is a JSON number, not a string.
-- [ ] CSV downloads: a negative balance reads `-12.30`, no apostrophe.
-- [ ] An amount of 0.004 → 400; an account balance above 1,000,000,000 → 400.
-- [ ] Clean up the smoke data (below) and remove the `master` worktree.
+- [x] The same sequence as above, same balances.
+- [x] Account page, the statistics behind its chart, both edit pages, the
+      transactions list (server render, 200).
+- [ ] In a browser: the chart draws and both edit modals open over the
+      list (the API run loaded the pages, not the intercepted modals).
+- [x] Every money field is a JSON number, not a string.
+- [x] CSV downloads: a negative balance reads `-12.30`, no apostrophe.
+- [x] An amount of 0.004 → 400; an account balance above 1,000,000,000 → 400.
+- [x] Clean up the smoke data (below) and remove the `master` worktree.
 
 ## Issue 6: household ownership (branch `feat/household-ownership`)
 
