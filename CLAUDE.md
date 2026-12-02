@@ -62,6 +62,19 @@ that `eslint-config-next` loads fails with "the calling module was not
 recognized". Don't add `package.json` scripts named `eslint` or `prettier`:
 `yarn` would run the script instead of the tool.
 
+Worktrees are not git-ignored (parked): stage paths by name in the main
+checkout, never `git add -A`, or the worktree is committed as a gitlink
+(happened 2026-12-02, caught before the push). A worktree made with
+`git worktree add` has no `node_modules`: `yarn` scripts fail with
+"command not found" until it gets a symlink, `ln -s ../../../node_modules
+node_modules` from the worktree root (lint, tests and build then run). Run
+`yarn build` and `yarn type-check` one after the other in a checkout, not
+together: the build rewrites `.next/types`, which `tsconfig.json` includes,
+and a concurrent `tsc` fails with TS6053 "file not found" (2026-12-02). To
+stop a local `next start`, `pkill -f next-server`: the process renames
+itself, so a pattern on its command line misses it and the old server keeps
+the port.
+
 A worktree's generated Prisma client (`src/generated/prisma`, git-ignored) is
 built when the worktree is installed and can lag the schema; `tsc` then fails on
 fields the schema has. `yarn prisma generate` rebuilds it from
