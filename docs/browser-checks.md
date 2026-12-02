@@ -113,13 +113,18 @@ The branch's code (`yarn dev` in its worktree):
 
 ## Issue 6: household ownership (branch `feat/household-ownership`)
 
-Stacked on the allowlist branch; needs both partners in `ALLOWED_EMAILS`.
+Stacked on the household migration (PR #94), after the allowlist (PR #101)
+is merged; needs both partners in `ALLOWED_EMAILS`.
 
 - [ ] Signed in from before this branch: the dashboard loads without signing
       in again (the token gains a household on the next request).
 - [ ] The partner signs in (a second browser or profile) and sees the same
       accounts, balances and transactions; a transaction either one adds
       shows for the other after a reload.
+- [ ] Without reloading: one partner has the transactions page open, the
+      other adds an expense; switching back to that tab (or app) shows the
+      new entry and balance within a second or two, also inside the
+      5-minute window the list hooks treat as fresh.
 - [ ] The lock race: in two browsers on one transaction, one moves it to
       another account of the same currency while the other edits its
       amount; both go through (neither answers 404), and both accounts'

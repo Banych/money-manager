@@ -235,7 +235,10 @@ Paths are relative to the repository root.
   `src/components/transactions/`; mutations in `src/hooks/useAccounts.ts` and
   `src/hooks/useTransactions.ts`. Each hook file also exports its React Query
   keys (`accountsKeys`, `transactionsKeys`, and `accountStatisticsKeys` in
-  `src/hooks/useAccountStatistics.ts`). The category lists both forms offer
+  `src/hooks/useAccountStatistics.ts`). The client itself is
+  `createQueryClient()` (`src/lib/query-client.ts`): `refetchOnWindowFocus:
+'always'`, because the list hooks' 5-minute `staleTime` would otherwise
+  hide a partner's entry on returning to the app. The category lists both forms offer
   are `DEFAULT_CATEGORIES` in `src/constants/categories.ts`.
 
 **Shell and dashboard**
