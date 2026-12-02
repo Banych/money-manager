@@ -1,6 +1,7 @@
 import { PrismaAdapter } from '@next-auth/prisma-adapter';
 import { getServerSession, NextAuthOptions } from 'next-auth';
 import GoogleProvider from 'next-auth/providers/google';
+import { isAllowedEmail } from './allowlist';
 import { db } from './db';
 
 export const authConfig: NextAuthOptions = {
@@ -15,15 +16,18 @@ export const authConfig: NextAuthOptions = {
     }),
   ],
   callbacks: {
+    // Runs before the adapter creates a user row, so a refused account
+    // leaves none. A refusal goes to `pages.error` as `error=AccessDenied`.
     signIn: async ({ account, profile }) => {
       if (
         profile &&
         account?.provider === 'google' &&
-        'email_verified' in profile
+        'email_verified' in profile &&
+        !profile.email_verified
       ) {
-        return !!profile.email_verified;
+        return false;
       }
-      return true;
+      return isAllowedEmail(profile?.email);
     },
     async redirect({ url, baseUrl }) {
       // If user just signed in, redirect to dashboard
@@ -48,6 +52,13 @@ export const authConfig: NextAuthOptions = {
       return token;
     },
     async session({ session, token }) {
+      // Revocation: an address removed from ALLOWED_EMAILS keeps its cookie,
+      // but its session loses `user`. useSession() still reports such a
+      // session as "authenticated" (any session object counts), so client
+      // code decides on `session?.user`, matching getAuthSession() below.
+      if (!isAllowedEmail(token?.email)) {
+        return { expires: session.expires } as typeof session;
+      }
       if (session?.user && token?.id) {
         session.user.id = token.id as string;
         session.user.name = token.name as string;
@@ -61,6 +72,8 @@ export const authConfig: NextAuthOptions = {
   },
   pages: {
     signIn: '/auth/signin',
+    // next-auth 4 sends a refused sign-in to its own error page otherwise.
+    error: '/auth/signin',
   },
 };
 
@@ -68,9 +81,12 @@ export const authConfig: NextAuthOptions = {
  * The signed-in user's session, or null. A session without `user.id` counts
  * as signed out: callers filter by `userId: session.user.id`, and Prisma
  * reads `userId: undefined` as no filter, which would return every user's
- * rows.
+ * rows. So does one whose email ALLOWED_EMAILS no longer lists (revocation on
+ * the next request; an environment read, no database lookup).
  */
 export const getAuthSession = async () => {
   const session = await getServerSession(authConfig);
-  return session?.user?.id ? session : null;
+  return session?.user?.id && isAllowedEmail(session.user.email)
+    ? session
+    : null;
 };

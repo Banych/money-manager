@@ -69,11 +69,14 @@ NEXTAUTH_URL=http://localhost:3000
 NEXTAUTH_SECRET=replace_with_strong_secret
 GOOGLE_CLIENT_ID=your_google_client_id
 GOOGLE_CLIENT_SECRET=your_google_client_secret
+ALLOWED_EMAILS=you@example.com,partner@example.com
 ```
 
 `DIRECT_URL` optional (used for Prisma direct connection). Generate `NEXTAUTH_SECRET` via `openssl rand -base64 32`.
 
 Locally, both database URLs point at the `nonprod` Prisma Postgres database, never at `prod`; Vercel's Preview and Development environments use `nonprod` too, and only Production uses `prod`. Apply migrations with `yarn prisma migrate deploy`. After switching `.env` to another database, sign out and back in: the session token still carries the old database's user ID.
+
+`ALLOWED_EMAILS` lists the Google accounts that may sign in, comma-separated (case and spaces are ignored). Unset or empty locks everyone out. Set it in Vercel for Production, Preview and Development, and in `.env`. Removing an address signs that person out on their next request after the next production deploy.
 
 `NEXTAUTH_URL` is for local runs only: leave it unset on Vercel. Since next-auth 4.24.15 it overrides the host Vercel forwards, so a localhost value there would send Google sign-in to localhost.
 

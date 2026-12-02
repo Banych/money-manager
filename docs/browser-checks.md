@@ -55,6 +55,24 @@ Override the browser timezone in DevTools (Sensors → Location → timezone).
       dashboard". Remove the throw, press "Try again": the dashboard loads.
       Check with `git status` that the throw is gone.
 
+## Issue 6: sign-in allowlist (PR #101, merged 2026-12-02)
+
+Shipped before the household migration (PR #94), so that `prod` refuses
+unlisted Google accounts before the migration's "exactly one `User` row"
+check. Needs `ALLOWED_EMAILS` in Vercel (Production, Preview, Development)
+before it deploys, and in the local `.env` (your address, then the
+partner's).
+
+- [ ] With `ALLOWED_EMAILS` unset: sign-in with your account is refused
+      and the sign-in page says "This Google account is not allowed to use
+      this app." Set it and restart `yarn dev`.
+- [ ] Sign in with an account that is not listed: the same message, and
+      `node scripts/count-rows.cjs` shows no new `User` row.
+- [ ] Signed in, remove your address from `.env` and restart: `/`,
+      `/dashboard` and `/auth/signin` load without a redirect loop and
+      show you signed out; an API call answers 401. Put it back: signed in
+      again without signing in anew.
+
 ## Issue 6: household migration and decimal money (PR #94, open)
 
 Not on `master`: this runs from the PR branch's worktree, and the migration

@@ -36,11 +36,12 @@ export const authConfig: NextAuthOptions = {
       if (
         profile &&
         account?.provider === 'google' &&
-        'email_verified' in profile
+        'email_verified' in profile &&
+        !profile.email_verified
       ) {
-        return !!profile.email_verified;
+        return false;
       }
-      return true;
+      return isAllowedEmail(profile?.email);
     },
     async jwt({ token, user }) {
       if (user) {
@@ -65,6 +66,7 @@ export const authConfig: NextAuthOptions = {
   },
   pages: {
     signIn: '/auth/signin',
+    error: '/auth/signin',
   },
 };
 ```
@@ -72,9 +74,10 @@ export const authConfig: NextAuthOptions = {
 ### Key Features Implemented:
 
 1. **Email Verification Requirement**: The `signIn` callback ensures that only users with verified Google emails can sign in.
-2. **JWT Strategy**: Uses JWT tokens for session management (implicit default).
-3. **Custom Session Data**: Includes user ID, role, name, email, and image in the session object.
-4. **Prisma Adapter**: Integrates with the database for user and session management.
+2. **Allowlist** (since 2026-12-02): the email must also be in `ALLOWED_EMAILS` (`src/lib/allowlist.ts`; unset or empty refuses everyone). A refusal lands on `/auth/signin?error=AccessDenied`, which names it. Removing an address revokes access on the next request: `getAuthSession()` returns `null` and the `session` callback drops `user`. The snippet above is abridged; `src/lib/auth.ts` is the source.
+3. **JWT Strategy**: Uses JWT tokens for session management (implicit default).
+4. **Custom Session Data**: Includes user ID, role, name, email, and image in the session object.
+5. **Prisma Adapter**: Integrates with the database for user and session management.
 
 ## TypeScript Type Augmentation
 
