@@ -1,9 +1,9 @@
-import { FinancialAccount } from '@/generated/prisma';
 import { UpdateAccountData } from '@/lib/validators/account.validator';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { accountStatisticsKeys } from './useAccountStatistics';
 import { transactionsKeys } from './useTransactions';
+import type { FinancialAccountJson } from '@/lib/money';
 
 // Query keys for consistent cache management
 export const accountsKeys = {
@@ -16,7 +16,7 @@ export const accountsKeys = {
 };
 
 // Fetch accounts
-async function fetchAccounts(): Promise<FinancialAccount[]> {
+async function fetchAccounts(): Promise<FinancialAccountJson[]> {
   const response = await fetch('/api/accounts');
   if (!response.ok) {
     throw new Error('Failed to fetch accounts');
@@ -30,7 +30,7 @@ async function createAccount(data: {
   balance: number;
   currency: string;
   type: string;
-}): Promise<FinancialAccount> {
+}): Promise<FinancialAccountJson> {
   const response = await fetch('/api/accounts', {
     method: 'POST',
     headers: {
@@ -67,7 +67,7 @@ export function useCreateAccount() {
       queryClient.invalidateQueries({ queryKey: accountsKeys.lists() });
 
       // Optionally, add the new account to the cache optimistically
-      queryClient.setQueryData<FinancialAccount[]>(
+      queryClient.setQueryData<FinancialAccountJson[]>(
         accountsKeys.lists(),
         (oldData) => {
           if (!oldData) return [newAccount];
@@ -110,10 +110,10 @@ export function useDeleteAccount() {
     mutationFn: deleteAccountRequest,
     onMutate: async (id: string) => {
       await queryClient.cancelQueries({ queryKey: accountsKeys.lists() });
-      const previous = queryClient.getQueryData<FinancialAccount[]>(
+      const previous = queryClient.getQueryData<FinancialAccountJson[]>(
         accountsKeys.lists()
       );
-      queryClient.setQueryData<FinancialAccount[]>(
+      queryClient.setQueryData<FinancialAccountJson[]>(
         accountsKeys.lists(),
         (old) => (old ? old.filter((a) => a.id !== id) : old)
       );
@@ -136,7 +136,7 @@ export function useDeleteAccount() {
   });
 }
 
-async function fetchSingleAccount(id: string): Promise<FinancialAccount> {
+async function fetchSingleAccount(id: string): Promise<FinancialAccountJson> {
   const response = await fetch(`/api/accounts/${id}`);
   if (!response.ok) {
     throw new Error('Failed to fetch account');
@@ -146,7 +146,7 @@ async function fetchSingleAccount(id: string): Promise<FinancialAccount> {
 
 export function useAccount(
   id: string,
-  initialData: FinancialAccount | null = null
+  initialData: FinancialAccountJson | null = null
 ) {
   return useQuery({
     queryKey: accountsKeys.detail(id),
@@ -159,7 +159,7 @@ export function useAccount(
 // Update account
 async function updateAccount(
   data: UpdateAccountData
-): Promise<FinancialAccount> {
+): Promise<FinancialAccountJson> {
   const { id, ...updateData } = data;
   const response = await fetch(`/api/accounts/${id}`, {
     method: 'PUT',
@@ -191,10 +191,10 @@ export function useUpdateAccount() {
       await queryClient.cancelQueries({ queryKey: accountsKeys.lists() });
 
       // Snapshot the previous values
-      const previousAccount = queryClient.getQueryData<FinancialAccount>(
+      const previousAccount = queryClient.getQueryData<FinancialAccountJson>(
         accountsKeys.detail(data.id!)
       );
-      const previousAccounts = queryClient.getQueryData<FinancialAccount[]>(
+      const previousAccounts = queryClient.getQueryData<FinancialAccountJson[]>(
         accountsKeys.lists()
       );
 
@@ -238,7 +238,7 @@ export function useUpdateAccount() {
       queryClient.setQueryData(accountsKeys.detail(data.id!), updatedAccount);
 
       // Update the accounts list
-      queryClient.setQueryData<FinancialAccount[]>(
+      queryClient.setQueryData<FinancialAccountJson[]>(
         accountsKeys.lists(),
         (oldData) => {
           if (!oldData) return [updatedAccount];

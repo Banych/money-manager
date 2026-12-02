@@ -4,6 +4,7 @@ import RecentTransactions from '@/components/accounts/recent-transactions';
 import { Button } from '@/components/ui/button';
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { toJsonMoney } from '@/lib/money';
 import { ArrowLeft } from 'lucide-react';
 import { Metadata } from 'next';
 import Link from 'next/link';
@@ -63,6 +64,8 @@ const AccountPage = async ({ params }: AccountPageProps) => {
   if (!account) {
     notFound();
   }
+  // Client components get money as numbers; Next refuses a Decimal prop.
+  const accountJson = toJsonMoney(account);
 
   return (
     <div className="container mx-auto max-w-6xl px-4 py-6">
@@ -78,17 +81,17 @@ const AccountPage = async ({ params }: AccountPageProps) => {
       </Link>
 
       {/* Account Overview */}
-      <AccountOverview account={account} />
+      <AccountOverview account={accountJson} />
 
       {/* Main Content Grid */}
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Recent Transactions - Takes 2 columns on large screens */}
         <div className="lg:col-span-2">
-          <RecentTransactions account={account} />
+          <RecentTransactions account={accountJson} />
         </div>
 
         {/* Account Actions - Takes 1 column on large screens */}
-        <AccountActions account={account} />
+        <AccountActions account={accountJson} />
       </div>
     </div>
   );

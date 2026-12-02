@@ -20,7 +20,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { accountTypeLabels, supportedCurrencies } from '@/constants/accounts';
-import { FinancialAccount } from '@/generated/prisma';
 import { useUpdateAccount } from '@/hooks/useAccounts';
 import {
   UpdateAccountData,
@@ -29,9 +28,10 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FC } from 'react';
 import { useForm } from 'react-hook-form';
+import type { FinancialAccountJson } from '@/lib/money';
 
 type EditAccountFormProps = {
-  initialAccount: FinancialAccount;
+  initialAccount: FinancialAccountJson;
 };
 
 const EditAccountForm: FC<EditAccountFormProps> = ({ initialAccount }) => {

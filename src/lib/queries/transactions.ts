@@ -1,5 +1,6 @@
 import { Prisma, Transaction, TransactionType } from '@/generated/prisma';
 import { db } from '@/lib/db';
+import { MoneyAsNumber, toJsonMoney } from '@/lib/money';
 import {
   CurrencyBalance,
   sumTransactionGroupsByCurrency,
@@ -19,15 +20,18 @@ export interface TransactionListParams {
   search?: string;
 }
 
+/** A listed transaction, its amount a number (it is passed to the client). */
+export type TransactionListItem = MoneyAsNumber<Transaction> & {
+  account: {
+    id: string;
+    name: string;
+    currency: string;
+    type: string;
+  };
+};
+
 export interface TransactionListResult {
-  data: (Transaction & {
-    account: {
-      id: string;
-      name: string;
-      currency: string;
-      type: string;
-    };
-  })[];
+  data: TransactionListItem[];
   total: number;
   page: number;
   limit: number;
@@ -92,7 +96,7 @@ export async function getAccountTransactions(
   ]);
 
   return {
-    data,
+    data: toJsonMoney(data),
     total,
     page,
     limit,
@@ -152,7 +156,7 @@ export async function getAllTransactions(
   ]);
 
   return {
-    data,
+    data: toJsonMoney(data),
     total,
     page,
     limit,

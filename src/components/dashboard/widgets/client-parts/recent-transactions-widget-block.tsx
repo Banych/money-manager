@@ -3,13 +3,14 @@
 import TransactionActionMenu from '@/components/transactions/transaction-action-menu';
 import Loader from '@/components/ui/loader';
 import { formatBalance } from '@/constants/accounts';
-import { Transaction, TransactionType } from '@/generated/prisma';
+import { TransactionType } from '@/generated/prisma';
 import { useAllTransactions } from '@/hooks/useTransactions';
 import { formatDateTime } from '@/lib/date';
 import { FC } from 'react';
+import type { TransactionJson } from '@/lib/money';
 
 type RecentTransactionsWidgetBlockProps = {
-  initialTransactions: (Transaction & {
+  initialTransactions: (TransactionJson & {
     account: {
       id: string;
       name: string;

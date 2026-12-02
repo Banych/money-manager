@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/card';
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { toJsonMoney } from '@/lib/money';
 import { getTransactionTotals } from '@/lib/queries/transactions';
 import { Eye, Plus, Receipt } from 'lucide-react';
 import Link from 'next/link';
@@ -96,7 +97,7 @@ export default async function ServerExpensesIncomeWidget() {
 
             <RecentTransactionsWidgetBlock
               firstDayOfMonth={firstDayOfMonth}
-              initialTransactions={recentTransactions}
+              initialTransactions={toJsonMoney(recentTransactions)}
               lastDayOfMonth={lastDayOfMonth}
               userId={session.user.id}
             />

@@ -10,6 +10,7 @@ import {
 import { formatBalance } from '@/constants/accounts';
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { moneyToNumber } from '@/lib/money';
 import { getBalanceTotals } from '@/lib/queries/transactions';
 import { CreditCard, Eye, PiggyBank, Plus, Wallet } from 'lucide-react';
 import Link from 'next/link';
@@ -121,7 +122,10 @@ export default async function ServerAccountsWidget() {
                     </span>
                   </div>
                   <span className="text-sm font-semibold">
-                    {formatBalance(account.balance, account.currency)}
+                    {formatBalance(
+                      moneyToNumber(account.balance),
+                      account.currency
+                    )}
                   </span>
                 </div>
               ))}

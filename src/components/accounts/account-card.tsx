@@ -8,7 +8,6 @@ import {
   accountTypeLabels,
   formatBalance,
 } from '@/constants/accounts';
-import { FinancialAccount } from '@/generated/prisma';
 import { useAccountStatistics } from '@/hooks/useAccountStatistics';
 import { cn } from '@/lib/utils';
 import {
@@ -16,9 +15,10 @@ import {
   getActivityStatusDisplay,
   getTrendDisplay,
 } from './account-insights';
+import type { FinancialAccountJson } from '@/lib/money';
 
 interface AccountCardProps {
-  account: FinancialAccount;
+  account: FinancialAccountJson;
   onClick?: () => void;
 }
 

@@ -1,6 +1,10 @@
 import { Prisma, PrismaClient, TransactionType } from '@/generated/prisma';
+import { ZERO } from '@/lib/money';
 
-/** Round a money amount to cents, so float noise such as 1e-15 never reaches the database. */
+/**
+ * Round an incoming money amount (a number from a request) to cents before it
+ * is written, so the value the API returns equals the stored one.
+ */
 export function roundToCents(amount: number): number {
   return Math.round(amount * 100) / 100;
 }
@@ -13,21 +17,21 @@ export async function getAccountNetTransactions(
   prisma: PrismaClient | Prisma.TransactionClient,
   accountId: string,
   userId: string
-): Promise<number> {
+): Promise<Prisma.Decimal> {
   const aggregates = await prisma.transaction.groupBy({
     by: ['type'],
     where: { accountId, userId },
     _sum: { amount: true },
   });
 
-  let income = 0;
-  let expense = 0;
+  let income = ZERO;
+  let expense = ZERO;
   for (const row of aggregates) {
-    if (row.type === TransactionType.INCOME) income = row._sum.amount || 0;
-    if (row.type === TransactionType.EXPENSE) expense = row._sum.amount || 0;
+    if (row.type === TransactionType.INCOME) income = row._sum.amount ?? ZERO;
+    if (row.type === TransactionType.EXPENSE) expense = row._sum.amount ?? ZERO;
   }
 
-  return income - expense;
+  return income.minus(expense);
 }
 
 /**
@@ -41,23 +45,23 @@ export async function getAccountNetTransactions(
  * SHARE on the account row through the foreign key, and FOR UPDATE conflicts
  * with it, so two concurrent transaction creates deadlocked (Postgres 40P01).
  *
- * openingBalance goes through Number(): once the column is numeric (household
- * spec, rollout step 0), $queryRaw is expected to return a Prisma.Decimal, and
- * Decimal + number concatenates strings (100 + 50 would store 10050).
+ * openingBalance is wrapped in a Prisma.Decimal whatever $queryRaw hands back
+ * (a Decimal for the numeric column, but nothing types a raw row), so callers
+ * never add it to a number: Decimal + number concatenates strings.
  */
 export async function lockAccountForBalanceWrite(
   prisma: PrismaClient | Prisma.TransactionClient,
   accountId: string,
   userId: string
-): Promise<{ id: string; openingBalance: number } | null> {
+): Promise<{ id: string; openingBalance: Prisma.Decimal } | null> {
   const rows = await prisma.$queryRaw<
-    { id: string; openingBalance: number | Prisma.Decimal }[]
+    { id: string; openingBalance: Prisma.Decimal.Value }[]
   >`SELECT "id", "openingBalance" FROM "FinancialAccount"
     WHERE "id" = ${accountId} AND "userId" = ${userId}
     FOR NO KEY UPDATE`;
   const row = rows[0];
   if (!row) return null;
-  return { id: row.id, openingBalance: Number(row.openingBalance) };
+  return { id: row.id, openingBalance: new Prisma.Decimal(row.openingBalance) };
 }
 
 /**
@@ -83,7 +87,7 @@ export async function recomputeAccountBalance(
     select: { date: true },
   });
 
-  const balance = roundToCents(account.openingBalance + net);
+  const balance = account.openingBalance.plus(net).toDecimalPlaces(2);
 
   return prisma.financialAccount.update({
     where: { id: accountId, userId },

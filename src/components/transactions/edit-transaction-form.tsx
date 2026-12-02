@@ -21,7 +21,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { DEFAULT_CATEGORIES } from '@/constants/categories';
-import { Transaction, TransactionType } from '@/generated/prisma';
+import { TransactionType } from '@/generated/prisma';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useUpdateTransaction } from '@/hooks/useTransactions';
 import {
@@ -32,12 +32,13 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FC } from 'react';
 import { useForm } from 'react-hook-form';
+import type { TransactionJson } from '@/lib/money';
 
 /** Radix Select allows no empty value, so "no category" needs a stand-in. */
 const NO_CATEGORY = '__none__';
 
 type EditTransactionFormProps = {
-  initialTransaction: Transaction;
+  initialTransaction: TransactionJson;
 };
 
 const EditTransactionForm: FC<EditTransactionFormProps> = ({

@@ -1,5 +1,5 @@
 import { formatCurrency } from '@/components/accounts/account-details-data';
-import { Transaction, TransactionType } from '@/generated/prisma';
+import { TransactionType } from '@/generated/prisma';
 import { accountsKeys } from '@/hooks/useAccounts';
 import { accountStatisticsKeys } from '@/hooks/useAccountStatistics';
 import { TransactionWithAccount } from '@/lib/db';
@@ -17,6 +17,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import type { TransactionJson } from '@/lib/money';
 
 export const transactionsKeys = {
   all: ['transactions'] as const,
@@ -46,7 +47,7 @@ export interface UseTransactionsOptions {
 }
 
 export interface TransactionsListResponse {
-  data: (Transaction & {
+  data: (TransactionJson & {
     account: {
       id: string;
       name: string;
@@ -201,7 +202,7 @@ export function useInfiniteAllTransactions(
 // Create transaction request
 async function createTransaction(
   data: CreateTransactionData
-): Promise<Transaction> {
+): Promise<TransactionJson> {
   const response = await fetch('/api/transactions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -286,7 +287,7 @@ export function useTransaction(
 // Update transaction request
 async function updateTransaction(
   data: EditTransactionData
-): Promise<Transaction> {
+): Promise<TransactionJson> {
   const { id, ...updateData } = data;
   const response = await fetch(`/api/transactions/${id}`, {
     method: 'PUT',
@@ -347,7 +348,7 @@ export function useDeleteTransaction() {
       // Get transaction data from cache before removing it
       const transaction = queryClient.getQueryData(
         transactionsKeys.detail(deletedId)
-      ) as Transaction | undefined;
+      ) as TransactionJson | undefined;
 
       // Invalidate related queries
       queryClient.invalidateQueries({ queryKey: accountsKeys.lists() });

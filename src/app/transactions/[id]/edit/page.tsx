@@ -2,6 +2,7 @@ import BackButton from '@/components/back-button';
 import EditTransactionForm from '@/components/transactions/edit-transaction-form';
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { toJsonMoney } from '@/lib/money';
 import { notFound, redirect } from 'next/navigation';
 import { FC } from 'react';
 
@@ -44,7 +45,7 @@ const EditTransactionPage: FC<EditTransactionPageProps> = async ({
           </p>
         </div>
       </div>
-      <EditTransactionForm initialTransaction={transaction} />
+      <EditTransactionForm initialTransaction={toJsonMoney(transaction)} />
     </div>
   );
 };

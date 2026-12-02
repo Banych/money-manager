@@ -1,5 +1,6 @@
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { moneyToNumber, ZERO } from '@/lib/money';
 import { NextRequest, NextResponse } from 'next/server';
 
 function startOfMonth(d: Date) {
@@ -60,26 +61,27 @@ export async function GET(
       _sum: { amount: true },
     });
 
-    let monthlyIncome = 0;
-    let monthlyExpenses = 0;
+    // Money stays in Decimal here and becomes a number in the response.
+    let monthlyIncome = ZERO;
+    let monthlyExpenses = ZERO;
     let txCount = 0;
     for (const row of currentMonth) {
-      if (row.type === 'INCOME') monthlyIncome = row._sum.amount || 0;
-      if (row.type === 'EXPENSE') monthlyExpenses = row._sum.amount || 0;
+      if (row.type === 'INCOME') monthlyIncome = row._sum.amount ?? ZERO;
+      if (row.type === 'EXPENSE') monthlyExpenses = row._sum.amount ?? ZERO;
       txCount += row._count._all;
     }
-    const netChange = monthlyIncome - monthlyExpenses;
+    const netChange = moneyToNumber(monthlyIncome.minus(monthlyExpenses));
     const averageTransaction = txCount
-      ? (monthlyIncome + monthlyExpenses) / txCount
+      ? moneyToNumber(monthlyIncome.plus(monthlyExpenses).div(txCount))
       : 0;
 
-    let prevIncome = 0;
-    let prevExpense = 0;
+    let prevIncome = ZERO;
+    let prevExpense = ZERO;
     for (const row of prevMonth) {
-      if (row.type === 'INCOME') prevIncome = row._sum.amount || 0;
-      if (row.type === 'EXPENSE') prevExpense = row._sum.amount || 0;
+      if (row.type === 'INCOME') prevIncome = row._sum.amount ?? ZERO;
+      if (row.type === 'EXPENSE') prevExpense = row._sum.amount ?? ZERO;
     }
-    const prevNet = prevIncome - prevExpense;
+    const prevNet = moneyToNumber(prevIncome.minus(prevExpense));
     let trend: 'up' | 'down' | 'stable' = 'stable';
     let trendPercentage = 0;
     if (prevNet !== 0) {
@@ -110,13 +112,15 @@ export async function GET(
       },
       _sum: { amount: true },
     });
-    let priorIncome = 0;
-    let priorExpense = 0;
+    let priorIncome = ZERO;
+    let priorExpense = ZERO;
     for (const row of priorAgg) {
-      if (row.type === 'INCOME') priorIncome = row._sum.amount || 0;
-      if (row.type === 'EXPENSE') priorExpense = row._sum.amount || 0;
+      if (row.type === 'INCOME') priorIncome = row._sum.amount ?? ZERO;
+      if (row.type === 'EXPENSE') priorExpense = row._sum.amount ?? ZERO;
     }
-    let runningBalance = account.openingBalance + priorIncome - priorExpense;
+    let runningBalance = account.openingBalance
+      .plus(priorIncome)
+      .minus(priorExpense);
     const balanceHistory: Array<{ date: string; balance: number }> = [];
     for (let i = 0; i < 7; i++) {
       const day = new Date(sevenDaysAgo);
@@ -125,12 +129,15 @@ export async function GET(
       dayEnd.setHours(23, 59, 59, 999);
       for (const tx of txLast7) {
         if (tx.date >= day && tx.date <= dayEnd) {
-          runningBalance += tx.type === 'INCOME' ? tx.amount : -tx.amount;
+          runningBalance =
+            tx.type === 'INCOME'
+              ? runningBalance.plus(tx.amount)
+              : runningBalance.minus(tx.amount);
         }
       }
       balanceHistory.push({
         date: day.toISOString().split('T')[0],
-        balance: runningBalance,
+        balance: moneyToNumber(runningBalance),
       });
     }
 
@@ -148,8 +155,8 @@ export async function GET(
     return NextResponse.json({
       accountId: account.id,
       currency: account.currency,
-      monthlyIncome,
-      monthlyExpenses,
+      monthlyIncome: moneyToNumber(monthlyIncome),
+      monthlyExpenses: moneyToNumber(monthlyExpenses),
       netChange,
       trend,
       trendPercentage,

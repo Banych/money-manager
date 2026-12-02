@@ -116,3 +116,35 @@ describe('updateAccountValidator', () => {
     ).toBe(true);
   });
 });
+
+describe('account balance cap', () => {
+  it.each([1_000_000_000, -1_000_000_000])('accepts %s', (balance) => {
+    expect(
+      createAccountValidator.safeParse({
+        ...validAccount,
+        type: FinancialAccountType.CREDIT_CARD,
+        balance,
+      }).success
+    ).toBe(true);
+    expect(
+      updateAccountValidator.safeParse({ id: accountId, balance }).success
+    ).toBe(true);
+  });
+
+  it.each([
+    [1_000_000_000.01, 'Balance cannot exceed 1,000,000,000'],
+    [-1_000_000_000.01, 'Balance cannot be below -1,000,000,000'],
+  ])('rejects %s', (balance, message) => {
+    const created = createAccountValidator.safeParse({
+      ...validAccount,
+      type: FinancialAccountType.CREDIT_CARD,
+      balance,
+    });
+    expect(created.error?.issues[0].message).toBe(message);
+    const updated = updateAccountValidator.safeParse({
+      id: accountId,
+      balance,
+    });
+    expect(updated.error?.issues[0].message).toBe(message);
+  });
+});

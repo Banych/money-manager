@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { toJsonMoney } from '@/lib/money';
 import { Edit2, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -66,7 +67,7 @@ export default async function TransactionPage({ params }: Props) {
     <div className="container mx-auto max-w-4xl space-y-6 p-6">
       <BackButton label="Return back" />
 
-      <TransactionDetails initialTransaction={transaction} />
+      <TransactionDetails initialTransaction={toJsonMoney(transaction)} />
 
       {/* Actions Section */}
       <Card>

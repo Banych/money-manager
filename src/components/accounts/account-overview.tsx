@@ -8,7 +8,6 @@ import {
   accountTypeLabels,
   formatBalance,
 } from '@/constants/accounts';
-import { FinancialAccount } from '@/generated/prisma';
 import { useAccount } from '@/hooks/useAccounts';
 import { useAccountStatistics } from '@/hooks/useAccountStatistics';
 import { formatISO } from '@/lib/date';
@@ -21,9 +20,10 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { formatLastActivity } from './account-insights';
+import type { FinancialAccountJson } from '@/lib/money';
 
 interface AccountOverviewProps {
-  account: FinancialAccount;
+  account: FinancialAccountJson;
 }
 
 export default function AccountOverview({ account }: AccountOverviewProps) {

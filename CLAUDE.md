@@ -12,8 +12,10 @@ The checks are `yarn validate` (lint, Prettier, `tsc`), `yarn test` and
 `yarn type-check`, which run on their own in parallel. `yarn test` is Vitest (`vitest.config.mts`, tests in
 `src/tests/**/*.test.ts`). Tests never touch a database:
 `src/tests/setup.ts` points `DATABASE_URL` and `DIRECT_URL` at an unresolvable
-host before anything loads (Prisma's generated client reads `.env` on import,
-which would otherwise hand it `nonprod`, the database every preview shares)
+host before anything loads (in case Prisma's generated client reads `.env` on
+import, which would hand it `nonprod`, the database every preview shares; the
+client generated here has no root `.env` path, and a plain `node` script using
+it did not read `.env`, 2026-12-02)
 and mocks `@/lib/db` with a client that throws; a test of a helper that takes the client as a parameter passes its
 own `vi.fn()` fake, as `src/tests/lib/transactions/balance.test.ts` does, and a
 test of code that imports `db` directly (`src/lib/queries/`, API routes) needs
@@ -87,12 +89,18 @@ must work with both (add columns and tables; drop or rename in a later PR).
 The steps, in a terminal of Vlad's own:
 
 1. Create a connection string for `prod` in the Prisma console.
-2. In a subshell (zsh syntax), so nothing outlives it or reaches the shell
-   history:
-   `( read -rs 'U?prod URL: '; export DATABASE_URL=$U DIRECT_URL=$U; yarn prisma migrate status && yarn prisma migrate deploy )`.
-   Variables already set win over `.env` (checked 2026-11-14), and both
-   databases report the same host, so check that `migrate status` lists the
-   pending migrations you expect before the deploy runs.
+2. From a checkout of the branch that holds the migration, in a subshell (zsh
+   syntax), so nothing outlives it or reaches the shell history:
+   `( read -rs 'U?prod URL: ' && echo; export DATABASE_URL=$U DIRECT_URL=$U; yarn prisma migrate status; read -r 'ok?Type deploy to apply: '; [[ $ok == deploy ]] && yarn prisma migrate deploy )`.
+   `migrate status` exits 1 while a migration is pending (seen 2026-12-02 on
+   `nonprod`), so chaining it to the deploy with `&&` never deploys; the
+   prompt stops for you instead. Variables already set win over `.env`
+   (checked 2026-11-14), and both databases report the same host, so type
+   `deploy` only when `migrate status` lists the pending migrations you
+   expect; if it fails to connect, press Enter and start again. A migration
+   with its own checks runs them in the same subshell, before the status and
+   after the deploy (the household one: `docs/backups.md`, "Checking the
+   household migration").
 3. Delete that connection string in the Prisma console.
 
 Never run `prisma migrate reset` or `prisma migrate dev` against `prod`.
@@ -100,7 +108,9 @@ Never run `prisma migrate reset` or `prisma migrate dev` against `prod`.
 Backups are Prisma's own (Starter plan since 2026-11-15); there is no backup
 job in the repository. `docs/backups.md` has the restore drill (passed
 2026-11-15), `scripts/count-rows.cjs` for comparing a restored copy with
-`prod`, and the traps: the Prisma connector needs a console approval for every
+`prod`, `scripts/check-money-migration.cjs` for the household migration's
+before and after checks (run locally as `node --env-file=.env …`: a plain
+`node` run did not pick up `.env`, observed 2026-12-02), and the traps: the Prisma connector needs a console approval for every
 write and SQL query, and its `execute_sql_query` answers "Database not found"
 for these databases, so counts run locally.
 
@@ -129,8 +139,12 @@ overclaim: recipes, planned purchases, the goods database and analytics are
 marked done but do not exist. `docs/data-models.md` and `architecture.md`
 describe a household model that was never built; the household spec
 (`docs/superpowers/specs/2026-12-01-household-and-decimal-money-design.md`,
-issue 5) replaces them. Until issue 6 ships it, rows are still owned by
-`userId` and money is still `Float`.
+issue 5) replaces them; issue 6 builds it in several PRs. Its `prod` migration steps, and what the
+`nonprod` run showed, are in
+`docs/progress/2026-12-01-household-migration-session.md`. Money is
+`DECIMAL(14,2)` and every row has a `householdId` once the household
+migration is merged, but until issue 6's ownership PR rows are still owned by
+`userId`.
 
 ## Code map
 
@@ -182,10 +196,17 @@ Paths are relative to the repository root.
   `balance = openingBalance + Σ income − Σ expense`, rounded to cents. Any
   write that derives one of the two columns from the transaction sums (the
   recompute, `PUT /api/accounts/[id]` with a balance) calls
-  `lockAccountForBalanceWrite()` first, inside `db.$transaction`. A money
-  column read through `$queryRaw` goes through `Number()`, as that helper's
-  `openingBalance` does: on a `numeric` column it is expected to arrive as a
-  `Prisma.Decimal`, and `Decimal + number` concatenates strings.
+  `lockAccountForBalanceWrite()` first, inside `db.$transaction`.
+- Money (`src/lib/money.ts`): money columns are `DECIMAL(14,2)` and read as
+  `Prisma.Decimal`; server arithmetic stays in `Decimal` (`.plus`,
+  `.isZero()`; `Decimal + number` concatenates strings, and `tsc` does not
+  catch a `Decimal` handed to `NextResponse.json` or a client prop). Anything
+  that leaves the server goes through `toJsonMoney()` (or `moneyToNumber()`),
+  so API bodies and client props carry numbers; client code types them as
+  `FinancialAccountJson` and `TransactionJson`. Incoming amounts are rounded
+  with `roundToCents()` before a write. A raw query's money column is wrapped
+  in `new Prisma.Decimal(...)`, as `lockAccountForBalanceWrite()` does. CSV
+  writes a `Decimal` cell as `12.30`.
 - `PUT /api/transactions/[id]` edits and moves a transaction: a missing field
   keeps its value, `''` or `null` clears the description or category. A new
   `accountId` moves it only between the user's accounts of one currency
@@ -198,7 +219,12 @@ Paths are relative to the repository root.
   `src/lib/validators/account.validator.ts` and `transaction.validator.ts`.
   `DELETE /api/accounts/[id]` answers 409 while the balance is not zero, so
   cleanup deletes the transactions, then `PUT`s `{ id, balance: 0 }`, then
-  deletes the account.
+  deletes the account. Without a browser (the phone), a session cookie
+  minted with `encode` from `next-auth/jwt` and the local `NEXTAUTH_SECRET`
+  (token fields as the `jwt` callback in `src/lib/auth.ts` sets them, for an
+  allowlisted user) works as `next-auth.session-token` against `yarn dev`, for
+  API routes and server pages alike; an account's transactions for cleanup
+  come from `GET /api/accounts/[id]/transactions`.
 - Data export: `GET /api/export/accounts` and `GET /api/export/transactions`
   (linked from the profile menu, `src/components/profile/profile-dropdown.tsx`)
   build CSV with `src/lib/csv.ts`: RFC 4180 quoting (`;` quoted too, for
@@ -278,7 +304,9 @@ ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ':(exclude)*.md' …`). So a
   that touches other files, or a redeploy with that step cleared.
 - After merging into `master`, check that Vercel deployed the merge commit
   (`gh api "repos/Banych/money-manager/deployments?sha=<full sha>"`, or the
-  Vercel connector's `list_deployments` with that `sha`). PR 66's merge
+  Vercel connector's `list_deployments` with that `sha`; the GitHub list came
+  back empty for PR 101's merge on 2026-12-02 while Vercel showed it deployed,
+  so check an empty answer there with the connector). PR 66's merge
   (2026-12-02) answered `gh pr merge` with a 502 yet merged, and its push
   reached neither Vercel (no deployment at all, not even a cancelled one)
   nor Dependabot (the alert it fixed stayed open). Cause unconfirmed (a

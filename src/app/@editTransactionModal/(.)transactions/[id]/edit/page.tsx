@@ -2,6 +2,7 @@ import EditTransactionForm from '@/components/transactions/edit-transaction-form
 import InterceptedModal from '@/components/ui/intercepted-modal';
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { toJsonMoney } from '@/lib/money';
 import { notFound, redirect } from 'next/navigation';
 
 type EditTransactionPageProps = {
@@ -38,7 +39,7 @@ export default async function EditTransactionPage({
       description="Edit the details of your transaction below"
       maxWidth="md"
     >
-      <EditTransactionForm initialTransaction={transaction} />
+      <EditTransactionForm initialTransaction={toJsonMoney(transaction)} />
     </InterceptedModal>
   );
 }

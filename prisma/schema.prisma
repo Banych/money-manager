@@ -29,6 +29,16 @@ enum FinancialAccountType {
   PREPAID
 }
 
+// One household shares every account and transaction in it (household spec,
+// docs/superpowers/specs/2026-12-01-household-and-decimal-money-design.md).
+model Household {
+  id                String             @id @default(cuid())
+  name              String
+  createdAt         DateTime           @default(now())
+  users             User[]
+  financialAccounts FinancialAccount[]
+}
+
 model User {
   id                String             @id @default(cuid())
   name              String?
@@ -42,6 +52,9 @@ model User {
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
   Transaction       Transaction[]
+  // Nullable: a user gets their household at first sign-in.
+  householdId       String?
+  household         Household?         @relation(fields: [householdId], references: [id])
 }
 
 model Account {
@@ -68,9 +81,9 @@ model FinancialAccount {
   userId         String
   user           User                 @relation(fields: [userId], references: [id])
   name           String
-  balance        Float                @default(0)
+  balance        Decimal              @default(0) @db.Decimal(14, 2)
   // Amount held before any recorded transaction; balance = openingBalance + income - expense
-  openingBalance Float                @default(0)
+  openingBalance Decimal              @default(0) @db.Decimal(14, 2)
   currency       String               @default("EUR")
   type           FinancialAccountType @default(CASH)
   // lastActivity defaults to creation timestamp (now) so new accounts show immediate activity
@@ -78,6 +91,13 @@ model FinancialAccount {
   createdAt      DateTime             @default(now())
   updatedAt      DateTime             @updatedAt
   Transaction    Transaction[]
+  // Nullable with a temporary default of the one household's id, so accounts
+  // the old code creates before the merge land in it; a later PR drops the
+  // default and sets NOT NULL (household spec, rollout step 7).
+  householdId    String?              @default("cu2agxpbni9x778g1knpdjepm")
+  household      Household?           @relation(fields: [householdId], references: [id])
+
+  @@index([householdId])
 }
 
 model Session {
@@ -95,7 +115,7 @@ enum TransactionType {
 
 model Transaction {
   id          String           @id @default(cuid())
-  amount      Float
+  amount      Decimal          @db.Decimal(14, 2)
   description String?
   date        DateTime         @default(now())
   type        TransactionType

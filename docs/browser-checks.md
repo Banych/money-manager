@@ -55,9 +55,9 @@ Override the browser timezone in DevTools (Sensors → Location → timezone).
       dashboard". Remove the throw, press "Try again": the dashboard loads.
       Check with `git status` that the throw is gone.
 
-## Issue 6: sign-in allowlist (PR #101, into `master`)
+## Issue 6: sign-in allowlist (PR #101, merged 2026-12-02)
 
-Ships before the household migration (PR #94), so that `prod` refuses
+Shipped before the household migration (PR #94), so that `prod` refuses
 unlisted Google accounts before the migration's "exactly one `User` row"
 check. Needs `ALLOWED_EMAILS` in Vercel (Production, Preview, Development)
 before it deploys, and in the local `.env` (your address, then the
@@ -72,6 +72,50 @@ partner's).
       `/dashboard` and `/auth/signin` load without a redirect loop and
       show you signed out; an API call answers 401. Put it back: signed in
       again without signing in anew.
+
+## Issue 6: household migration and decimal money (PR #94, open)
+
+Not on `master`: this runs from the PR branch's worktree, and the migration
+step changes `nonprod` under every worktree and preview. Commands, expected
+outputs and stop points are in
+`.superpowers/handover-household-migration-nonprod.md`; the PR merges only
+after the `prod` migration, on Vlad's go-ahead.
+
+Ran 2026-12-02 on the phone, through the API instead of a browser (results
+and counts: `docs/progress/2026-12-01-household-migration-session.md`).
+
+Database, from the branch's worktree (`.env` linked, fingerprint `nonprod`):
+
+- [x] `node scripts/check-money-migration.cjs before`: exit 0, nothing below
+      the cent, no mismatches.
+- [x] `yarn prisma migrate status` with the migration pending: exit 1, so
+      `CLAUDE.md` now prompts for `deploy` instead of chaining it.
+- [x] `yarn prisma migrate deploy` (say first: it changes `nonprod` for
+      everyone). Whether it ran as one transaction was not seen.
+- [x] `check-money-migration.cjs after`: exit 0, one household, no user or
+      account without one; the `diff` of the compared blocks prints nothing.
+- [x] Drift check, the `prisma migrate diff` in the handover: no
+      difference.
+
+`master`'s code against the new schema (a worktree of `origin/master`):
+
+- [x] Accounts list loads. New account with balance 100; income 50 → 150;
+      edit it to 60 → 160; expense 20.50 → 139.50; delete the income →
+      79.50; dashboard loads. A wrong balance is the silent failure. If any
+      step fails, stop: the `prod` migration and the merge must then happen
+      back to back.
+
+The branch's code (`yarn dev` in its worktree):
+
+- [x] The same sequence as above, same balances.
+- [x] Account page, the statistics behind its chart, both edit pages, the
+      transactions list (server render, 200).
+- [ ] In a browser: the chart draws and both edit modals open over the
+      list (the API run loaded the pages, not the intercepted modals).
+- [x] Every money field is a JSON number, not a string.
+- [x] CSV downloads: a negative balance reads `-12.30`, no apostrophe.
+- [x] An amount of 0.004 → 400; an account balance above 1,000,000,000 → 400.
+- [x] Clean up the smoke data (below) and remove the `master` worktree.
 
 ## Cleanup
 
