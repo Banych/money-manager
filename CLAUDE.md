@@ -119,9 +119,11 @@ database lookup. Production has its own secret; Preview, Development and the
 local `.env` share another (both rotated 2026-11-14, after previews had held
 production's: code in a preview build could have forged production sessions).
 Switching the local `.env` to another database keeps the old cookie valid. After pointing `.env` at a different database, sign out and
-back in: until then the user ID in the token does not exist there, so creating
-an account fails with a 500 (Prisma P2003 on `FinancialAccount_userId_fkey`,
-observed 2026-11-14) and other writes answer 404. Preview deployments cannot
+back in: until then the user and household IDs in the token do not exist
+there, so lists come back empty, creating an account fails with a 500 (Prisma
+P2003 on `FinancialAccount_userId_fkey`, observed 2026-11-14, before
+households; the household key would fail the same way, not seen) and other
+writes answer 404. Preview deployments cannot
 sign in at all (Google's redirect list has no preview URLs;
 `docs/decisions/2026-11-14-preview-sign-in.md`).
 
@@ -231,7 +233,8 @@ Paths are relative to the repository root.
   deletes the account. Without a browser (the phone), a session cookie
   minted with `encode` from `next-auth/jwt` and the local `NEXTAUTH_SECRET`
   (token fields as the `jwt` callback in `src/lib/auth.ts` sets them, for an
-  allowlisted user) works as `next-auth.session-token` against `yarn dev`, for
+  allowlisted user; without `householdId` the callback looks it up on every
+  request, which works but adds a query) works as `next-auth.session-token` against `yarn dev`, for
   API routes and server pages alike; an account's transactions for cleanup
   come from `GET /api/accounts/[id]/transactions`.
 - Data export: `GET /api/export/accounts` and `GET /api/export/transactions`
