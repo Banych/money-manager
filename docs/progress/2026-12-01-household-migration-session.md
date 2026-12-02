@@ -155,3 +155,56 @@ now: the check script's SQL runs on both column types, and real rows reach
 
 Still open: Vlad's backup and the `prod` migration (rollout steps 4–5), then
 the merge.
+
+## Next: the `prod` migration (Vlad, in a terminal of his own)
+
+Drafted 2026-12-02 after the nonprod run. Never run by an agent. The zsh
+wrapping and the `deploy` prompt have not been run anywhere (no zsh on the
+phone); every command inside them ran on `nonprod`.
+
+1. **The branch**, in a worktree so the main checkout is untouched:
+
+   ```sh
+   git fetch origin
+   git worktree add --detach .claude/worktrees/prod-migrate origin/feat/household-decimal-migration
+   cd .claude/worktrees/prod-migrate && yarn install --frozen-lockfile
+   ```
+
+   No `.env` is needed: every command reads the URL typed in step 3.
+
+2. **Backup.** Prisma console, `prod` → Backups: take one on demand if
+   offered, and record whether the button exists in `docs/backups.md`
+   ("Open"). Otherwise note the newest backup's time.
+3. **Connection string** for `prod` in the console, then in zsh:
+
+   ```sh
+   ( setopt pipefail; read -rs 'U?prod URL: '; echo
+     export DATABASE_URL=$U DIRECT_URL=$U
+     node scripts/count-rows.cjs
+     node scripts/check-money-migration.cjs before --users=1 | tee ~/mm-prod-before.txt || exit 1
+     yarn prisma migrate status
+     read -r 'ok?Type deploy to apply: '; [[ $ok == deploy ]] || exit 1
+     yarn prisma migrate deploy && node scripts/check-money-migration.cjs after | tee ~/mm-prod-after.txt )
+   ```
+
+   Type `deploy` only when `lastTransactionUpdate` is older than the backup,
+   `before` printed no `FAIL`, and `migrate status` lists exactly one
+   pending migration, `20261201173443_household_and_decimal_money` (it exits
+   1 for that; expected). Anything else: press Enter, nothing changes.
+
+4. **Compare:**
+
+   ```sh
+   diff <(sed -n '/^== row counts/,/^== end compared/p' ~/mm-prod-before.txt) \
+        <(sed -n '/^== row counts/,/^== end compared/p' ~/mm-prod-after.txt) && echo IDENTICAL
+   ```
+
+5. **Delete the connection string** in the console.
+
+Stops: `before` failing on the user count (most likely the partner signed in
+after the allowlist went live: they are listed, so 2 rows) or showing values
+below the cent. Both need a decision before the deploy.
+
+Then: record the outputs here, and merge PR #94 on Vlad's go-ahead (`master`'s
+code already ran on the new schema on `nonprod`, so production stays usable
+in between). Confirm Vercel's Production deployment of the merge commit.
