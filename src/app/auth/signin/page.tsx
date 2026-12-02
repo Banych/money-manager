@@ -8,6 +8,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { toSafeCallbackPath } from '@/lib/callback-url';
+import { signInErrorMessage } from '@/lib/sign-in-error';
 import { Shield, Wallet } from 'lucide-react';
 import { signIn, useSession } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -21,13 +22,16 @@ function SignInContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawCallbackUrl = searchParams.get('callbackUrl');
+  const errorMessage = signInErrorMessage(searchParams.get('error'));
   const [isSigningIn, setIsSigningIn] = useState(false);
 
   useEffect(() => {
-    if (status === 'authenticated' && session?.user) {
+    // `session?.user`, not `status`: a revoked session is "authenticated"
+    // without a user (see `authConfig.callbacks.session`).
+    if (session?.user) {
       router.push(toSafeCallbackPath(rawCallbackUrl, window.location.origin));
     }
-  }, [status, session, router, rawCallbackUrl]);
+  }, [session, router, rawCallbackUrl]);
 
   const handleSignIn = async () => {
     setIsSigningIn(true);
@@ -59,7 +63,7 @@ function SignInContent() {
     );
   }
 
-  if (status === 'authenticated') {
+  if (session?.user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 to-purple-50 p-4">
         <Card className="w-full max-w-md">
@@ -98,6 +102,14 @@ function SignInContent() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
+            {errorMessage && (
+              <p
+                role="alert"
+                className="rounded-md bg-red-50 p-3 text-center text-sm text-red-700"
+              >
+                {errorMessage}
+              </p>
+            )}
             <Button
               onClick={handleSignIn}
               className="h-12 w-full text-base"

@@ -1,0 +1,115 @@
+import { authConfig, getAuthSession } from '@/lib/auth';
+import { getServerSession, type Session } from 'next-auth';
+import type { JWT } from 'next-auth/jwt';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('next-auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next-auth')>()),
+  getServerSession: vi.fn(),
+}));
+
+const original = process.env.ALLOWED_EMAILS;
+
+beforeEach(() => {
+  process.env.ALLOWED_EMAILS = 'vlad@example.com, partner@example.com';
+});
+
+afterEach(() => {
+  if (original === undefined) {
+    delete process.env.ALLOWED_EMAILS;
+  } else {
+    process.env.ALLOWED_EMAILS = original;
+  }
+  vi.mocked(getServerSession).mockReset();
+});
+
+const signIn = (email: string, emailVerified: boolean) =>
+  authConfig.callbacks!.signIn!({
+    account: { provider: 'google' },
+    profile: { email, email_verified: emailVerified },
+    user: { id: 'u1', email },
+  } as never);
+
+describe('authConfig', () => {
+  it('sends sign-in errors to the sign-in page', () => {
+    expect(authConfig.pages?.error).toBe('/auth/signin');
+    expect(authConfig.pages?.signIn).toBe('/auth/signin');
+  });
+
+  describe('signIn callback', () => {
+    it('allows a listed, verified Google account', async () => {
+      expect(await signIn('Partner@Example.com', true)).toBe(true);
+    });
+
+    it('refuses an account that is not listed', async () => {
+      expect(await signIn('stranger@example.com', true)).toBe(false);
+    });
+
+    it('refuses a listed account whose email is not verified', async () => {
+      expect(await signIn('vlad@example.com', false)).toBe(false);
+    });
+
+    it('refuses everyone when ALLOWED_EMAILS is unset', async () => {
+      delete process.env.ALLOWED_EMAILS;
+      expect(await signIn('vlad@example.com', true)).toBe(false);
+    });
+  });
+
+  describe('session callback', () => {
+    const base = {
+      expires: '2027-01-01T00:00:00.000Z',
+      user: { name: 'Vlad', email: 'vlad@example.com', image: null },
+    } as unknown as Session;
+    const token = (email: string) =>
+      ({ id: 'u1', email, name: 'Vlad', role: 'USER' }) as JWT;
+    const session = (email: string) =>
+      authConfig.callbacks!.session!({
+        session: structuredClone(base),
+        token: token(email),
+      } as never) as Promise<Session>;
+
+    it('fills the user for a listed email', async () => {
+      const result = await session('vlad@example.com');
+      expect(result.user).toMatchObject({
+        id: 'u1',
+        email: 'vlad@example.com',
+      });
+    });
+
+    it('drops the user once the email is no longer listed', async () => {
+      process.env.ALLOWED_EMAILS = 'partner@example.com';
+      const result = await session('vlad@example.com');
+      expect(result).toEqual({ expires: base.expires });
+      expect(result.user).toBeUndefined();
+    });
+  });
+});
+
+describe('getAuthSession', () => {
+  const withSession = (user: Partial<Session['user']> | undefined) =>
+    vi.mocked(getServerSession).mockResolvedValue({
+      expires: '2027-01-01T00:00:00.000Z',
+      user,
+    } as Session);
+
+  it('returns the session of a listed user', async () => {
+    withSession({ id: 'u1', email: 'vlad@example.com' });
+    expect(await getAuthSession()).toMatchObject({ user: { id: 'u1' } });
+  });
+
+  it('returns null once the email is removed from ALLOWED_EMAILS', async () => {
+    withSession({ id: 'u1', email: 'vlad@example.com' });
+    process.env.ALLOWED_EMAILS = 'partner@example.com';
+    expect(await getAuthSession()).toBeNull();
+  });
+
+  it('returns null for a session without user.id', async () => {
+    withSession({ email: 'vlad@example.com' });
+    expect(await getAuthSession()).toBeNull();
+  });
+
+  it('returns null for a session without a user', async () => {
+    withSession(undefined);
+    expect(await getAuthSession()).toBeNull();
+  });
+});
