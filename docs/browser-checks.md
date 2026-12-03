@@ -173,6 +173,29 @@ In Chrome's device mode at 375×667, then on both real phones:
       are at least 44px tall (device mode, inspect).
 - [ ] A toast after saving shows above the bottom bar.
 
+## Issue 43: install to the home screen (branch `feat/pwa-install`)
+
+Checked locally on 2026-12-02 with `next start`: the manifest, `/icon/192`,
+`/icon/512` and `/apple-icon` answer 200 with PNGs of those sizes, and
+every page links them. Owed on the real phones, all three on production
+after the merge. A preview won't do even for the install checks: Vercel's
+deployment protection answers every path of a preview, the manifest and
+icons included, with a 302 to Vercel's login (2026-12-03, this branch's
+preview), and a phone fetches the manifest without that login, so neither
+phone would see a manifest. A preview cannot sign in either, and Google
+accepts only production and localhost.
+
+- [ ] iPhone, Safari: Share → Add to Home Screen shows "Money" with the blue
+      wallet; it opens without Safari's bars.
+- [ ] Android, Chrome: Install app (or Add to Home screen) offers the app;
+      it opens standalone with the blue bar colour.
+- [ ] Google sign-in from the installed app on both phones ends signed in
+      inside the app, not in a browser tab (the unverified iOS risk in
+      `docs/family-plan.md`). If it fails, note the page it ends on and any
+      `error=` value (a separate cookie store on iOS would more likely show
+      `error=OAuthCallback` than a quiet sign-out), and record it in a
+      findings note before changing anything.
+
 ## Cleanup
 
 - [ ] Delete the `Smoke` transactions, then set each `Smoke` account's

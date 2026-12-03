@@ -293,6 +293,15 @@ Paths are relative to the repository root.
   were removed by issue 2; the landing page (`src/app/page.tsx`) and the
   sign-in page list only features that exist. Add a feature to them when it
   ships, not before.
+- Installing: `src/app/manifest.ts` (standalone, starts at `/dashboard`),
+  icons drawn with `next/og` (`src/app/icon.tsx` → `/icon/192` and
+  `/icon/512`, on first request and cached a year, unhashed;
+  `src/app/apple-icon.tsx`, built ahead; the drawing is
+  `src/lib/app-icon-image.tsx`), and `appleWebApp` and `themeColor` in the
+  root layout. The layout's metadata sets no `icons`: an `icons` object
+  replaces the file-based icons and drops the apple-touch-icon link (seen
+  2026-12-02 with `next start`). Vitest cannot load a JSX file (`icon.tsx`),
+  so shared values live in `src/lib/app-icon.ts`.
 - Errors: `src/app/error.tsx` (below the root layout; "Try again" runs
   `router.refresh()` then `reset()`, so a server render is retried too) and
   `src/app/global-error.tsx` (the root layout itself failing; its own
