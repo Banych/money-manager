@@ -141,10 +141,11 @@ is merged; needs both partners in `ALLOWED_EMAILS`.
       the balance is right.
 - The three checks above: Vlad, 2026-12-03, two browsers on his own account
   (no partner yet); the partner check above stays open.
-- [ ] (branch `feat/household-author`) The transactions list and the
+- [x] (PR #103) The transactions list and the
       details page show who logged each entry by first name ("by Vladislav",
       "Logged by"), not the full Google name; it
-      stays after editing the transaction and after a reload.
+      stays after editing the transaction and after a reload. Vlad,
+      production, 2026-12-03.
 
 ## Issue 42: fast entry on a phone (branch `feat/phone-fast-entry`)
 
