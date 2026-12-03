@@ -30,7 +30,8 @@ import {
   editTransactionValidator,
 } from '@/lib/validators/transaction.validator';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { FC } from 'react';
+import { amountInputText, parseAmountInput } from '@/lib/transaction-entry';
+import { FC, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { TransactionJson } from '@/lib/money';
 
@@ -58,6 +59,11 @@ const EditTransactionForm: FC<EditTransactionFormProps> = ({
     accounts?.filter(
       (account) => account.currency === currentAccount?.currency
     ) ?? [];
+
+  // The amount as typed; the form holds the parsed number.
+  const [amountText, setAmountText] = useState(() =>
+    amountInputText(initialTransaction.amount)
+  );
 
   const form = useForm<EditTransactionInput, unknown, EditTransactionData>({
     resolver: zodResolver(editTransactionValidator),
@@ -123,15 +129,22 @@ const EditTransactionForm: FC<EditTransactionFormProps> = ({
             <FormItem>
               <FormLabel>Amount</FormLabel>
               <FormControl>
+                {/* As in the add form: text + inputMode gives both phones
+                    a decimal keypad; an empty field is refused, not kept. */}
                 <Input
-                  type="number"
-                  step="0.01"
-                  min="0"
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
                   placeholder="0.00"
-                  {...field}
+                  name={field.name}
+                  ref={field.ref}
+                  onBlur={field.onBlur}
+                  value={amountText}
                   onChange={(e) => {
-                    const value = parseFloat(e.target.value);
-                    field.onChange(isNaN(value) ? 0 : value);
+                    setAmountText(e.target.value);
+                    field.onChange(
+                      parseAmountInput(e.target.value) ?? Number.NaN
+                    );
                   }}
                 />
               </FormControl>

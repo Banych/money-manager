@@ -1,11 +1,13 @@
 import { TransactionType } from '@/generated/prisma';
 import {
+  amountInputText,
   categoryForType,
   LAST_ENTRY_KEY,
   parseAmountInput,
   pickDefaultAccountId,
   readLastEntry,
   rememberEntry,
+  transactionAddedMessage,
 } from '@/lib/transaction-entry';
 import { describe, expect, it } from 'vitest';
 
@@ -142,5 +144,30 @@ describe('last entry storage', () => {
         type: TransactionType.EXPENSE,
       })
     ).not.toThrow();
+  });
+});
+
+describe('amountInputText', () => {
+  it('starts the edit form with two decimals', () => {
+    expect(amountInputText(12.3)).toBe('12.30');
+    expect(amountInputText(7)).toBe('7.00');
+    expect(amountInputText(0.05)).toBe('0.05');
+  });
+
+  it('reads back as the same amount', () => {
+    for (const amount of [12.3, 7, 0.05, 999999.99]) {
+      expect(parseAmountInput(amountInputText(amount))).toBe(amount);
+    }
+  });
+});
+
+describe('transactionAddedMessage', () => {
+  it("uses the account's currency, not EUR", () => {
+    expect(transactionAddedMessage(TransactionType.EXPENSE, 5, 'USD')).toBe(
+      'Expense of $5.00 added.'
+    );
+    expect(transactionAddedMessage(TransactionType.INCOME, 1234.5, 'EUR')).toBe(
+      'Income of €1,234.50 added.'
+    );
   });
 });
