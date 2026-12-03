@@ -1,6 +1,7 @@
 // Checks the household and decimal money migration (household spec,
 // "Checking the migration"). Read-only: SELECTs only. Run from the repository
-// root against the database in DATABASE_URL, before and after the migration:
+// root against the database in DATABASE_URL, before and after the migration
+// (locally, add --env-file=.env after `node`: the script does not load .env):
 //
 //   node scripts/check-money-migration.cjs before [--users=1] > before.txt
 //   node scripts/check-money-migration.cjs after > after.txt
