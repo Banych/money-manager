@@ -291,7 +291,12 @@ Paths are relative to the repository root.
   empty (`parseAmountInput()` takes a comma too), type is a two-button
   toggle, and the last account and per-type category are remembered in
   `localStorage` (`src/lib/transaction-entry.ts`), read after mount. Form
-  controls and list-row menus are 44px tall on phones.
+  controls and list-row menus are 44px tall on phones. The edit form
+  (`edit-transaction-form.tsx`) shares that amount input through
+  `parseEditAmountInput()`, which refuses an empty field: the edit
+  validator reads a missing amount as "keep it". The success toast after an
+  add is the form's (`transactionAddedMessage()`, the account's currency),
+  not `useCreateTransaction()`'s.
 - `/dashboard` (`src/app/dashboard/page.tsx`) composes two widgets from
   `src/components/dashboard/widgets/`, both on real data:
   `server-accounts-widget.tsx` (one balance total per currency over every
