@@ -339,6 +339,14 @@ ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ':(exclude)*.md' …`). So a
   branch, so the step compares against `HEAD^`, unconfirmed), and a
   changed environment variable reaches production only with the next merge
   that touches other files, or a redeploy with that step cleared.
+- Vercel's deployment protection is on: a preview URL and a production
+  deployment's own URL answer every path (manifest and icons included) with a
+  302 to Vercel's login; only the production domain,
+  `money-manager-simple.vercel.app`, is public (both seen 2026-12-03). So
+  phone checks that fetch without a Vercel login (installing the app) run on
+  production. The connector's `list_deployments` takes `projectId:
+'money-manager'` and `teamId: 'team_mFpn6Gwcjwn1noNUaWTwUBwb'`; each
+  deployment carries `meta.githubCommitSha`.
 - After merging into `master`, check that Vercel deployed the merge commit
   (`gh api "repos/Banych/money-manager/deployments?sha=<full sha>"`, or the
   Vercel connector's `list_deployments` with that `sha`; the GitHub list came
