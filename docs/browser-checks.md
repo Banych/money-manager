@@ -151,6 +151,9 @@ is merged; needs both partners in `ALLOWED_EMAILS`.
 
 In Chrome's device mode at 375×667, then on both real phones:
 
+Android, production, 2026-12-03 (Vlad): every check below passed. The boxes
+stay open for the iPhone.
+
 - [ ] Signed in, every page shows the bottom bar (Dashboard, Accounts,
       Transactions, Report, "+"); the last item on a long page is not hidden behind
       it; it is absent on the sign-in page and when signed out.
@@ -199,17 +202,21 @@ accepts only production and localhost.
       findings note before changing anything. Android: signed in inside the
       app (Vlad, production, 2026-12-03); iPhone owed.
 
-## Issue 44: monthly report (branch `feat/monthly-report`)
+## Issue 44: monthly report (PR #106, merged)
+
+Vlad, production, 2026-12-03, on Android and desktop: every check below
+passed. Ticked where the check does not depend on the phone; the bar check
+stays open for the iPhone.
 
 - [ ] "Report" in the top bar (desktop) and the bottom bar (phone; five
       items at 375px, labels not clipped) opens this month.
-- [ ] With an EUR and a USD account, both with expenses this month: two
+- [x] With an EUR and a USD account, both with expenses this month: two
       blocks, never one total; the arrows switch months, also across a year.
-- [ ] Click a category: the transaction list shows that month, type and
+- [x] Click a category: the transaction list shows that month, type and
       category, and its entries add up to the report's figure. With Shopping
       in both EUR and USD, each block's link lists only its own currency
       ("… transactions found in USD"); "Clear" removes that filter too.
-- [ ] Every amount in the app (cards, dashboard, list, report) shows cents
+- [x] Every amount in the app (cards, dashboard, list, report) shows cents
       with the same symbol style (`€1,234.50`).
 
 ## Cleanup
