@@ -149,10 +149,10 @@ is merged; needs both partners in `ALLOWED_EMAILS`.
 
 ## Issue 42: fast entry on a phone (PR #104, merged)
 
-In Chrome's device mode at 375×667, then on both real phones:
-
 Android, production, 2026-12-03 (Vlad): every check below passed. The boxes
 stay open for the iPhone.
+
+In Chrome's device mode at 375×667, then on both real phones:
 
 - [ ] Signed in, every page shows the bottom bar (Dashboard, Accounts,
       Transactions, Report, "+"); the last item on a long page is not hidden behind
@@ -193,7 +193,8 @@ accepts only production and localhost.
 - [x] Android, Chrome: Install app (or Add to Home screen) offers the app;
       it opens standalone with the blue bar colour. Vlad, production,
       2026-12-03: installed and opened, but it showed the desktop layout
-      instead of the phone's bottom bar (parked).
+      instead of the phone's bottom bar (parked). Not reproduced later that
+      day: the installed app showed the bottom bar (cause unknown; parking lot).
 - [ ] Google sign-in from the installed app on both phones ends signed in
       inside the app, not in a browser tab (the unverified iOS risk in
       `docs/family-plan.md`). If it fails, note the page it ends on and any
