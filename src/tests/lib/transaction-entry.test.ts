@@ -1,12 +1,16 @@
 import { TransactionType } from '@/generated/prisma';
 import {
+  amountInputText,
   categoryForType,
+  parseEditAmountInput,
   LAST_ENTRY_KEY,
   parseAmountInput,
   pickDefaultAccountId,
   readLastEntry,
   rememberEntry,
+  transactionAddedMessage,
 } from '@/lib/transaction-entry';
+import { editTransactionValidator } from '@/lib/validators/transaction.validator';
 import { describe, expect, it } from 'vitest';
 
 const memoryStorage = (initial: Record<string, string> = {}) => {
@@ -142,5 +146,60 @@ describe('last entry storage', () => {
         type: TransactionType.EXPENSE,
       })
     ).not.toThrow();
+  });
+});
+
+describe('amountInputText', () => {
+  it('starts the edit form with two decimals', () => {
+    expect(amountInputText(12.3)).toBe('12.30');
+    expect(amountInputText(7)).toBe('7.00');
+    expect(amountInputText(0.05)).toBe('0.05');
+  });
+
+  it('reads back as the same amount', () => {
+    for (const amount of [12.3, 7, 0.05, 999999.99]) {
+      expect(parseAmountInput(amountInputText(amount))).toBe(amount);
+    }
+  });
+});
+
+describe('parseEditAmountInput', () => {
+  const id = 'tx-1';
+
+  it('refuses an empty field instead of keeping the old amount', () => {
+    expect(parseEditAmountInput('')).toBeNaN();
+    expect(
+      editTransactionValidator.safeParse({
+        id,
+        amount: parseEditAmountInput(''),
+      }).success
+    ).toBe(false);
+  });
+
+  it('takes a decimal comma and refuses a third decimal', () => {
+    expect(parseEditAmountInput('12,50')).toBe(12.5);
+    expect(
+      editTransactionValidator.safeParse({
+        id,
+        amount: parseEditAmountInput('12.345'),
+      }).success
+    ).toBe(false);
+  });
+});
+
+describe('transactionAddedMessage', () => {
+  it('leaves the amount out when the currency is unknown', () => {
+    expect(transactionAddedMessage(TransactionType.EXPENSE, 5)).toBe(
+      'Expense added.'
+    );
+  });
+
+  it("uses the account's currency, not EUR", () => {
+    expect(transactionAddedMessage(TransactionType.EXPENSE, 5, 'USD')).toBe(
+      'Expense of $5.00 added.'
+    );
+    expect(transactionAddedMessage(TransactionType.INCOME, 1234.5, 'EUR')).toBe(
+      'Income of €1,234.50 added.'
+    );
   });
 });

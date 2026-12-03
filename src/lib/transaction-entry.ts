@@ -1,5 +1,6 @@
 import { DEFAULT_CATEGORIES } from '@/constants/categories';
 import { TransactionType } from '@/generated/prisma';
+import { formatMoney } from '@/lib/format-money';
 
 /**
  * The amount typed into the add-transaction form, as the validator wants it:
@@ -14,6 +15,32 @@ export const parseAmountInput = (text: string): number | undefined => {
   if (normalized === '') return undefined;
   if (!/^(\d+(\.\d{0,2})?|\.\d{1,2})$/.test(normalized)) return Number.NaN;
   return Number(normalized);
+};
+
+/**
+ * The edit form's amount: as parseAmountInput(), but an empty field is NaN
+ * (refused). The edit validator treats a missing amount as "keep the old
+ * one", so undefined here would save the old amount without a word.
+ */
+export const parseEditAmountInput = (text: string): number =>
+  parseAmountInput(text) ?? Number.NaN;
+
+/** The edit form's starting text for a saved amount: "12.30", not "12.3". */
+export const amountInputText = (amount: number): string => amount.toFixed(2);
+
+/**
+ * The toast after an entry is saved, in the account's own currency; without
+ * a known currency it leaves the amount out rather than guess one.
+ */
+export const transactionAddedMessage = (
+  type: TransactionType,
+  amount: number,
+  currency?: string
+): string => {
+  const label = type === TransactionType.INCOME ? 'Income' : 'Expense';
+  return currency
+    ? `${label} of ${formatMoney(amount, currency)} added.`
+    : `${label} added.`;
 };
 
 /** The category if it belongs to the type's list, else '' (none). */

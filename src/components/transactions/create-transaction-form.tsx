@@ -31,6 +31,7 @@ import {
   pickDefaultAccountId,
   readLastEntry,
   rememberEntry,
+  transactionAddedMessage,
 } from '@/lib/transaction-entry';
 import { cn } from '@/lib/utils';
 import {
@@ -42,6 +43,7 @@ import { Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
 
 /** Radix Select has no item for '' (its "no value"), so "none" gets a token. */
 const NO_CATEGORY = '__none__';
@@ -136,6 +138,16 @@ const TransactionForm = ({
           accountId: cleanedData.accountId,
         });
         setAmountText('');
+        const currency = accounts?.find(
+          (account) => account.id === cleanedData.accountId
+        )?.currency;
+        toast.success(
+          transactionAddedMessage(
+            cleanedData.type,
+            cleanedData.amount,
+            currency
+          )
+        );
         modal?.onClose();
       },
     });
