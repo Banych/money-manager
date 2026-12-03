@@ -1,0 +1,94 @@
+import { DEFAULT_CATEGORIES } from '@/constants/categories';
+import { TransactionType } from '@/generated/prisma';
+
+/**
+ * The amount typed into the add-transaction form, as the validator wants it:
+ * undefined while empty ("Amount is required"), NaN when it is not a number
+ * ("Amount must be a number"). A decimal comma counts as a point, since a
+ * phone's decimal keypad shows a comma in many locales. More than two
+ * decimals is NaN too: "1,234" is more likely a thousands separator than
+ * 1.234, and the server would round it to 1.23 without a word.
+ */
+export const parseAmountInput = (text: string): number | undefined => {
+  const normalized = text.replace(/\s/g, '').replace(',', '.');
+  if (normalized === '') return undefined;
+  if (!/^(\d+(\.\d{0,2})?|\.\d{1,2})$/.test(normalized)) return Number.NaN;
+  return Number(normalized);
+};
+
+/** The category if it belongs to the type's list, else '' (none). */
+export const categoryForType = (
+  type: TransactionType,
+  category: string | undefined
+): string =>
+  category && DEFAULT_CATEGORIES[type]?.includes(category) ? category : '';
+
+/**
+ * The account the form starts on: the one the URL asked for, else the last
+ * one used on this device, else the only account; each only if it still
+ * exists. '' when none applies.
+ */
+export const pickDefaultAccountId = (
+  accounts: { id: string }[],
+  requested?: string,
+  lastUsed?: string
+): string => {
+  const exists = (id?: string) =>
+    !!id && accounts.some((account) => account.id === id);
+  if (exists(requested)) return requested!;
+  if (exists(lastUsed)) return lastUsed!;
+  return accounts.length === 1 ? accounts[0].id : '';
+};
+
+/** What the form remembers on this device between entries. */
+export interface LastEntry {
+  accountId?: string;
+  category?: Partial<Record<TransactionType, string>>;
+}
+
+export const LAST_ENTRY_KEY = 'money-manager:last-entry';
+
+type ReadableStorage = Pick<Storage, 'getItem'>;
+type WritableStorage = Pick<Storage, 'getItem' | 'setItem'>;
+
+/** The remembered entry; {} when there is none or it cannot be read. */
+export const readLastEntry = (storage?: ReadableStorage | null): LastEntry => {
+  try {
+    const raw = storage?.getItem(LAST_ENTRY_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    if (!parsed || typeof parsed !== 'object') return {};
+    const { accountId, category } = parsed as Record<string, unknown>;
+    return {
+      accountId: typeof accountId === 'string' ? accountId : undefined,
+      category:
+        category && typeof category === 'object'
+          ? (category as LastEntry['category'])
+          : undefined,
+    };
+  } catch {
+    return {};
+  }
+};
+
+/**
+ * Remember the account and, per type, the category of an entry just saved
+ * (none clears it, so "No category" sticks too).
+ * A failing storage (private mode, quota) is ignored: it is a convenience.
+ */
+export const rememberEntry = (
+  storage: WritableStorage | null | undefined,
+  entry: { accountId: string; type: TransactionType; category?: string }
+) => {
+  try {
+    const last = readLastEntry(storage);
+    const category = { ...last.category };
+    if (entry.category) category[entry.type] = entry.category;
+    else delete category[entry.type];
+    storage?.setItem(
+      LAST_ENTRY_KEY,
+      JSON.stringify({ accountId: entry.accountId, category })
+    );
+  } catch {
+    // Nothing to do: the next entry simply starts without defaults.
+  }
+};

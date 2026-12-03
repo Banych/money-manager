@@ -267,10 +267,18 @@ Paths are relative to the repository root.
 **Shell and dashboard**
 
 - `src/app/layout.tsx` → `src/components/navigation.tsx` (no bar on
-  `/auth/signin`; top links only when signed in and only from `md` up, with no
-  phone menu) → `src/components/profile/profile-dropdown.tsx` (the avatar
-  menu: the user's name and email as a label, the CSV downloads, sign out;
-  there is no profile page).
+  `/auth/signin`; top links only when signed in and only from `md` up) →
+  `src/components/profile/profile-dropdown.tsx` (the avatar menu: the user's
+  name and email as a label, the CSV downloads, sign out; there is no profile
+  page). Below `md`, `src/components/mobile-nav.tsx` is a bottom bar with the
+  three sections and a "+" to `/transactions/new` (the modal), with a spacer
+  so pages end above it; the toaster sits above it on phones.
+- The add-transaction form (`create-transaction-form.tsx`) is tuned for
+  phones: the amount is a text input with `inputMode="decimal"` that starts
+  empty (`parseAmountInput()` takes a comma too), type is a two-button
+  toggle, and the last account and per-type category are remembered in
+  `localStorage` (`src/lib/transaction-entry.ts`), read after mount. Form
+  controls and list-row menus are 44px tall on phones.
 - `/dashboard` (`src/app/dashboard/page.tsx`) composes two widgets from
   `src/components/dashboard/widgets/`, both on real data:
   `server-accounts-widget.tsx` (one balance total per currency over every

@@ -1,3 +1,4 @@
+import MobileNav from '@/components/mobile-nav';
 import Navigation from '@/components/navigation';
 import Providers from '@/components/providers/';
 import type { Metadata } from 'next';
@@ -82,12 +83,17 @@ export default function RootLayout({
         <Providers>
           <Navigation />
           {children}
+          <MobileNav />
           {newAccountModal}
           {newTransactionModal}
           {editTransactionModal}
           {editAccountModal}
         </Providers>
-        <Toaster position="bottom-right" />
+        {/* Clear of the phone's bottom bar (mobile-nav.tsx). */}
+        <Toaster
+          position="bottom-right"
+          mobileOffset={{ bottom: 88 }}
+        />
       </body>
     </html>
   );

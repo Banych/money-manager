@@ -25,14 +25,28 @@ import { TransactionType } from '@/generated/prisma';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useCreateTransaction } from '@/hooks/useTransactions';
 import {
+  categoryForType,
+  parseAmountInput,
+  pickDefaultAccountId,
+  readLastEntry,
+  rememberEntry,
+} from '@/lib/transaction-entry';
+import { cn } from '@/lib/utils';
+import {
   CreateTransactionData,
   createTransactionValidator,
 } from '@/lib/validators/transaction.validator';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
+
+/** Radix Select has no item for '' (its "no value"), so "none" gets a token. */
+const NO_CATEGORY = '__none__';
+
+/** Form controls at least 44px tall, so they are easy to tap on a phone. */
+const triggerClass = cn('w-full data-[size=default]:h-11');
 
 type TransactionFormProps = {
   defaultType?: TransactionType;
@@ -50,10 +64,13 @@ const TransactionForm = ({
   const isAccountsEmpty =
     (!accounts || accounts.length === 0) && !accountsLoading;
 
+  // The amount as typed ("12," on the way to "12,50"); the form holds the
+  // parsed number. Starts empty, not at 0.
+  const [amountText, setAmountText] = useState('');
+
   const form = useForm<CreateTransactionData>({
     resolver: zodResolver(createTransactionValidator),
     defaultValues: {
-      amount: 0,
       description: '',
       type: defaultType || TransactionType.EXPENSE,
       category: '',
@@ -65,15 +82,34 @@ const TransactionForm = ({
 
   const selectedType = form.watch('type');
 
-  // Set default account if provided
+  // Defaults remembered on this device: the last account, and the last
+  // category of the starting type. Read after mount (localStorage is not
+  // there during the server render), once, when the accounts are known.
+  const appliedDefaults = useRef(false);
   useEffect(() => {
-    if (defaultAccountId && accounts?.length) {
-      const account = accounts.find((acc) => acc.id === defaultAccountId);
-      if (account) {
-        form.setValue('accountId', defaultAccountId);
-      }
+    if (appliedDefaults.current || !accounts) return;
+    appliedDefaults.current = true;
+    const last = readLastEntry(window.localStorage);
+    if (!form.getValues('accountId') || defaultAccountId) {
+      form.setValue(
+        'accountId',
+        pickDefaultAccountId(accounts, defaultAccountId, last.accountId)
+      );
     }
-  }, [defaultAccountId, accounts, form]);
+    if (!form.getValues('category')) {
+      const type = form.getValues('type');
+      form.setValue('category', categoryForType(type, last.category?.[type]));
+    }
+  }, [accounts, defaultAccountId, form]);
+
+  const selectType = (type: TransactionType) => {
+    if (type === form.getValues('type')) return;
+    form.setValue('type', type);
+    // A category of the other type does not belong; offer this type's last.
+    const current = categoryForType(type, form.getValues('category'));
+    const last = readLastEntry(window.localStorage).category?.[type];
+    form.setValue('category', current || categoryForType(type, last));
+  };
 
   const onSubmit = (data: CreateTransactionData) => {
     // Clean up the data before sending
@@ -85,7 +121,20 @@ const TransactionForm = ({
 
     createTransaction(cleanedData, {
       onSuccess: () => {
-        form.reset();
+        rememberEntry(window.localStorage, {
+          accountId: cleanedData.accountId,
+          type: cleanedData.type,
+          category: cleanedData.category,
+        });
+        // Ready for the next entry with the same account, type and category.
+        form.reset({
+          description: '',
+          type: cleanedData.type,
+          category: cleanedData.category ?? '',
+          date: new Date().toISOString(),
+          accountId: cleanedData.accountId,
+        });
+        setAmountText('');
         modal?.onClose();
       },
     });
@@ -97,29 +146,35 @@ const TransactionForm = ({
         onSubmit={form.handleSubmit(onSubmit)}
         className="space-y-6"
       >
-        {/* Transaction Type */}
+        {/* Transaction Type: one tap */}
         <FormField
           control={form.control}
           name="type"
           render={({ field }) => (
             <FormItem>
               <FormLabel>Transaction Type</FormLabel>
-              <Select
-                onValueChange={field.onChange}
-                defaultValue={field.value}
-              >
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select transaction type" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  <SelectItem value={TransactionType.INCOME}>Income</SelectItem>
-                  <SelectItem value={TransactionType.EXPENSE}>
-                    Expense
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+              <FormControl>
+                <div
+                  role="group"
+                  aria-label="Transaction type"
+                  className="grid grid-cols-2 gap-2"
+                >
+                  {[TransactionType.EXPENSE, TransactionType.INCOME].map(
+                    (type) => (
+                      <Button
+                        key={type}
+                        type="button"
+                        variant={field.value === type ? 'default' : 'outline'}
+                        aria-pressed={field.value === type}
+                        className="h-11"
+                        onClick={() => selectType(type)}
+                      >
+                        {type === TransactionType.INCOME ? 'Income' : 'Expense'}
+                      </Button>
+                    )
+                  )}
+                </div>
+              </FormControl>
               <FormMessage />
             </FormItem>
           )}
@@ -133,15 +188,22 @@ const TransactionForm = ({
             <FormItem>
               <FormLabel>Amount</FormLabel>
               <FormControl>
+                {/* text + inputMode: a decimal keypad on both phones; type
+                    "number" gives iOS no decimal key and drops a comma. */}
                 <Input
-                  type="number"
-                  step="0.01"
-                  min="0"
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  autoFocus
                   placeholder="0.00"
-                  {...field}
+                  className="h-11 text-lg"
+                  name={field.name}
+                  ref={field.ref}
+                  onBlur={field.onBlur}
+                  value={amountText}
                   onChange={(e) => {
-                    const value = parseFloat(e.target.value);
-                    field.onChange(isNaN(value) ? 0 : value);
+                    setAmountText(e.target.value);
+                    field.onChange(parseAmountInput(e.target.value));
                   }}
                 />
               </FormControl>
@@ -176,10 +238,10 @@ const TransactionForm = ({
                 <FormLabel>Account</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  value={field.value}
                 >
                   <FormControl>
-                    <SelectTrigger>
+                    <SelectTrigger className={triggerClass}>
                       <SelectValue placeholder="Select an account" />
                     </SelectTrigger>
                   </FormControl>
@@ -211,6 +273,7 @@ const TransactionForm = ({
               <FormControl>
                 <Input
                   placeholder="Enter transaction description"
+                  className="h-11"
                   {...field}
                 />
               </FormControl>
@@ -227,15 +290,19 @@ const TransactionForm = ({
             <FormItem>
               <FormLabel>Category (Optional)</FormLabel>
               <Select
-                onValueChange={field.onChange}
-                defaultValue={field.value}
+                onValueChange={(value) =>
+                  field.onChange(value === NO_CATEGORY ? '' : value)
+                }
+                value={field.value}
               >
                 <FormControl>
-                  <SelectTrigger>
+                  <SelectTrigger className={triggerClass}>
                     <SelectValue placeholder="Select a category" />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
+                  {/* A remembered category is preselected; this clears it. */}
+                  <SelectItem value={NO_CATEGORY}>No category</SelectItem>
                   {DEFAULT_CATEGORIES[selectedType]?.map((category) => (
                     <SelectItem
                       key={category}
@@ -261,6 +328,7 @@ const TransactionForm = ({
               <FormControl>
                 <DateTimePicker
                   {...field}
+                  className="h-11"
                   onChange={(date) => {
                     field.onChange(date ? date.toISOString() : '');
                   }}
@@ -272,16 +340,23 @@ const TransactionForm = ({
           )}
         />
 
-        {/* Form Actions */}
-        <div className="flex gap-3 pt-4">
+        {/* Form Actions: in the modal they stay at the bottom of its scroll
+            area, so "Add" is reachable on a short phone screen without
+            scrolling (on the page, the phone's bottom bar would cover them). */}
+        <div
+          className={cn(
+            'flex gap-3 pt-4',
+            modal && 'bg-background sticky bottom-0 z-10 pb-1'
+          )}
+        >
           <BackButton
             label="Cancel"
-            className="flex-1"
+            className="h-11 flex-1"
           />
           <Button
             type="submit"
             disabled={isPending}
-            className="flex-1"
+            className="h-11 flex-1"
           >
             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {selectedType === TransactionType.INCOME

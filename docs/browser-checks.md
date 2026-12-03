@@ -141,10 +141,37 @@ is merged; needs both partners in `ALLOWED_EMAILS`.
       the balance is right.
 - The three checks above: Vlad, 2026-12-03, two browsers on his own account
   (no partner yet); the partner check above stays open.
-- [ ] (branch `feat/household-author`) The transactions list and the
+- [x] (PR #103) The transactions list and the
       details page show who logged each entry by first name ("by Vladislav",
       "Logged by"), not the full Google name; it
-      stays after editing the transaction and after a reload.
+      stays after editing the transaction and after a reload. Vlad,
+      production, 2026-12-03.
+
+## Issue 42: fast entry on a phone (branch `feat/phone-fast-entry`)
+
+In Chrome's device mode at 375×667, then on both real phones:
+
+- [ ] Signed in, every page shows the bottom bar (Dashboard, Accounts,
+      Transactions, "+"); the last item on a long page is not hidden behind
+      it; it is absent on the sign-in page and when signed out.
+- [ ] "+" from any page opens the add form; it fits the screen, scrolls,
+      and its buttons are reachable with the keyboard open.
+- [ ] The amount field is empty and focused, and opens a decimal keypad
+      (Android Chrome may open it at once; iPhone Safari needs a tap on the
+      field, since iOS shows a keyboard only for a focus from a tap).
+      "12,50" saves as 12.50; "1,234" and "12.345" are refused, not rounded.
+- [ ] After one expense, the next "+" starts on the same account and
+      category. In the modal, "Cancel" and "Add Expense" stay at the bottom
+      of the visible form while it scrolls; count the taps from "+" to the
+      saved entry (iPhone: "+", the field, Done, "Add Expense"; at most 4
+      plus the amount). "No category" clears a remembered category and
+      sticks for the next entry.
+- [ ] Switching to Income clears an expense category (Shopping) and keeps
+      Other; switching back offers the last expense category.
+- [ ] Form controls, the options in the account and category lists, the
+      modal's close button (its hit area) and the list rows' menu buttons
+      are at least 44px tall (device mode, inspect).
+- [ ] A toast after saving shows above the bottom bar.
 
 ## Cleanup
 
