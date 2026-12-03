@@ -177,11 +177,13 @@ In Chrome's device mode at 375×667, then on both real phones:
 
 Checked locally on 2026-12-02 with `next start`: the manifest, `/icon/192`,
 `/icon/512` and `/apple-icon` answer 200 with PNGs of those sizes, and
-every page links them. Owed on the real phones. The two install checks need
-no sign-in, so a preview deployment will do (if Chrome offers no install
-there, check whether Vercel's deployment protection answers the manifest
-with 401). Sign-in from the installed app needs production, after the
-merge: a preview cannot sign in, and Google accepts only localhost besides.
+every page links them. Owed on the real phones, all three on production
+after the merge. A preview won't do even for the install checks: Vercel's
+deployment protection answers every path of a preview, the manifest and
+icons included, with a 302 to Vercel's login (2026-12-03, this branch's
+preview), and a phone fetches the manifest without that login, so neither
+phone would see a manifest. A preview cannot sign in either, and Google
+accepts only production and localhost.
 
 - [ ] iPhone, Safari: Share → Add to Home Screen shows "Money" with the blue
       wallet; it opens without Safari's bars.
