@@ -147,12 +147,12 @@ is merged; needs both partners in `ALLOWED_EMAILS`.
       stays after editing the transaction and after a reload. Vlad,
       production, 2026-12-03.
 
-## Issue 42: fast entry on a phone (branch `feat/phone-fast-entry`)
+## Issue 42: fast entry on a phone (PR #104, merged)
 
 In Chrome's device mode at 375×667, then on both real phones:
 
 - [ ] Signed in, every page shows the bottom bar (Dashboard, Accounts,
-      Transactions, "+"); the last item on a long page is not hidden behind
+      Transactions, Report, "+"); the last item on a long page is not hidden behind
       it; it is absent on the sign-in page and when signed out.
 - [ ] "+" from any page opens the add form; it fits the screen, scrolls,
       and its buttons are reachable with the keyboard open.
@@ -173,7 +173,7 @@ In Chrome's device mode at 375×667, then on both real phones:
       are at least 44px tall (device mode, inspect).
 - [ ] A toast after saving shows above the bottom bar.
 
-## Issue 43: install to the home screen (branch `feat/pwa-install`)
+## Issue 43: install to the home screen (PR #105, merged; issue closed 2026-12-03 with the iPhone checks still owed)
 
 Checked locally on 2026-12-02 with `next start`: the manifest, `/icon/192`,
 `/icon/512` and `/apple-icon` answer 200 with PNGs of those sizes, and
@@ -187,14 +187,30 @@ accepts only production and localhost.
 
 - [ ] iPhone, Safari: Share → Add to Home Screen shows "Money" with the blue
       wallet; it opens without Safari's bars.
-- [ ] Android, Chrome: Install app (or Add to Home screen) offers the app;
-      it opens standalone with the blue bar colour.
+- [x] Android, Chrome: Install app (or Add to Home screen) offers the app;
+      it opens standalone with the blue bar colour. Vlad, production,
+      2026-12-03: installed and opened, but it showed the desktop layout
+      instead of the phone's bottom bar (parked).
 - [ ] Google sign-in from the installed app on both phones ends signed in
       inside the app, not in a browser tab (the unverified iOS risk in
       `docs/family-plan.md`). If it fails, note the page it ends on and any
       `error=` value (a separate cookie store on iOS would more likely show
       `error=OAuthCallback` than a quiet sign-out), and record it in a
-      findings note before changing anything.
+      findings note before changing anything. Android: signed in inside the
+      app (Vlad, production, 2026-12-03); iPhone owed.
+
+## Issue 44: monthly report (branch `feat/monthly-report`)
+
+- [ ] "Report" in the top bar (desktop) and the bottom bar (phone; five
+      items at 375px, labels not clipped) opens this month.
+- [ ] With an EUR and a USD account, both with expenses this month: two
+      blocks, never one total; the arrows switch months, also across a year.
+- [ ] Click a category: the transaction list shows that month, type and
+      category, and its entries add up to the report's figure. With Shopping
+      in both EUR and USD, each block's link lists only its own currency
+      ("… transactions found in USD"); "Clear" removes that filter too.
+- [ ] Every amount in the app (cards, dashboard, list, report) shows cents
+      with the same symbol style (`€1,234.50`).
 
 ## Cleanup
 

@@ -3,7 +3,13 @@
 import ProfileDropdown from '@/components/profile/profile-dropdown';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { CreditCard, LayoutDashboard, Receipt, User } from 'lucide-react';
+import {
+  ChartPie,
+  CreditCard,
+  LayoutDashboard,
+  Receipt,
+  User,
+} from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -67,6 +73,18 @@ export default function Navigation() {
                 >
                   <Receipt className="mr-1 inline h-4 w-4" />
                   Transactions
+                </Link>
+                <Link
+                  href="/reports"
+                  className={cn(
+                    'rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                    pathname.startsWith('/reports')
+                      ? 'bg-gray-100 text-gray-900'
+                      : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                  )}
+                >
+                  <ChartPie className="mr-1 inline h-4 w-4" />
+                  Report
                 </Link>
               </nav>
             )}

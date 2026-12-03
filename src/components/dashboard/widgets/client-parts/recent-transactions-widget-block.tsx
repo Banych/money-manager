@@ -2,7 +2,7 @@
 
 import TransactionActionMenu from '@/components/transactions/transaction-action-menu';
 import Loader from '@/components/ui/loader';
-import { formatBalance } from '@/constants/accounts';
+import { formatMoney } from '@/lib/format-money';
 import { TransactionType } from '@/generated/prisma';
 import { useAllTransactions } from '@/hooks/useTransactions';
 import { formatDateTime } from '@/lib/date';
@@ -83,7 +83,7 @@ const RecentTransactionsWidgetBlock: FC<RecentTransactionsWidgetBlockProps> = ({
                       }`}
                     >
                       {transaction.type === TransactionType.INCOME ? '+' : '-'}
-                      {formatBalance(
+                      {formatMoney(
                         transaction.amount,
                         transaction.account.currency
                       )}

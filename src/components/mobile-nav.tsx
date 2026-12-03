@@ -1,7 +1,13 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { CreditCard, LayoutDashboard, Plus, Receipt } from 'lucide-react';
+import {
+  ChartPie,
+  CreditCard,
+  LayoutDashboard,
+  Plus,
+  Receipt,
+} from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -10,10 +16,11 @@ const tabs = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/accounts', label: 'Accounts', icon: CreditCard },
   { href: '/transactions', label: 'Transactions', icon: Receipt },
+  { href: '/reports', label: 'Report', icon: ChartPie },
 ] as const;
 
 /**
- * The phone's navigation: a bar fixed to the bottom with the three sections
+ * The phone's navigation: a bar fixed to the bottom with the four sections
  * and a "+" that opens the add-transaction form from any page. Below `md`
  * only; the top bar's links take over from there. Shown only when signed in
  * (`session?.user`, as everywhere on the client).
@@ -40,7 +47,7 @@ export default function MobileNav() {
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-40 border-t bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
       >
-        <div className="mx-auto grid max-w-md grid-cols-4 items-center">
+        <div className="mx-auto grid max-w-md grid-cols-5 items-center">
           {tabs.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
@@ -52,7 +59,9 @@ export default function MobileNav() {
               )}
             >
               <Icon className="h-5 w-5" />
-              {label}
+              <span className="w-full truncate px-0.5 text-center">
+                {label}
+              </span>
             </Link>
           ))}
           <Link

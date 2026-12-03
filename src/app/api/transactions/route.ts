@@ -33,13 +33,17 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const { page, limit, type, category, search, from, to } = parsed.data;
+    const { page, limit, type, category, currency, search, from, to } =
+      parsed.data;
     const currentPage = page && page > 0 ? page : 1;
     const currentLimit = limit && limit > 0 ? Math.min(limit, 100) : 20;
     const skip = (currentPage - 1) * currentLimit;
 
     const where: Prisma.TransactionWhereInput = {
-      account: { householdId: session.user.householdId },
+      account: {
+        householdId: session.user.householdId,
+        ...(currency ? { currency } : {}),
+      },
       ...(type ? { type } : {}),
       ...(category ? { category } : {}),
       ...(search

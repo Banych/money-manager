@@ -20,6 +20,7 @@ interface TransactionsPageClientProps {
     limit: number;
     type?: TransactionType;
     category?: string;
+    currency?: string;
     from?: Date;
     to?: Date;
     search?: string;
@@ -37,6 +38,9 @@ const TransactionsPageClient = ({
   const [search, setSearch] = useState(() => initialParams.search || '');
   const [type, setType] = useState(() => initialParams.type);
   const [category, setCategory] = useState(() => initialParams.category);
+  // Set only by the monthly report's links (no control of its own); shown in
+  // the count line and cleared with the other filters.
+  const [currency, setCurrency] = useState(() => initialParams.currency);
   const [fromDate, setFromDate] = useState(() => initialParams.from);
   const [toDate, setToDate] = useState(() => initialParams.to);
   const [showFilters, setShowFilters] = useState(false);
@@ -56,6 +60,7 @@ const TransactionsPageClient = ({
         limit,
         type,
         category,
+        currency,
         from: fromDate,
         to: toDate,
         search: search || undefined,
@@ -85,6 +90,7 @@ const TransactionsPageClient = ({
 
     if (type) params.set('type', type);
     if (category) params.set('category', category);
+    if (currency) params.set('currency', currency);
     if (fromDate) params.set('from', fromDate.toISOString());
     if (toDate) params.set('to', toDate.toISOString());
     if (search) params.set('search', search);
@@ -93,12 +99,23 @@ const TransactionsPageClient = ({
     const newUrl = queryString ? `${pathname}?${queryString}` : pathname;
 
     router.push(newUrl, { scroll: false });
-  }, [limit, type, category, fromDate, toDate, search, router, pathname]);
+  }, [
+    limit,
+    type,
+    category,
+    currency,
+    fromDate,
+    toDate,
+    search,
+    router,
+    pathname,
+  ]);
 
   const handleClearFilters = () => {
     setSearch('');
     setType(undefined);
     setCategory(undefined);
+    setCurrency(undefined);
     setFromDate(undefined);
     setToDate(undefined);
   };
@@ -110,7 +127,7 @@ const TransactionsPageClient = ({
   }, [entry, hasNextPage, isFetching, fetchNextPage]);
 
   const hasActiveFilters = Boolean(
-    search || type || category || fromDate || toDate
+    search || type || category || currency || fromDate || toDate
   );
 
   if (isError) {
@@ -137,7 +154,9 @@ const TransactionsPageClient = ({
       <div className="mb-6">
         <h1 className="text-3xl font-bold">All Transactions</h1>
         <p className="text-muted-foreground mt-2">
-          {isFetching ? 'Loading...' : `${total} transactions found`}
+          {isFetching
+            ? 'Loading...'
+            : `${total} transactions found${currency ? ` in ${currency}` : ''}`}
         </p>
       </div>
 

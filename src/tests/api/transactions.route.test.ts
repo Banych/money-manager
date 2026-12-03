@@ -93,6 +93,41 @@ describe('POST /api/transactions', () => {
 });
 
 describe('GET /api/transactions', () => {
+  it("filters like the monthly report's category link", async () => {
+    const from = '2026-12-01T00:00:00.000Z';
+    const to = '2026-12-31T23:59:59.999Z';
+    const query = new URLSearchParams({
+      type: 'EXPENSE',
+      category: 'Shopping',
+      currency: 'USD',
+      from,
+      to,
+    });
+
+    const response = await GET(
+      new Request(`http://localhost/api/transactions?${query}`) as never
+    );
+
+    expect(response.status).toBe(200);
+    // getCategoryTotals' where plus the link's type, category and currency:
+    // the client's later pages and refetches must match the report's total.
+    expect(findMany.mock.calls[0][0].where).toEqual({
+      account: { householdId: 'household-1', currency: 'USD' },
+      type: 'EXPENSE',
+      category: 'Shopping',
+      date: { gte: new Date(from), lte: new Date(to) },
+    });
+  });
+
+  it('answers 400 for an empty currency', async () => {
+    const response = await GET(
+      new Request('http://localhost/api/transactions?currency=') as never
+    );
+
+    expect(response.status).toBe(400);
+    expect(findMany).not.toHaveBeenCalled();
+  });
+
   it("lists the household's transactions through their account", async () => {
     const response = await GET(
       new Request('http://localhost/api/transactions') as never

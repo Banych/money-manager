@@ -1,6 +1,6 @@
 'use client';
 
-import { formatCurrency } from '@/components/accounts/account-details-data';
+import { formatMoney } from '@/lib/format-money';
 import { Badge } from '@/components/ui/badge';
 import { TransactionType } from '@/generated/prisma';
 import { authorName, type TransactionAuthor } from '@/lib/author';
@@ -123,7 +123,7 @@ const TransactionListItem = forwardRef<HTMLLIElement, TransactionListItemProps>(
                   )}
                 >
                   {transaction.type === TransactionType.INCOME ? '+' : '-'}
-                  {formatCurrency(transaction.amount, displayAccount.currency)}
+                  {formatMoney(transaction.amount, displayAccount.currency)}
                 </p>
               </div>
               <div className="flex items-center justify-between">
@@ -200,7 +200,7 @@ const TransactionListItem = forwardRef<HTMLLIElement, TransactionListItemProps>(
                 )}
               >
                 {transaction.type === TransactionType.INCOME ? '+' : '-'}
-                {formatCurrency(transaction.amount, displayAccount.currency)}
+                {formatMoney(transaction.amount, displayAccount.currency)}
               </p>
               <p className="text-muted-foreground text-xs">
                 {transaction.type === TransactionType.INCOME

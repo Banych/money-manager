@@ -33,6 +33,7 @@ import {
   getAccountTransactions,
   getAllTransactions,
   getBalanceTotals,
+  getCategoryTotals,
   getTransactionTotals,
 } from '@/lib/queries/transactions';
 
@@ -150,6 +151,68 @@ describe('transaction lists', () => {
     expect(transactionFindMany.mock.calls[0][0].where).toEqual({
       accountId: 'a1',
       account: { householdId: 'household-1' },
+    });
+  });
+});
+
+describe('getCategoryTotals', () => {
+  it("groups the household's month by account, type and category in the database", async () => {
+    transactionGroupBy.mockResolvedValue([
+      {
+        accountId: 'a1',
+        type: TransactionType.EXPENSE,
+        category: 'Shopping',
+        _sum: { amount: D(30) },
+        _count: { _all: 2 },
+      },
+    ]);
+    accountFindMany.mockResolvedValue([{ id: 'a1', currency: 'EUR' }]);
+
+    const result = await getCategoryTotals({
+      householdId: 'household-1',
+      from,
+      to,
+    });
+
+    const args = transactionGroupBy.mock.calls[0][0];
+    expect(args.by).toEqual(['accountId', 'type', 'category']);
+    // The transaction list's where for the same dates, so the sums match.
+    expect(args.where).toEqual({
+      account: { householdId: 'household-1' },
+      date: { gte: from, lte: to },
+    });
+    expect(args).not.toHaveProperty('take');
+    expect(accountFindMany).toHaveBeenCalledWith({
+      where: { householdId: 'household-1', id: { in: ['a1'] } },
+      select: { id: true, currency: true },
+    });
+    expect(result[0].expenses.total).toBe(30);
+  });
+
+  it("filters like the transaction list a category's link opens", async () => {
+    transactionGroupBy.mockResolvedValue([]);
+    transactionFindMany.mockReset().mockResolvedValue([]);
+    transactionCount.mockReset().mockResolvedValue(0);
+
+    await getCategoryTotals({ householdId: 'household-1', from, to });
+    await getAllTransactions({
+      householdId: 'household-1',
+      type: TransactionType.EXPENSE,
+      category: 'Shopping',
+      currency: 'USD',
+      from,
+      to,
+    });
+
+    // The list's where is the report's plus the link's type, category and
+    // currency (the report sums per currency through each account's), so a
+    // category's total equals the sum of that list.
+    const report = transactionGroupBy.mock.calls[0][0].where;
+    expect(transactionFindMany.mock.calls[0][0].where).toEqual({
+      ...report,
+      account: { ...report.account, currency: 'USD' },
+      type: TransactionType.EXPENSE,
+      category: 'Shopping',
     });
   });
 });

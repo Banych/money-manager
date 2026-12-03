@@ -3,11 +3,8 @@
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  accountTypeIcons,
-  accountTypeLabels,
-  formatBalance,
-} from '@/constants/accounts';
+import { accountTypeIcons, accountTypeLabels } from '@/constants/accounts';
+import { formatMoney } from '@/lib/format-money';
 import { useAccount } from '@/hooks/useAccounts';
 import { useAccountStatistics } from '@/hooks/useAccountStatistics';
 import { formatISO } from '@/lib/date';
@@ -92,8 +89,8 @@ export default function AccountOverview({ account }: AccountOverviewProps) {
             )}
           >
             {accountData
-              ? formatBalance(accountData.balance, accountData.currency)
-              : formatBalance(account.balance, account.currency)}
+              ? formatMoney(accountData.balance, accountData.currency)
+              : formatMoney(account.balance, account.currency)}
           </div>
           <div className="flex items-center justify-center space-x-2">
             {isLoadingStats ? (
@@ -151,7 +148,7 @@ export default function AccountOverview({ account }: AccountOverviewProps) {
               </div>
               <div className="bg-muted/50 flex flex-col items-center justify-center rounded-lg p-2 text-center">
                 <div className="text-primary text-2xl font-bold">
-                  {formatBalance(
+                  {formatMoney(
                     stats.averageTransaction,
                     accountData?.currency || account.currency
                   )}
@@ -162,7 +159,7 @@ export default function AccountOverview({ account }: AccountOverviewProps) {
               </div>
               <div className="bg-muted/50 flex flex-col items-center justify-center rounded-lg p-2 text-center">
                 <div className="text-primary text-2xl font-bold">
-                  {formatBalance(
+                  {formatMoney(
                     stats.monthlyIncome,
                     accountData?.currency || account.currency
                   )}
@@ -174,7 +171,7 @@ export default function AccountOverview({ account }: AccountOverviewProps) {
               </div>
               <div className="bg-muted/50 flex flex-col items-center justify-center rounded-lg p-2 text-center">
                 <div className="text-primary text-2xl font-bold">
-                  {formatBalance(
+                  {formatMoney(
                     stats.monthlyExpenses,
                     accountData?.currency || account.currency
                   )}

@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useTransaction } from '@/hooks/useTransactions';
 import { authorName, type TransactionAuthor } from '@/lib/author';
 import { formatDateTime } from '@/lib/date';
+import { formatMoney } from '@/lib/format-money';
 import {
   Calendar,
   CreditCard,
@@ -105,8 +106,10 @@ const TransactionDetails: FC<TransactionDetailsProps> = ({
                     }`}
                   >
                     {transaction.type === 'INCOME' ? '+' : '-'}
-                    {transaction.amount.toFixed(2)}{' '}
-                    {transaction.account.currency}
+                    {formatMoney(
+                      transaction.amount,
+                      transaction.account.currency
+                    )}
                   </span>
                   <Badge
                     variant={

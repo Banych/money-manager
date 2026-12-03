@@ -3,6 +3,7 @@ import { INFINITE_TRANSACTIONS_LIMIT } from '@/constants/transactions';
 import { TransactionType } from '@/generated/prisma';
 import { getAuthSession } from '@/lib/auth';
 import { getAllTransactions } from '@/lib/queries/transactions';
+import { transactionQuerySchema } from '@/lib/validators/transaction.query.validator';
 import { redirect } from 'next/navigation';
 
 interface TransactionsPageProps {
@@ -11,6 +12,7 @@ interface TransactionsPageProps {
     limit?: string;
     type?: TransactionType;
     category?: string;
+    currency?: string;
     from?: string;
     to?: string;
     search?: string;
@@ -33,6 +35,10 @@ export default async function TransactionsPage({
   const limit = INFINITE_TRANSACTIONS_LIMIT;
   const type = params.type;
   const category = params.category;
+  // An empty or overlong currency is dropped here; the API answers 400.
+  const currency = transactionQuerySchema.shape.currency.safeParse(
+    params.currency
+  ).data;
   const from = params.from ? new Date(params.from) : undefined;
   const to = params.to ? new Date(params.to) : undefined;
   const search = params.search;
@@ -44,6 +50,7 @@ export default async function TransactionsPage({
     limit,
     type,
     category,
+    currency,
     from,
     to,
     search,
@@ -56,6 +63,7 @@ export default async function TransactionsPage({
         limit,
         type,
         category,
+        currency,
         from,
         to,
         search,
