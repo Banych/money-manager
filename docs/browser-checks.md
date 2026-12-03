@@ -176,6 +176,16 @@ In Chrome's device mode at 375×667, then on both real phones:
       are at least 44px tall (device mode, inspect).
 - [ ] A toast after saving shows above the bottom bar.
 
+## Issue 110: trial logging fixes
+
+On both phones, production, after the merge:
+
+- [ ] Edit a transaction: the amount shows the saved value with two decimals
+      ("12.30"), a tap opens the decimal keypad (with a decimal key on the
+      iPhone), "12,50" saves as 12.50, and "12.345" or an empty field is
+      refused.
+- [ ] Add an expense to a USD account: the toast says "$…", not "€…".
+
 ## Issue 43: install to the home screen (PR #105, merged; issue closed 2026-12-03 with the iPhone checks still owed)
 
 Checked locally on 2026-12-02 with `next start`: the manifest, `/icon/192`,
