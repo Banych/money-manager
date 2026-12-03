@@ -2,6 +2,7 @@ import { TransactionType } from '@/generated/prisma';
 import {
   amountInputText,
   categoryForType,
+  parseEditAmountInput,
   LAST_ENTRY_KEY,
   parseAmountInput,
   pickDefaultAccountId,
@@ -9,6 +10,7 @@ import {
   rememberEntry,
   transactionAddedMessage,
 } from '@/lib/transaction-entry';
+import { editTransactionValidator } from '@/lib/validators/transaction.validator';
 import { describe, expect, it } from 'vitest';
 
 const memoryStorage = (initial: Record<string, string> = {}) => {
@@ -161,7 +163,37 @@ describe('amountInputText', () => {
   });
 });
 
+describe('parseEditAmountInput', () => {
+  const id = 'tx-1';
+
+  it('refuses an empty field instead of keeping the old amount', () => {
+    expect(parseEditAmountInput('')).toBeNaN();
+    expect(
+      editTransactionValidator.safeParse({
+        id,
+        amount: parseEditAmountInput(''),
+      }).success
+    ).toBe(false);
+  });
+
+  it('takes a decimal comma and refuses a third decimal', () => {
+    expect(parseEditAmountInput('12,50')).toBe(12.5);
+    expect(
+      editTransactionValidator.safeParse({
+        id,
+        amount: parseEditAmountInput('12.345'),
+      }).success
+    ).toBe(false);
+  });
+});
+
 describe('transactionAddedMessage', () => {
+  it('leaves the amount out when the currency is unknown', () => {
+    expect(transactionAddedMessage(TransactionType.EXPENSE, 5)).toBe(
+      'Expense added.'
+    );
+  });
+
   it("uses the account's currency, not EUR", () => {
     expect(transactionAddedMessage(TransactionType.EXPENSE, 5, 'USD')).toBe(
       'Expense of $5.00 added.'

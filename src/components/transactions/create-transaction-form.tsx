@@ -141,12 +141,11 @@ const TransactionForm = ({
         const currency = accounts?.find(
           (account) => account.id === cleanedData.accountId
         )?.currency;
-        // The accounts list is loaded, or the form could not pick an account.
         toast.success(
           transactionAddedMessage(
             cleanedData.type,
             cleanedData.amount,
-            currency ?? ''
+            currency
           )
         );
         modal?.onClose();

@@ -30,7 +30,7 @@ import {
   editTransactionValidator,
 } from '@/lib/validators/transaction.validator';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { amountInputText, parseAmountInput } from '@/lib/transaction-entry';
+import { amountInputText, parseEditAmountInput } from '@/lib/transaction-entry';
 import { FC, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { TransactionJson } from '@/lib/money';
@@ -142,9 +142,7 @@ const EditTransactionForm: FC<EditTransactionFormProps> = ({
                   value={amountText}
                   onChange={(e) => {
                     setAmountText(e.target.value);
-                    field.onChange(
-                      parseAmountInput(e.target.value) ?? Number.NaN
-                    );
+                    field.onChange(parseEditAmountInput(e.target.value));
                   }}
                 />
               </FormControl>
