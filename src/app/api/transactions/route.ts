@@ -1,4 +1,5 @@
 import { Prisma } from '@/generated/prisma';
+import { authorSelect } from '@/lib/author';
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { toJsonMoney } from '@/lib/money';
@@ -71,6 +72,7 @@ export async function GET(req: NextRequest) {
               type: true,
             },
           },
+          user: authorSelect,
         },
         orderBy: { date: 'desc' },
         skip,

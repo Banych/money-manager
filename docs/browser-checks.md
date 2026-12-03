@@ -120,24 +120,31 @@ The branch's code (`yarn dev` in its worktree):
 Stacked on the household migration (PR #94), after the allowlist (PR #101)
 is merged; needs both partners in `ALLOWED_EMAILS`.
 
-- [ ] Signed in from before this branch: the dashboard loads without signing
-      in again (the token gains a household on the next request). Seen
+- [x] Signed in from before this branch: the dashboard loads without signing
+      in again (the token gains a household on the next request). Vlad,
+      production, 2026-12-03, after PR #102 deployed. Seen
       through the API only (2026-12-02, `nonprod`): a minted cookie without
       `householdId` got the household from `/api/auth/session` and loaded
       `/dashboard`.
 - [ ] The partner signs in (a second browser or profile) and sees the same
       accounts, balances and transactions; a transaction either one adds
       shows for the other after a reload.
-- [ ] Without reloading: one partner has the transactions page open, the
+- [x] Without reloading: one partner has the transactions page open, the
       other adds an expense; switching back to that tab (or app) shows the
       new entry and balance within a second or two, also inside the
       5-minute window the list hooks treat as fresh.
-- [ ] The lock race: in two browsers on one transaction, one moves it to
+- [x] The lock race: in two browsers on one transaction, one moves it to
       another account of the same currency while the other edits its
       amount; both go through (neither answers 404), and both accounts'
       balances equal opening balance plus income minus expense.
-- [ ] Two browsers adding transactions to one account at once: both land,
+- [x] Two browsers adding transactions to one account at once: both land,
       the balance is right.
+- The three checks above: Vlad, 2026-12-03, two browsers on his own account
+  (no partner yet); the partner check above stays open.
+- [ ] (branch `feat/household-author`) The transactions list and the
+      details page show who logged each entry by first name ("by Vladislav",
+      "Logged by"), not the full Google name; it
+      stays after editing the transaction and after a reload.
 
 ## Cleanup
 

@@ -2,6 +2,7 @@ import { formatCurrency } from '@/components/accounts/account-details-data';
 import { TransactionType } from '@/generated/prisma';
 import { accountsKeys } from '@/hooks/useAccounts';
 import { accountStatisticsKeys } from '@/hooks/useAccountStatistics';
+import type { TransactionAuthor } from '@/lib/author';
 import { TransactionWithAccount } from '@/lib/db';
 import { TransactionTotals } from '@/lib/transactions/totals';
 import {
@@ -53,6 +54,7 @@ export interface TransactionsListResponse {
       currency: string;
       type: string;
     };
+    user?: TransactionAuthor;
   })[];
   total: number;
   page: number;

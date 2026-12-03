@@ -1,3 +1,4 @@
+import { authorSelect } from '@/lib/author';
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { toJsonMoney } from '@/lib/money';
@@ -23,6 +24,11 @@ export async function GET(
     }
     const transaction = await db.transaction.findFirst({
       where: { id, account: { householdId: session.user.householdId } },
+      // What the details page shows, so a refetch keeps the account and author.
+      include: {
+        account: { select: { id: true, name: true, currency: true } },
+        user: authorSelect,
+      },
     });
     if (!transaction) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
@@ -109,6 +115,7 @@ export async function PUT(
         },
         include: {
           account: { select: { id: true, name: true, currency: true } },
+          user: authorSelect,
         },
       });
 

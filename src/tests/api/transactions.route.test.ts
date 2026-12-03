@@ -102,5 +102,9 @@ describe('GET /api/transactions', () => {
     expect(findMany.mock.calls[0][0].where).toEqual({
       account: { householdId: 'household-1' },
     });
+    // The author's name and email, for the list item.
+    expect(findMany.mock.calls[0][0].include.user).toEqual({
+      select: { name: true, email: true },
+    });
   });
 });
