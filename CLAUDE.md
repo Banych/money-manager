@@ -12,8 +12,10 @@ The checks are `yarn validate` (lint, Prettier, `tsc`), `yarn test` and
 `yarn type-check`, which run on their own in parallel. `yarn test` is Vitest (`vitest.config.mts`, tests in
 `src/tests/**/*.test.ts`). Tests never touch a database:
 `src/tests/setup.ts` points `DATABASE_URL` and `DIRECT_URL` at an unresolvable
-host before anything loads (Prisma's generated client reads `.env` on import,
-which would otherwise hand it `nonprod`, the database every preview shares)
+host before anything loads (in case Prisma's generated client reads `.env` on
+import, which would hand it `nonprod`, the database every preview shares; the
+client generated here has no root `.env` path, and a plain `node` script using
+it did not read `.env`, 2026-12-02)
 and mocks `@/lib/db` with a client that throws; a test of a helper that takes the client as a parameter passes its
 own `vi.fn()` fake, as `src/tests/lib/transactions/balance.test.ts` does, and a
 test of code that imports `db` directly (`src/lib/queries/`, API routes) needs
@@ -87,12 +89,18 @@ must work with both (add columns and tables; drop or rename in a later PR).
 The steps, in a terminal of Vlad's own:
 
 1. Create a connection string for `prod` in the Prisma console.
-2. In a subshell (zsh syntax), so nothing outlives it or reaches the shell
-   history:
-   `( read -rs 'U?prod URL: '; export DATABASE_URL=$U DIRECT_URL=$U; yarn prisma migrate status && yarn prisma migrate deploy )`.
-   Variables already set win over `.env` (checked 2026-11-14), and both
-   databases report the same host, so check that `migrate status` lists the
-   pending migrations you expect before the deploy runs.
+2. From a checkout of the branch that holds the migration, in a subshell (zsh
+   syntax), so nothing outlives it or reaches the shell history:
+   `( read -rs 'U?prod URL: ' && echo; export DATABASE_URL=$U DIRECT_URL=$U; yarn prisma migrate status; read -r 'ok?Type deploy to apply: '; [[ $ok == deploy ]] && yarn prisma migrate deploy )`.
+   `migrate status` exits 1 while a migration is pending (seen 2026-12-02 on
+   `nonprod`), so chaining it to the deploy with `&&` never deploys; the
+   prompt stops for you instead. Variables already set win over `.env`
+   (checked 2026-11-14), and both databases report the same host, so type
+   `deploy` only when `migrate status` lists the pending migrations you
+   expect; if it fails to connect, press Enter and start again. A migration
+   with its own checks runs them in the same subshell, before the status and
+   after the deploy (the household one: `docs/backups.md`, "Checking the
+   household migration").
 3. Delete that connection string in the Prisma console.
 
 Never run `prisma migrate reset` or `prisma migrate dev` against `prod`.
@@ -101,7 +109,8 @@ Backups are Prisma's own (Starter plan since 2026-11-15); there is no backup
 job in the repository. `docs/backups.md` has the restore drill (passed
 2026-11-15), `scripts/count-rows.cjs` for comparing a restored copy with
 `prod`, `scripts/check-money-migration.cjs` for the household migration's
-before and after checks, and the traps: the Prisma connector needs a console approval for every
+before and after checks (run locally as `node --env-file=.env …`: a plain
+`node` run did not pick up `.env`, observed 2026-12-02), and the traps: the Prisma connector needs a console approval for every
 write and SQL query, and its `execute_sql_query` answers "Database not found"
 for these databases, so counts run locally.
 
@@ -110,9 +119,11 @@ database lookup. Production has its own secret; Preview, Development and the
 local `.env` share another (both rotated 2026-11-14, after previews had held
 production's: code in a preview build could have forged production sessions).
 Switching the local `.env` to another database keeps the old cookie valid. After pointing `.env` at a different database, sign out and
-back in: until then the user ID in the token does not exist there, so creating
-an account fails with a 500 (Prisma P2003 on `FinancialAccount_userId_fkey`,
-observed 2026-11-14) and other writes answer 404. Preview deployments cannot
+back in: until then the user and household IDs in the token do not exist
+there, so lists come back empty, creating an account fails with a 500 (Prisma
+P2003 on `FinancialAccount_userId_fkey`, observed 2026-11-14, before
+households; the household key would fail the same way, not seen) and other
+writes answer 404. Preview deployments cannot
 sign in at all (Google's redirect list has no preview URLs;
 `docs/decisions/2026-11-14-preview-sign-in.md`).
 
@@ -130,12 +141,13 @@ overclaim: recipes, planned purchases, the goods database and analytics are
 marked done but do not exist. `docs/data-models.md` and `architecture.md`
 describe a household model that was never built; the household spec
 (`docs/superpowers/specs/2026-12-01-household-and-decimal-money-design.md`,
-issue 5) replaces them; issue 6 builds it in several PRs. Money is
+issue 5) replaces them; issue 6 builds it in several PRs. Its migration ran on
+`nonprod` and `prod` on 2026-12-02 and merged with PR 94; the steps and both
+runs are in `docs/progress/2026-12-01-household-migration-session.md`. Money is
 `DECIMAL(14,2)`, and accounts and transactions belong to the household (one
-row, `Home`) once issue 6's ownership PR is merged: every owner filter reads
-`session.user.householdId`, transactions through their account
-(`account: { householdId }`). `userId` stays as an account's creator and a
-transaction's author.
+row, `Home`): every owner filter reads `session.user.householdId`,
+transactions through their account (`account: { householdId }`). `userId`
+stays as an account's creator and a transaction's author.
 
 ## Code map
 
@@ -223,7 +235,13 @@ Paths are relative to the repository root.
   `src/lib/validators/account.validator.ts` and `transaction.validator.ts`.
   `DELETE /api/accounts/[id]` answers 409 while the balance is not zero, so
   cleanup deletes the transactions, then `PUT`s `{ id, balance: 0 }`, then
-  deletes the account.
+  deletes the account. Without a browser (the phone), a session cookie
+  minted with `encode` from `next-auth/jwt` and the local `NEXTAUTH_SECRET`
+  (token fields as the `jwt` callback in `src/lib/auth.ts` sets them, for an
+  allowlisted user; without `householdId` the callback looks it up on every
+  request, which works but adds a query) works as `next-auth.session-token` against `yarn dev`, for
+  API routes and server pages alike; an account's transactions for cleanup
+  come from `GET /api/accounts/[id]/transactions`.
 - Data export: `GET /api/export/accounts` and `GET /api/export/transactions`
   (linked from the profile menu, `src/components/profile/profile-dropdown.tsx`)
   build CSV with `src/lib/csv.ts`: RFC 4180 quoting (`;` quoted too, for
@@ -323,13 +341,24 @@ ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ':(exclude)*.md' …`). So a
   that touches other files, or a redeploy with that step cleared.
 - After merging into `master`, check that Vercel deployed the merge commit
   (`gh api "repos/Banych/money-manager/deployments?sha=<full sha>"`, or the
-  Vercel connector's `list_deployments` with that `sha`). PR 66's merge
+  Vercel connector's `list_deployments` with that `sha`; the GitHub list came
+  back empty for PR 101's merge on 2026-12-02 while Vercel showed it deployed,
+  so check an empty answer there with the connector). PR 66's merge
   (2026-12-02) answered `gh pr merge` with a 502 yet merged, and its push
   reached neither Vercel (no deployment at all, not even a cancelled one)
-  nor Dependabot (the alert it fixed stayed open). Cause unconfirmed (a
-  dropped push webhook, probably). Fixed with a production deployment of
+  nor Dependabot (the alert it fixed stayed open). The household
+  migration's merge (PR 94, `c7c6bee`, by auto-merge) got no deployment either, 7 minutes on, while
+  githubstatus.com showed Webhooks degraded and Actions in a major outage;
+  the PR's own pushes had started no CI run until Actions recovered. Vercel's
+  Git integration deploys on GitHub's push webhook (its documented
+  behaviour, not checked here), so a dropped delivery is the likely
+  cause of both (still not seen directly). Check githubstatus.com when a
+  merge gets no deployment. Fixed both times with a production deployment of
   that commit through the connector's `create_deployment` (`gitSource`
-  GitHub, `ref: master`, the `sha`, `target: production`). A merge that
+  GitHub with the repository's numeric `repoId`, `ref: master`, the
+  `sha`, `target: production`; READY about a minute later for PR 94).
+  Claude Code's auto mode refused that call until Vlad explicitly asked
+  for the deployment. A merge that
   touches only docs also gets no GitHub deployment (neither docs-only merge
   of 2026-12-02 had one, nor three docs-only branch commits), so the check
   means something only for a merge that changes code. After a merge that
