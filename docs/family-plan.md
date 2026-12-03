@@ -205,6 +205,8 @@ its pre-commit hook, and GitHub secret scanning, and keeps all of them.
   defaults takes at most 4 taps plus typing the amount.
 - Tap targets on the form and list rows are at least 44px.
 - Switching between expense and income clears a category that doesn't belong.
+- Done 2026-12-03 (PR 104); the phone checks passed on Android on 2026-12-03,
+  the iPhone's are pending (`docs/browser-checks.md`).
 
 **8. Installable on both phones (S–M)**
 
@@ -212,6 +214,8 @@ its pre-commit hook, and GitHub secret scanning, and keeps all of them.
   the iPhone and Chrome on the Android, and it opens without browser chrome.
 - Google sign-in works from the installed app on both phones (an unverified
   risk on iOS).
+- Done 2026-12-03 (PR 105); installed and signed in on Android on
+  2026-12-03, the iPhone install and sign-in are pending.
 
 ### Week 4: monthly report and dry run
 
@@ -223,6 +227,8 @@ its pre-commit hook, and GitHub secret scanning, and keeps all of them.
   filter.
 - A month with two currencies shows two totals, never one summed figure.
 - Amounts show cents, with one formatter across the app.
+- Done 2026-12-03 (PR 106); the checks passed on Android and desktop on
+  2026-12-03, the iPhone's bottom bar is pending.
 
 **10. Dry run (S)**
 
