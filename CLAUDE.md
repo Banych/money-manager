@@ -119,9 +119,11 @@ database lookup. Production has its own secret; Preview, Development and the
 local `.env` share another (both rotated 2026-11-14, after previews had held
 production's: code in a preview build could have forged production sessions).
 Switching the local `.env` to another database keeps the old cookie valid. After pointing `.env` at a different database, sign out and
-back in: until then the user ID in the token does not exist there, so creating
-an account fails with a 500 (Prisma P2003 on `FinancialAccount_userId_fkey`,
-observed 2026-11-14) and other writes answer 404. Preview deployments cannot
+back in: until then the user and household IDs in the token do not exist
+there, so lists come back empty, creating an account fails with a 500 (Prisma
+P2003 on `FinancialAccount_userId_fkey`, observed 2026-11-14, before
+households; the household key would fail the same way, not seen) and other
+writes answer 404. Preview deployments cannot
 sign in at all (Google's redirect list has no preview URLs;
 `docs/decisions/2026-11-14-preview-sign-in.md`).
 
@@ -142,8 +144,10 @@ describe a household model that was never built; the household spec
 issue 5) replaces them; issue 6 builds it in several PRs. Its migration ran on
 `nonprod` and `prod` on 2026-12-02 and merged with PR 94; the steps and both
 runs are in `docs/progress/2026-12-01-household-migration-session.md`. Money is
-`DECIMAL(14,2)` and every row has a `householdId`, but until issue 6's
-ownership PR rows are still owned by `userId`.
+`DECIMAL(14,2)`, and accounts and transactions belong to the household (one
+row, `Home`): every owner filter reads `session.user.householdId`,
+transactions through their account (`account: { householdId }`). `userId`
+stays as an account's creator and a transaction's author.
 
 ## Code map
 
@@ -155,9 +159,16 @@ Paths are relative to the repository root.
   JWT sessions, with `PrismaAdapter` storing users and OAuth accounts) and
   `getAuthSession()`, the one session helper → `src/app/api/auth/[...nextauth]/route.ts`
   → sign-in page `src/app/auth/signin/page.tsx`. `getAuthSession()` returns
-  `null` for a session without `user.id`, because owner filters use it and
-  Prisma reads `userId: undefined` as no filter, and for an email
-  `ALLOWED_EMAILS` no longer lists (revocation on the next request).
+  `null` for a session without `user.id` or `user.householdId`, because owner
+  filters use it and Prisma reads `householdId: undefined` as no filter, and
+  for an email `ALLOWED_EMAILS` no longer lists (revocation on the next
+  request).
+- Household join: the `jwt` callback gives a token without a household one
+  through `resolveHouseholdId()` (`src/lib/household.ts`): the user row's
+  `householdId`, or an allowed row joins the only `Household` row; an unlisted
+  row never joins. Until the client saves the token (on its next
+  `/api/auth/session` fetch) each request repeats that user-row read, and a
+  database error there makes next-auth clear the cookie (signed out).
 - Allowlist: `isAllowedEmail()` (`src/lib/allowlist.ts`) reads
   `ALLOWED_EMAILS` on every call; unset or empty refuses everyone. The
   `signIn` callback refuses unlisted accounts before the adapter creates a
@@ -208,11 +219,12 @@ Paths are relative to the repository root.
   writes a `Decimal` cell as `12.30`.
 - `PUT /api/transactions/[id]` edits and moves a transaction: a missing field
   keeps its value, `''` or `null` clears the description or category. A new
-  `accountId` moves it only between the user's accounts of one currency
+  `accountId` moves it only between the household's accounts of one currency
   (404 for a foreign account, 400 across currencies). Lock order on every
   transaction edit or delete: the transaction row first
-  (`lockTransactionForWrite()`, `FOR UPDATE`), then the accounts sorted by
-  id; a move recomputes both accounts.
+  (`lockTransactionForWrite()`: `FOR UPDATE` by id alone, then an unlocked
+  household check on its account, never a join; see its comment), then the
+  accounts sorted by id; a move recomputes both accounts.
 - Smoke-test writes go through the API from a signed-in page:
   `POST /api/accounts` and `POST /api/transactions` take the bodies in
   `src/lib/validators/account.validator.ts` and `transaction.validator.ts`.
@@ -221,7 +233,8 @@ Paths are relative to the repository root.
   deletes the account. Without a browser (the phone), a session cookie
   minted with `encode` from `next-auth/jwt` and the local `NEXTAUTH_SECRET`
   (token fields as the `jwt` callback in `src/lib/auth.ts` sets them, for an
-  allowlisted user) works as `next-auth.session-token` against `yarn dev`, for
+  allowlisted user; without `householdId` the callback looks it up on every
+  request, which works but adds a query) works as `next-auth.session-token` against `yarn dev`, for
   API routes and server pages alike; an account's transactions for cleanup
   come from `GET /api/accounts/[id]/transactions`.
 - Data export: `GET /api/export/accounts` and `GET /api/export/transactions`
@@ -240,7 +253,10 @@ Paths are relative to the repository root.
   `src/components/transactions/`; mutations in `src/hooks/useAccounts.ts` and
   `src/hooks/useTransactions.ts`. Each hook file also exports its React Query
   keys (`accountsKeys`, `transactionsKeys`, and `accountStatisticsKeys` in
-  `src/hooks/useAccountStatistics.ts`). The category lists both forms offer
+  `src/hooks/useAccountStatistics.ts`). The client itself is
+  `createQueryClient()` (`src/lib/query-client.ts`): `refetchOnWindowFocus:
+'always'`, because the list hooks' 5-minute `staleTime` would otherwise
+  hide a partner's entry on returning to the app. The category lists both forms offer
   are `DEFAULT_CATEGORIES` in `src/constants/categories.ts`.
 
 **Shell and dashboard**

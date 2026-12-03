@@ -20,7 +20,9 @@ const post = (body: unknown) =>
 
 beforeEach(() => {
   create.mockReset();
-  getAuthSession.mockResolvedValue({ user: { id: 'user-1' } });
+  getAuthSession.mockResolvedValue({
+    user: { id: 'user-1', householdId: 'household-1' },
+  });
 });
 
 describe('POST /api/accounts', () => {
@@ -59,6 +61,7 @@ describe('POST /api/accounts', () => {
         openingBalance: 10.01,
         currency: 'EUR',
         type: 'CASH',
+        householdId: 'household-1',
         userId: 'user-1',
       },
     });

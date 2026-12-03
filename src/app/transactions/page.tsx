@@ -39,7 +39,7 @@ export default async function TransactionsPage({
 
   // Fetch initial data server-side for SEO and initial render
   const initialData = await getAllTransactions({
-    userId: session.user.id,
+    householdId: session.user.householdId,
     page,
     limit,
     type,

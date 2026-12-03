@@ -32,7 +32,7 @@ export async function GET(
     const { page, limit, type, category, search, from, to } = parsed.data;
     const result = await getAccountTransactions({
       accountId: id,
-      userId: session.user.id,
+      householdId: session.user.householdId,
       page,
       limit,
       type,

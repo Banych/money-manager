@@ -73,13 +73,11 @@ partner's).
       show you signed out; an API call answers 401. Put it back: signed in
       again without signing in anew.
 
-## Issue 6: household migration and decimal money (PR #94, open)
+## Issue 6: household migration and decimal money (PR #94, merged)
 
-Not on `master`: this runs from the PR branch's worktree, and the migration
-step changes `nonprod` under every worktree and preview. Commands, expected
-outputs and stop points are in
-`.superpowers/handover-household-migration-nonprod.md`; the PR merges only
-after the `prod` migration, on Vlad's go-ahead.
+Merged 2026-12-02, after the `prod` migration
+(`docs/progress/2026-12-01-household-migration-session.md`). What is still
+unticked here runs on `master`.
 
 Ran 2026-12-02 on the phone, through the API instead of a browser (results
 and counts: `docs/progress/2026-12-01-household-migration-session.md`).
@@ -116,6 +114,30 @@ The branch's code (`yarn dev` in its worktree):
 - [x] CSV downloads: a negative balance reads `-12.30`, no apostrophe.
 - [x] An amount of 0.004 → 400; an account balance above 1,000,000,000 → 400.
 - [x] Clean up the smoke data (below) and remove the `master` worktree.
+
+## Issue 6: household ownership (PR #102)
+
+Stacked on the household migration (PR #94), after the allowlist (PR #101)
+is merged; needs both partners in `ALLOWED_EMAILS`.
+
+- [ ] Signed in from before this branch: the dashboard loads without signing
+      in again (the token gains a household on the next request). Seen
+      through the API only (2026-12-02, `nonprod`): a minted cookie without
+      `householdId` got the household from `/api/auth/session` and loaded
+      `/dashboard`.
+- [ ] The partner signs in (a second browser or profile) and sees the same
+      accounts, balances and transactions; a transaction either one adds
+      shows for the other after a reload.
+- [ ] Without reloading: one partner has the transactions page open, the
+      other adds an expense; switching back to that tab (or app) shows the
+      new entry and balance within a second or two, also inside the
+      5-minute window the list hooks treat as fresh.
+- [ ] The lock race: in two browsers on one transaction, one moves it to
+      another account of the same currency while the other edits its
+      amount; both go through (neither answers 404), and both accounts'
+      balances equal opening balance plus income minus expense.
+- [ ] Two browsers adding transactions to one account at once: both land,
+      the balance is right.
 
 ## Cleanup
 

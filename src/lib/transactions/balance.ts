@@ -16,11 +16,11 @@ export function roundToCents(amount: number): number {
 export async function getAccountNetTransactions(
   prisma: PrismaClient | Prisma.TransactionClient,
   accountId: string,
-  userId: string
+  householdId: string
 ): Promise<Prisma.Decimal> {
   const aggregates = await prisma.transaction.groupBy({
     by: ['type'],
-    where: { accountId, userId },
+    where: { accountId, account: { householdId } },
     _sum: { amount: true },
   });
 
@@ -36,7 +36,7 @@ export async function getAccountNetTransactions(
 
 /**
  * Lock the account row and return its openingBalance, or null when the account
- * does not exist or belongs to someone else. Every write that derives balance
+ * does not exist or belongs to another household. Every write that derives balance
  * or openingBalance from the transaction sums calls this first, inside a Prisma
  * transaction, so two such writes on one account run one after the other and
  * each reads the other's committed result.
@@ -52,12 +52,12 @@ export async function getAccountNetTransactions(
 export async function lockAccountForBalanceWrite(
   prisma: PrismaClient | Prisma.TransactionClient,
   accountId: string,
-  userId: string
+  householdId: string
 ): Promise<{ id: string; openingBalance: Prisma.Decimal } | null> {
   const rows = await prisma.$queryRaw<
     { id: string; openingBalance: Prisma.Decimal.Value }[]
   >`SELECT "id", "openingBalance" FROM "FinancialAccount"
-    WHERE "id" = ${accountId} AND "userId" = ${userId}
+    WHERE "id" = ${accountId} AND "householdId" = ${householdId}
     FOR NO KEY UPDATE`;
   const row = rows[0];
   if (!row) return null;
@@ -72,17 +72,21 @@ export async function lockAccountForBalanceWrite(
 export async function recomputeAccountBalance(
   prisma: PrismaClient | Prisma.TransactionClient,
   accountId: string,
-  userId: string
+  householdId: string
 ) {
-  const account = await lockAccountForBalanceWrite(prisma, accountId, userId);
+  const account = await lockAccountForBalanceWrite(
+    prisma,
+    accountId,
+    householdId
+  );
   if (!account) {
     throw new Error('Account not found or access denied');
   }
 
-  const net = await getAccountNetTransactions(prisma, accountId, userId);
+  const net = await getAccountNetTransactions(prisma, accountId, householdId);
 
   const latestTx = await prisma.transaction.findFirst({
-    where: { accountId, userId },
+    where: { accountId, account: { householdId } },
     orderBy: { date: 'desc' },
     select: { date: true },
   });
@@ -90,7 +94,7 @@ export async function recomputeAccountBalance(
   const balance = account.openingBalance.plus(net).toDecimalPlaces(2);
 
   return prisma.financialAccount.update({
-    where: { id: accountId, userId },
+    where: { id: accountId, householdId },
     data: { balance, lastActivity: latestTx?.date ?? null },
     select: { id: true, balance: true, lastActivity: true },
   });
@@ -98,7 +102,8 @@ export async function recomputeAccountBalance(
 
 /**
  * Lock the transaction row and return its id and account, or null when it does
- * not exist or belongs to someone else. Every edit or delete of a transaction
+ * not exist or its account belongs to another household. Every edit or delete
+ * of a transaction
  * calls this first, inside a Prisma transaction, before locking any account:
  * the account it reads is then the one it is in until the commit (a concurrent
  * move cannot change it), and every path takes its locks in the same order,
@@ -106,15 +111,29 @@ export async function recomputeAccountBalance(
  *
  * FOR UPDATE is safe here, unlike on accounts: no foreign key references a
  * transaction row, so nothing takes FOR KEY SHARE on it.
+ *
+ * Two statements: the lock by id alone, then an unlocked household check on
+ * the account it returned. A join would either lock the account row out of
+ * order (plain FOR UPDATE) or, while waiting on a row a concurrent move
+ * changed, re-check it against the old account and drop it, answering 404
+ * instead of waiting (FOR UPDATE OF, or an IN subquery). Under READ COMMITTED
+ * the second statement takes a new snapshot and sees the committed move.
+ * Locking another household's row by id blocks only for the moment of the
+ * check; the ids are unguessable cuids.
  */
 export async function lockTransactionForWrite(
   prisma: PrismaClient | Prisma.TransactionClient,
   transactionId: string,
-  userId: string
+  householdId: string
 ): Promise<{ id: string; accountId: string } | null> {
   const rows = await prisma.$queryRaw<{ id: string; accountId: string }[]>`
     SELECT "id", "accountId" FROM "Transaction"
-    WHERE "id" = ${transactionId} AND "userId" = ${userId}
+    WHERE "id" = ${transactionId}
     FOR UPDATE`;
-  return rows[0] ?? null;
+  const row = rows[0];
+  if (!row) return null;
+  const owned = await prisma.$queryRaw<unknown[]>`
+    SELECT 1 FROM "FinancialAccount"
+    WHERE "id" = ${row.accountId} AND "householdId" = ${householdId}`;
+  return owned.length ? row : null;
 }

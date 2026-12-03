@@ -25,7 +25,7 @@ export default async function EditAccountPage({
   const account = await db.financialAccount.findUnique({
     where: {
       id,
-      userId: session.user.id,
+      householdId: session.user.householdId,
     },
   });
 

@@ -64,7 +64,11 @@ describe('getTransactionTotals', () => {
     ]);
     accountFindMany.mockResolvedValue([{ id: 'a1', currency: 'EUR' }]);
 
-    const totals = await getTransactionTotals({ userId: 'user-1', from, to });
+    const totals = await getTransactionTotals({
+      householdId: 'household-1',
+      from,
+      to,
+    });
 
     expect(totals).toEqual({
       count: 26,
@@ -72,12 +76,12 @@ describe('getTransactionTotals', () => {
     });
     const args = transactionGroupBy.mock.calls[0][0];
     expect(args.where).toEqual({
-      userId: 'user-1',
+      account: { householdId: 'household-1' },
       date: { gte: from, lte: to },
     });
     expect(args).not.toHaveProperty('take');
     expect(accountFindMany).toHaveBeenCalledWith({
-      where: { userId: 'user-1', id: { in: ['a1'] } },
+      where: { householdId: 'household-1', id: { in: ['a1'] } },
       select: { id: true, currency: true },
     });
   });
@@ -85,7 +89,9 @@ describe('getTransactionTotals', () => {
   it('skips the account lookup for an empty period', async () => {
     transactionGroupBy.mockResolvedValue([]);
 
-    expect(await getTransactionTotals({ userId: 'user-1', from, to })).toEqual({
+    expect(
+      await getTransactionTotals({ householdId: 'household-1', from, to })
+    ).toEqual({
       count: 0,
       currencies: [],
     });
@@ -94,18 +100,18 @@ describe('getTransactionTotals', () => {
 });
 
 describe('getBalanceTotals', () => {
-  it('sums every account of the user per currency', async () => {
+  it('sums every account of the household per currency', async () => {
     accountGroupBy.mockResolvedValue([
       { currency: 'EUR', _sum: { balance: D(1500) }, _count: { _all: 5 } },
       { currency: 'USD', _sum: { balance: D(20) }, _count: { _all: 1 } },
     ]);
 
-    expect(await getBalanceTotals('user-1')).toEqual([
+    expect(await getBalanceTotals('household-1')).toEqual([
       { currency: 'EUR', balance: 1500, count: 5 },
       { currency: 'USD', balance: 20, count: 1 },
     ]);
     const args = accountGroupBy.mock.calls[0][0];
-    expect(args.where).toEqual({ userId: 'user-1' });
+    expect(args.where).toEqual({ householdId: 'household-1' });
     expect(args).not.toHaveProperty('take');
   });
 });
@@ -124,16 +130,23 @@ describe('transaction lists', () => {
   });
 
   it('getAllTransactions returns amounts as numbers', async () => {
-    const result = await getAllTransactions({ userId: 'user-1' });
+    const result = await getAllTransactions({ householdId: 'household-1' });
     expect(result.data[0].amount).toBe(12.3);
+    expect(transactionFindMany.mock.calls[0][0].where).toEqual({
+      account: { householdId: 'household-1' },
+    });
     expect(result.data[0].date).toBe(row.date);
   });
 
   it('getAccountTransactions returns amounts as numbers', async () => {
     const result = await getAccountTransactions({
-      userId: 'user-1',
+      householdId: 'household-1',
       accountId: 'a1',
     });
     expect(result.data[0].amount).toBe(12.3);
+    expect(transactionFindMany.mock.calls[0][0].where).toEqual({
+      accountId: 'a1',
+      account: { householdId: 'household-1' },
+    });
   });
 });

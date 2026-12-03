@@ -24,7 +24,7 @@ const EditAccountPage: FC<EditAccountPageProps> = async ({ params }) => {
   const account = await db.financialAccount.findUnique({
     where: {
       id,
-      userId: session.user.id,
+      householdId: session.user.householdId,
     },
   });
 

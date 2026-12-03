@@ -22,7 +22,7 @@ export async function GET() {
     }
 
     const accounts = await db.financialAccount.findMany({
-      where: { userId: session.user.id },
+      where: { householdId: session.user.householdId },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
 

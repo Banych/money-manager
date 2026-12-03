@@ -3,6 +3,7 @@ import { getServerSession, NextAuthOptions } from 'next-auth';
 import GoogleProvider from 'next-auth/providers/google';
 import { isAllowedEmail } from './allowlist';
 import { db } from './db';
+import { resolveHouseholdId } from './household';
 
 export const authConfig: NextAuthOptions = {
   adapter: PrismaAdapter(db),
@@ -49,18 +50,28 @@ export const authConfig: NextAuthOptions = {
         token.image = user.image;
         token.role = user.role || 'USER';
       }
+      // Every token without a household (a first sign-in, a cookie from
+      // before households) reads the user's row on each request until it has
+      // one. The backfilled token is saved only when the client fetches
+      // /api/auth/session; getServerSession cannot set a cookie.
+      if (token.id && !token.householdId) {
+        const householdId = await resolveHouseholdId(db, token.id);
+        if (householdId) token.householdId = householdId;
+      }
       return token;
     },
     async session({ session, token }) {
       // Revocation: an address removed from ALLOWED_EMAILS keeps its cookie,
-      // but its session loses `user`. useSession() still reports such a
-      // session as "authenticated" (any session object counts), so client
-      // code decides on `session?.user`, matching getAuthSession() below.
-      if (!isAllowedEmail(token?.email)) {
+      // but its session loses `user`, as does one with no household yet.
+      // useSession() still reports such a session as "authenticated" (any
+      // session object counts), so client code decides on `session?.user`,
+      // matching getAuthSession() below.
+      if (!isAllowedEmail(token?.email) || !token?.householdId) {
         return { expires: session.expires } as typeof session;
       }
       if (session?.user && token?.id) {
         session.user.id = token.id as string;
+        session.user.householdId = token.householdId;
         session.user.name = token.name as string;
         session.user.email = token.email as string;
         session.user.image = token.image as string;
@@ -78,15 +89,18 @@ export const authConfig: NextAuthOptions = {
 };
 
 /**
- * The signed-in user's session, or null. A session without `user.id` counts
- * as signed out: callers filter by `userId: session.user.id`, and Prisma
- * reads `userId: undefined` as no filter, which would return every user's
- * rows. So does one whose email ALLOWED_EMAILS no longer lists (revocation on
- * the next request; an environment read, no database lookup).
+ * The signed-in user's session, or null. A session without `user.id` or
+ * `user.householdId` counts as signed out: callers filter by
+ * `householdId: session.user.householdId`, and Prisma reads
+ * `householdId: undefined` as no filter, which would return every
+ * household's rows. So does one whose email ALLOWED_EMAILS no longer lists
+ * (revocation on the next request; an environment read, no database lookup).
  */
 export const getAuthSession = async () => {
   const session = await getServerSession(authConfig);
-  return session?.user?.id && isAllowedEmail(session.user.email)
+  return session?.user?.id &&
+    session.user.householdId &&
+    isAllowedEmail(session.user.email)
     ? session
     : null;
 };

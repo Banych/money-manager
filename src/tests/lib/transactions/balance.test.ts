@@ -30,7 +30,7 @@ const D = (value: string | number) => new Prisma.Decimal(value);
 const text = (value: Prisma.Decimal) => value.toFixed(2);
 
 const accountId = 'account-1';
-const userId = 'user-1';
+const householdId = 'household-1';
 
 type Fake = ReturnType<typeof createFakePrisma>['fake'];
 
@@ -69,16 +69,16 @@ describe('getAccountNetTransactions', () => {
 
   it('returns income minus expense as a Decimal', async () => {
     sumsByType(fake, '1500', '420.5');
-    const net = await getAccountNetTransactions(prisma, accountId, userId);
+    const net = await getAccountNetTransactions(prisma, accountId, householdId);
     expect(text(net)).toBe('1079.50');
   });
 
-  it('sums only the given account of the given user', async () => {
+  it('sums only the given account, within the household', async () => {
     sumsByType(fake, '0', '0');
-    await getAccountNetTransactions(prisma, accountId, userId);
+    await getAccountNetTransactions(prisma, accountId, householdId);
     expect(fake.transaction.groupBy).toHaveBeenCalledWith({
       by: ['type'],
-      where: { accountId, userId },
+      where: { accountId, account: { householdId } },
       _sum: { amount: true },
     });
   });
@@ -87,19 +87,19 @@ describe('getAccountNetTransactions', () => {
     fake.transaction.groupBy.mockResolvedValue([
       { type: TransactionType.EXPENSE, _sum: { amount: D('30') } },
     ]);
-    const net = await getAccountNetTransactions(prisma, accountId, userId);
+    const net = await getAccountNetTransactions(prisma, accountId, householdId);
     expect(text(net)).toBe('-30.00');
   });
 
   it('counts a null sum as zero', async () => {
     sumsByType(fake, null, null);
-    const net = await getAccountNetTransactions(prisma, accountId, userId);
+    const net = await getAccountNetTransactions(prisma, accountId, householdId);
     expect(text(net)).toBe('0.00');
   });
 
   it('returns zero for an account with no transactions', async () => {
     fake.transaction.groupBy.mockResolvedValue([]);
-    const net = await getAccountNetTransactions(prisma, accountId, userId);
+    const net = await getAccountNetTransactions(prisma, accountId, householdId);
     expect(text(net)).toBe('0.00');
   });
 });
@@ -115,22 +115,27 @@ describe('lockAccountForBalanceWrite', () => {
   it('locks the row with FOR NO KEY UPDATE and passes the ids as parameters', async () => {
     fake.$queryRaw.mockResolvedValue([{ id: accountId, openingBalance: 50 }]);
 
-    await lockAccountForBalanceWrite(prisma, accountId, userId);
+    await lockAccountForBalanceWrite(prisma, accountId, householdId);
 
     const [strings, ...values] = fake.$queryRaw.mock.calls[0];
     const sql = (strings as string[]).join('?');
     expect(sql).toContain('FOR NO KEY UPDATE');
     expect(sql).not.toMatch(/FOR UPDATE/);
     expect(sql).toContain('"id" = ?');
-    expect(sql).toContain('"userId" = ?');
-    expect(values).toEqual([accountId, userId]);
+    expect(sql).toContain('"householdId" = ?');
+    expect(sql).not.toContain('"userId"');
+    expect(values).toEqual([accountId, householdId]);
   });
 
   it('returns the locked account', async () => {
     fake.$queryRaw.mockResolvedValue([
       { id: accountId, openingBalance: D('50') },
     ]);
-    const locked = await lockAccountForBalanceWrite(prisma, accountId, userId);
+    const locked = await lockAccountForBalanceWrite(
+      prisma,
+      accountId,
+      householdId
+    );
     expect(locked?.id).toBe(accountId);
     expect(text(locked!.openingBalance)).toBe('50.00');
   });
@@ -138,7 +143,7 @@ describe('lockAccountForBalanceWrite', () => {
   it('returns null when no row matches', async () => {
     fake.$queryRaw.mockResolvedValue([]);
     await expect(
-      lockAccountForBalanceWrite(prisma, accountId, userId)
+      lockAccountForBalanceWrite(prisma, accountId, householdId)
     ).resolves.toBeNull();
   });
 
@@ -152,7 +157,7 @@ describe('lockAccountForBalanceWrite', () => {
       const locked = await lockAccountForBalanceWrite(
         prisma,
         accountId,
-        userId
+        householdId
       );
       expect(Prisma.Decimal.isDecimal(locked?.openingBalance)).toBe(true);
       expect(text(locked!.openingBalance)).toBe('100.25');
@@ -180,10 +185,10 @@ describe('recomputeAccountBalance', () => {
     const latest = new Date('2026-11-10T08:30:00.000Z');
     fake.transaction.findFirst.mockResolvedValue({ date: latest });
 
-    await recomputeAccountBalance(prisma, accountId, userId);
+    await recomputeAccountBalance(prisma, accountId, householdId);
 
     const [call] = fake.financialAccount.update.mock.calls[0];
-    expect(call.where).toEqual({ id: accountId, userId });
+    expect(call.where).toEqual({ id: accountId, householdId });
     expect(call.select).toEqual({
       id: true,
       balance: true,
@@ -201,7 +206,11 @@ describe('recomputeAccountBalance', () => {
     sumsByType(fake, '0', '250.75');
     fake.transaction.findFirst.mockResolvedValue({ date: new Date() });
 
-    const result = await recomputeAccountBalance(prisma, accountId, userId);
+    const result = await recomputeAccountBalance(
+      prisma,
+      accountId,
+      householdId
+    );
 
     expect(text(result.balance)).toBe('-150.75');
   });
@@ -213,7 +222,11 @@ describe('recomputeAccountBalance', () => {
     sumsByType(fake, '50', '0');
     fake.transaction.findFirst.mockResolvedValue(null);
 
-    const result = await recomputeAccountBalance(prisma, accountId, userId);
+    const result = await recomputeAccountBalance(
+      prisma,
+      accountId,
+      householdId
+    );
 
     expect(text(result.balance)).toBe('150.00');
   });
@@ -225,7 +238,11 @@ describe('recomputeAccountBalance', () => {
     fake.transaction.groupBy.mockResolvedValue([]);
     fake.transaction.findFirst.mockResolvedValue(null);
 
-    const result = await recomputeAccountBalance(prisma, accountId, userId);
+    const result = await recomputeAccountBalance(
+      prisma,
+      accountId,
+      householdId
+    );
 
     expect(result.lastActivity).toBeNull();
     expect(text(result.balance)).toBe('75.00');
@@ -236,10 +253,10 @@ describe('recomputeAccountBalance', () => {
     fake.transaction.groupBy.mockResolvedValue([]);
     fake.transaction.findFirst.mockResolvedValue(null);
 
-    await recomputeAccountBalance(prisma, accountId, userId);
+    await recomputeAccountBalance(prisma, accountId, householdId);
 
     expect(fake.transaction.findFirst).toHaveBeenCalledWith({
-      where: { accountId, userId },
+      where: { accountId, account: { householdId } },
       orderBy: { date: 'desc' },
       select: { date: true },
     });
@@ -250,7 +267,7 @@ describe('recomputeAccountBalance', () => {
     fake.transaction.groupBy.mockResolvedValue([]);
     fake.transaction.findFirst.mockResolvedValue(null);
 
-    await recomputeAccountBalance(prisma, accountId, userId);
+    await recomputeAccountBalance(prisma, accountId, householdId);
 
     const lockOrder = fake.$queryRaw.mock.invocationCallOrder[0];
     const sumOrder = fake.transaction.groupBy.mock.invocationCallOrder[0];
@@ -261,7 +278,7 @@ describe('recomputeAccountBalance', () => {
     fake.$queryRaw.mockResolvedValue([]);
 
     await expect(
-      recomputeAccountBalance(prisma, accountId, userId)
+      recomputeAccountBalance(prisma, accountId, householdId)
     ).rejects.toThrow('Account not found or access denied');
     expect(fake.transaction.groupBy).not.toHaveBeenCalled();
     expect(fake.financialAccount.update).not.toHaveBeenCalled();
@@ -276,31 +293,56 @@ describe('lockTransactionForWrite', () => {
     ({ fake, prisma } = createFakePrisma());
   });
 
-  it('locks the row with FOR UPDATE and passes the ids as parameters', async () => {
-    fake.$queryRaw.mockResolvedValue([{ id: 'tx-1', accountId }]);
+  it('locks the row by id alone, then checks the household unlocked', async () => {
+    fake.$queryRaw
+      .mockResolvedValueOnce([{ id: 'tx-1', accountId }])
+      .mockResolvedValueOnce([{ '?column?': 1 }]);
 
-    await lockTransactionForWrite(prisma, 'tx-1', userId);
+    await lockTransactionForWrite(prisma, 'tx-1', householdId);
 
-    const [strings, ...values] = fake.$queryRaw.mock.calls[0];
-    const sql = (strings as string[]).join('?');
-    expect(sql).toContain('FROM "Transaction"');
-    expect(sql).toContain('FOR UPDATE');
-    expect(sql).toContain('"id" = ?');
-    expect(sql).toContain('"userId" = ?');
-    expect(values).toEqual(['tx-1', userId]);
+    expect(fake.$queryRaw).toHaveBeenCalledTimes(2);
+    const [lockStrings, ...lockValues] = fake.$queryRaw.mock.calls[0];
+    const lockSql = (lockStrings as string[]).join('?');
+    expect(lockSql).toContain('FROM "Transaction"');
+    expect(lockSql).toContain('FOR UPDATE');
+    expect(lockSql).toContain('"id" = ?');
+    // No household condition (and no join) on the locking statement: see the
+    // comment on lockTransactionForWrite.
+    expect(lockSql).not.toContain('householdId');
+    expect(lockSql).not.toMatch(/JOIN|"FinancialAccount"/);
+    expect(lockValues).toEqual(['tx-1']);
+
+    const [checkStrings, ...checkValues] = fake.$queryRaw.mock.calls[1];
+    const checkSql = (checkStrings as string[]).join('?');
+    expect(checkSql).toContain('FROM "FinancialAccount"');
+    expect(checkSql).toContain('"householdId" = ?');
+    expect(checkSql).not.toMatch(/FOR (NO KEY )?UPDATE|FOR SHARE/);
+    expect(checkValues).toEqual([accountId, householdId]);
   });
 
   it('returns the locked transaction and its account', async () => {
-    fake.$queryRaw.mockResolvedValue([{ id: 'tx-1', accountId }]);
+    fake.$queryRaw
+      .mockResolvedValueOnce([{ id: 'tx-1', accountId }])
+      .mockResolvedValueOnce([{ '?column?': 1 }]);
     await expect(
-      lockTransactionForWrite(prisma, 'tx-1', userId)
+      lockTransactionForWrite(prisma, 'tx-1', householdId)
     ).resolves.toEqual({ id: 'tx-1', accountId });
   });
 
-  it('returns null when the transaction is missing or someone else’s', async () => {
-    fake.$queryRaw.mockResolvedValue([]);
+  it('returns null when the account is in another household', async () => {
+    fake.$queryRaw
+      .mockResolvedValueOnce([{ id: 'tx-1', accountId }])
+      .mockResolvedValueOnce([]);
     await expect(
-      lockTransactionForWrite(prisma, 'tx-1', userId)
+      lockTransactionForWrite(prisma, 'tx-1', householdId)
     ).resolves.toBeNull();
+  });
+
+  it('returns null when the transaction is missing, without a second query', async () => {
+    fake.$queryRaw.mockResolvedValueOnce([]);
+    await expect(
+      lockTransactionForWrite(prisma, 'tx-1', householdId)
+    ).resolves.toBeNull();
+    expect(fake.$queryRaw).toHaveBeenCalledTimes(1);
   });
 });

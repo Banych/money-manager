@@ -25,7 +25,7 @@ export default async function TransactionPage({ params }: Props) {
   const transaction = await db.transaction.findUnique({
     where: {
       id,
-      userId: session.user.id, // Add user ownership check
+      account: { householdId: session.user.householdId },
     },
     include: {
       account: {

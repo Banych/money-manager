@@ -25,7 +25,7 @@ export default async function EditTransactionPage({
   const transaction = await db.transaction.findUnique({
     where: {
       id,
-      userId: session.user.id,
+      account: { householdId: session.user.householdId },
     },
   });
 

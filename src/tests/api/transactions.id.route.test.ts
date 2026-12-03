@@ -64,7 +64,9 @@ const putJson = (body: unknown) => put(JSON.stringify(body));
 beforeEach(() => {
   vi.clearAllMocks();
   calls.length = 0;
-  getAuthSession.mockResolvedValue({ user: { id: 'user-1' } });
+  getAuthSession.mockResolvedValue({
+    user: { id: 'user-1', householdId: 'household-1' },
+  });
   lockTransactionForWrite.mockImplementation(async () => {
     calls.push('lock:tx');
     return existing;
@@ -111,7 +113,7 @@ describe('PUT /api/transactions/[id]', () => {
     expect(recomputeAccountBalance).toHaveBeenCalledWith(
       prisma,
       'acc-b',
-      'user-1'
+      'household-1'
     );
   });
 
@@ -134,17 +136,15 @@ describe('PUT /api/transactions/[id]', () => {
     expect(lockAccountForBalanceWrite).toHaveBeenCalledWith(
       prisma,
       'acc-a',
-      'user-1'
+      'household-1'
     );
   });
 
-  it("updates only the signed-in user's transaction", async () => {
+  it("updates the household's locked transaction by id, keeping its author", async () => {
     await putJson({ amount: 12 });
 
-    expect(update.mock.calls[0][0].where).toEqual({
-      id: transactionId,
-      userId: 'user-1',
-    });
+    expect(update.mock.calls[0][0].where).toEqual({ id: transactionId });
+    expect(update.mock.calls[0][0].data.userId).toBeUndefined();
   });
 
   it('takes the transaction id from the path, not the body', async () => {
@@ -155,7 +155,7 @@ describe('PUT /api/transactions/[id]', () => {
     expect(lockTransactionForWrite).toHaveBeenCalledWith(
       prisma,
       transactionId,
-      'user-1'
+      'household-1'
     );
     expect(update.mock.calls[0][0].where.id).toBe(transactionId);
   });
@@ -258,11 +258,11 @@ describe('DELETE /api/transactions/[id]', () => {
     expect(lockTransactionForWrite).toHaveBeenCalledWith(
       prisma,
       transactionId,
-      'user-1'
+      'household-1'
     );
     expect(calls).toEqual(['lock:tx', 'delete', 'recompute:acc-b']);
     expect(remove).toHaveBeenCalledWith({
-      where: { id: transactionId, userId: 'user-1' },
+      where: { id: transactionId },
     });
   });
 

@@ -41,7 +41,9 @@ const D = (value: string) => new Prisma.Decimal(value);
 
 beforeEach(() => {
   vi.clearAllMocks();
-  getAuthSession.mockResolvedValue({ user: { id: 'user-1' } });
+  getAuthSession.mockResolvedValue({
+    user: { id: 'user-1', householdId: 'household-1' },
+  });
 });
 
 describe('GET /api/accounts/[id]', () => {

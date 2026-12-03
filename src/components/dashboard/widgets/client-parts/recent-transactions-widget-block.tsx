@@ -18,14 +18,12 @@ type RecentTransactionsWidgetBlockProps = {
       type: string;
     };
   })[];
-  userId: string;
   firstDayOfMonth: Date;
   lastDayOfMonth: Date;
 };
 
 const RecentTransactionsWidgetBlock: FC<RecentTransactionsWidgetBlockProps> = ({
   initialTransactions,
-  userId,
   firstDayOfMonth,
   lastDayOfMonth,
 }) => {
@@ -33,7 +31,6 @@ const RecentTransactionsWidgetBlock: FC<RecentTransactionsWidgetBlockProps> = ({
     useAllTransactions(
       {
         limit: 3,
-        userId,
         from: firstDayOfMonth,
         to: lastDayOfMonth,
       },
