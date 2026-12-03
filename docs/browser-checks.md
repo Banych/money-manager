@@ -147,12 +147,12 @@ is merged; needs both partners in `ALLOWED_EMAILS`.
       stays after editing the transaction and after a reload. Vlad,
       production, 2026-12-03.
 
-## Issue 42: fast entry on a phone (branch `feat/phone-fast-entry`)
+## Issue 42: fast entry on a phone (PR #104, merged)
 
 In Chrome's device mode at 375×667, then on both real phones:
 
 - [ ] Signed in, every page shows the bottom bar (Dashboard, Accounts,
-      Transactions, "+"); the last item on a long page is not hidden behind
+      Transactions, Report, "+"); the last item on a long page is not hidden behind
       it; it is absent on the sign-in page and when signed out.
 - [ ] "+" from any page opens the add form; it fits the screen, scrolls,
       and its buttons are reachable with the keyboard open.
