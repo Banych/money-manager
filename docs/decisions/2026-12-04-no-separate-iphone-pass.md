@@ -1,0 +1,32 @@
+# No separate iPhone pass
+
+Date: 2026-12-04. Decided by Vlad. Milestone 1 of `docs/family-plan.md`
+(fast entry on a phone, install to the home screen, monthly report) had left
+checks open for the iPhone.
+
+## Context
+
+Every Milestone 1 phone check passed on Android and on desktop on
+2026-12-03. The same checks were still open for the iPhone: the fast-entry
+and monthly-report boxes, the install from Safari, and Google sign-in from
+the installed app (the plan's one unverified iOS risk). That kept the
+fast entry on a phone issue (#42) and the monthly report issue (#44) open
+five days before the milestone's due date.
+
+## Decision
+
+No separate iPhone pass. The app is a web page that should look and work the
+same in every browser, so a check that passed on Android and desktop counts
+as passed. The iPhone is used for real during the dry run and the trial; if
+something comes up there, the issue it belongs to is reopened or a new one is
+filed.
+
+## Consequences
+
+- #42 and #44 close on the Android and desktop results; their iPhone boxes
+  are dropped from `docs/browser-checks.md`, as are the install-to-the-home-screen
+  (#43) ones.
+- Sign-in from the app installed on an iPhone stays unverified until Vlad's partner
+  installs it. If it fails, the install section of the plan is reopened.
+- The plan's "Both must install and work" still holds as the goal; only the
+  pre-trial check on the iPhone is skipped.
