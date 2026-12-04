@@ -275,8 +275,10 @@ Paths are relative to the repository root.
   through `normalizeName()` (`src/lib/shopping/names.ts`) before a write.
   A name matched with Prisma's `mode: 'insensitive'` (`equals`,
   `startsWith`) goes through `escapeLikePattern()` first: Prisma sends it
-  to `ILIKE` unescaped, so `%`, `_` and `\` would act as wildcards (checked
-  on `nonprod`, 2026-12-04).
+  to `ILIKE` unescaped, so `%`, `_` and `\` would act as wildcards (both
+  checked on `nonprod`, 2026-12-04, Prisma 6.9). Re-check after a Prisma
+  major upgrade: if it escaped them itself, or compared with `lower()`,
+  escaped names would stop matching.
 - Never recover from a unique violation (`isUniqueViolation()`, P2002)
   inside `db.$transaction`: Postgres refuses every later statement in that
   transaction. `findOrCreateKind()` (`src/lib/shopping/kinds.ts`) and the

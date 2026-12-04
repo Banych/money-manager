@@ -75,6 +75,12 @@ describe('createListItemValidator', () => {
     expect(
       messages({ kindName: 'Milk', quantity: 0.0001, unit: 'KG' })
     ).toContain('At most 3 decimals');
+    for (const quantity of [16392.33, 16408.168, 16424.006, 99999.999]) {
+      expect(messages({ kindName: 'Milk', quantity, unit: 'G' })).toEqual([]);
+    }
+    expect(
+      messages({ kindName: 'Milk', quantity: 16392.3301, unit: 'G' })
+    ).toContain('At most 3 decimals');
   });
 
   it('refuses an unknown unit', () => {

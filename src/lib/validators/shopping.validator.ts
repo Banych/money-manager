@@ -13,10 +13,16 @@ const kindName = z
 
 /**
  * Whether a quantity has at most 3 decimals, with a tolerance for binary
- * floats (1.005 * 1000 is 1004.9999999999999).
+ * floats that grows with the value (1.005 * 1000 is 1004.9999999999999, and
+ * 16392.33 * 1000 is off by more than 1e-9).
  */
-const hasAtMostThreeDecimals = (value: number) =>
-  Math.abs(Math.round(value * 1000) - value * 1000) < 1e-9;
+const hasAtMostThreeDecimals = (value: number) => {
+  const thousandths = value * 1000;
+  return (
+    Math.abs(Math.round(thousandths) - thousandths) <
+    1e-9 * Math.max(1, Math.abs(thousandths))
+  );
+};
 
 /**
  * A new shopping-list item: a kind (an existing one by id, or a name that is
