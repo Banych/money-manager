@@ -39,6 +39,8 @@ export interface FailedChange {
   message: string;
   at: string;
   shopName: string;
+  /** What was paid, so it can still be logged as an expense. */
+  payment?: { accountId: string; amount: number; date: string };
 }
 
 export interface QueueState {
@@ -97,12 +99,32 @@ const isChange = (value: unknown): value is QueuedChange => {
   }
 };
 
-const isFailed = (value: unknown): value is FailedChange =>
+const isPayment = (value: unknown): value is FailedChange['payment'] =>
   isObject(value) &&
-  typeof value.id === 'string' &&
-  typeof value.message === 'string' &&
-  typeof value.at === 'string' &&
-  typeof value.shopName === 'string';
+  typeof value.accountId === 'string' &&
+  typeof value.amount === 'number' &&
+  typeof value.date === 'string';
+
+/** A failed draft; a payment that does not read is dropped, the draft kept. */
+const readFailed = (value: unknown): FailedChange | null => {
+  if (
+    !isObject(value) ||
+    typeof value.id !== 'string' ||
+    typeof value.message !== 'string' ||
+    typeof value.at !== 'string' ||
+    typeof value.shopName !== 'string'
+  ) {
+    return null;
+  }
+  const draft: FailedChange = {
+    id: value.id,
+    message: value.message,
+    at: value.at,
+    shopName: value.shopName,
+  };
+  if (isPayment(value.payment)) draft.payment = value.payment;
+  return draft;
+};
 
 /**
  * The user's queue from storage. Anything unreadable (no storage, a throwing
@@ -128,7 +150,9 @@ export function loadQueue(
       changes: parsed.changes.filter(isChange),
       resolved,
       failed: Array.isArray(parsed.failed)
-        ? parsed.failed.filter(isFailed)
+        ? parsed.failed
+            .map(readFailed)
+            .filter((f): f is FailedChange => f !== null)
         : [],
     };
   } catch {
@@ -207,6 +231,15 @@ export function settleChange(
         message: outcome.message,
         at: change.at,
         shopName: change.shopName,
+        ...(change.input.payment.mode === 'log'
+          ? {
+              payment: {
+                accountId: change.input.payment.accountId,
+                amount: change.input.payment.amount,
+                date: change.input.payment.date,
+              },
+            }
+          : {}),
       },
     ];
   }

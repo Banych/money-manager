@@ -7,6 +7,10 @@ import ShoppingListRow from '@/components/shopping/shopping-list-row';
 import { Button } from '@/components/ui/button';
 import EmptyState from '@/components/ui/empty-state';
 import { useAccounts } from '@/hooks/useAccounts';
+import { useCreateTransaction } from '@/hooks/useTransactions';
+import { formatMoney } from '@/lib/format-money';
+import { transactionAddedMessage } from '@/lib/transaction-entry';
+import { toast } from 'sonner';
 import { useOfflineQueue } from '@/hooks/useOfflineQueue';
 import {
   useDeleteListItem,
@@ -45,7 +49,9 @@ export default function ShoppingPageClient({
   const { data: serverItems = [] } = useShoppingList(initialItems);
   const { state: queue, flush, discard } = useOfflineQueue(userId);
   // Fetched while there is signal, so finishing works without it.
-  useAccounts();
+  const { data: accounts = [] } = useAccounts();
+  const { mutate: logExpense, isPending: loggingExpense } =
+    useCreateTransaction();
   useShops();
   const items = applyQueueToList(serverItems, queue, {
     id: userId,
@@ -98,26 +104,73 @@ export default function ShoppingPageClient({
           </p>
         ) : null
       )}
-      {queue.failed.map((failed) => (
-        <div
-          key={failed.id}
-          role="alert"
-          className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900"
-        >
-          <span>
-            The trip at {failed.shopName} made without signal was not saved:{' '}
-            {failed.message}.
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 shrink-0"
-            onClick={() => discard(failed.id)}
+      {queue.failed.map((failed) => {
+        const account = failed.payment
+          ? accounts.find((a) => a.id === failed.payment!.accountId)
+          : undefined;
+        const paid =
+          failed.payment && account
+            ? formatMoney(failed.payment.amount, account.currency)
+            : failed.payment?.amount.toFixed(2);
+        return (
+          <div
+            key={failed.id}
+            role="alert"
+            className="mb-3 space-y-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900"
           >
-            Discard
-          </Button>
-        </div>
-      ))}
+            <p>
+              The trip at {failed.shopName} made without signal was not saved:{' '}
+              {failed.message}.
+              {paid &&
+                ` You paid ${paid}${account ? ` from ${account.name}` : ''}.`}
+            </p>
+            <div className="flex gap-2">
+              {failed.payment && (
+                <Button
+                  type="button"
+                  className="h-11"
+                  disabled={loggingExpense}
+                  onClick={() => {
+                    const payment = failed.payment!;
+                    logExpense(
+                      {
+                        amount: payment.amount,
+                        type: 'EXPENSE',
+                        date: payment.date,
+                        accountId: payment.accountId,
+                        category: 'Food & Groceries',
+                        description: failed.shopName,
+                      },
+                      {
+                        onSuccess: () => {
+                          toast.success(
+                            transactionAddedMessage(
+                              'EXPENSE',
+                              payment.amount,
+                              account?.currency
+                            )
+                          );
+                          discard(failed.id);
+                        },
+                      }
+                    );
+                  }}
+                >
+                  Log as expense
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11"
+                onClick={() => discard(failed.id)}
+              >
+                Discard
+              </Button>
+            </div>
+          </div>
+        );
+      })}
 
       <AddListItemForm
         categories={categories}

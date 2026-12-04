@@ -48,10 +48,9 @@ const RETRY_MS = 30_000;
 
 /**
  * The user's offline queue (shopping spec, "Working without signal"): its
- * state, a `flush` that sends it, and `discard` for a failed finish. Sends on
- * mount, when the browser comes back online, on returning to the app, and
- * every 30 s while something waits; after a send, the list, trips and
- * balances are fetched again.
+ * state, a `flush` that sends it, and `discard` for a failed finish. Sending
+ * on its own schedule is `useOfflineQueueSender`, mounted once for the whole
+ * app.
  */
 export function useOfflineQueue(userId: string) {
   const queryClient = useQueryClient();
@@ -60,11 +59,24 @@ export function useOfflineQueue(userId: string) {
     () => queueStore.snapshot(userId),
     () => EMPTY_QUEUE
   );
-
   const flush = useCallback(
     () => flushShoppingQueue(queryClient, userId),
     [queryClient, userId]
   );
+  const discard = useCallback(
+    (id: string) => queueStore.update(userId, (s) => discardFailed(s, id)),
+    [userId]
+  );
+  return { state, flush, discard };
+}
+
+/**
+ * Sends the queue on every signed-in page (the installed app opens on the
+ * dashboard, not the list): on mount, when the browser comes back online,
+ * on returning to the app, and every 30 s while something waits. Mount once.
+ */
+export function useOfflineQueueSender(userId: string) {
+  const { state, flush } = useOfflineQueue(userId);
 
   useEffect(() => {
     void flush();
@@ -89,11 +101,4 @@ export function useOfflineQueue(userId: string) {
     const timer = window.setInterval(() => void flush(), RETRY_MS);
     return () => window.clearInterval(timer);
   }, [waiting, flush]);
-
-  const discard = useCallback(
-    (id: string) => queueStore.update(userId, (s) => discardFailed(s, id)),
-    [userId]
-  );
-
-  return { state, flush, discard };
 }

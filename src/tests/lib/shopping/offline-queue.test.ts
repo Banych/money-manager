@@ -128,7 +128,17 @@ describe('settling changes', () => {
     });
     expect(state.changes).toEqual([]);
     expect(state.failed).toEqual([
-      { id: 'q3', message: 'Nothing ticked', at: finish.at, shopName: 'Lidl' },
+      {
+        id: 'q3',
+        message: 'Nothing ticked',
+        at: finish.at,
+        shopName: 'Lidl',
+        payment: {
+          accountId: 'acc',
+          amount: 12.5,
+          date: '2026-12-04T10:05:00.000Z',
+        },
+      },
     ]);
 
     expect(discardFailed(state, 'q3').failed).toEqual([]);
@@ -362,5 +372,43 @@ describe('a queued delete', () => {
       { id: 'me', name: 'Vlad' }
     );
     expect(list).toEqual([]);
+  });
+});
+
+describe('a failed finish draft from storage', () => {
+  it('keeps its payment, and still reads an old draft without one', () => {
+    const storage = memoryStorage();
+    storage.setItem(
+      queueKey('u1'),
+      JSON.stringify({
+        changes: [],
+        resolved: {},
+        failed: [
+          {
+            id: 'f1',
+            message: 'x',
+            at: 'a',
+            shopName: 'Lidl',
+            payment: { accountId: 'acc', amount: 5, date: 'd' },
+          },
+          { id: 'f2', message: 'x', at: 'a', shopName: 'Aldi' },
+          {
+            id: 'f3',
+            message: 'x',
+            at: 'a',
+            shopName: 'Bad',
+            payment: { amount: 'five' },
+          },
+        ],
+      })
+    );
+
+    const failed = loadQueue(storage, 'u1').failed;
+
+    expect(failed.map((f) => [f.id, f.payment ?? null])).toEqual([
+      ['f1', { accountId: 'acc', amount: 5, date: 'd' }],
+      ['f2', null],
+      ['f3', null],
+    ]);
   });
 });
