@@ -1,10 +1,19 @@
 import { Prisma } from '@/generated/prisma';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { findMany } = vi.hoisted(() => ({ findMany: vi.fn() }));
-vi.mock('@/lib/db', () => ({ db: { shoppingListItem: { findMany } } }));
+const { findMany, categoryFindMany } = vi.hoisted(() => ({
+  findMany: vi.fn(),
+  categoryFindMany: vi.fn(),
+}));
+vi.mock('@/lib/db', () => ({
+  db: {
+    shoppingListItem: { findMany },
+    productCategory: { findMany: categoryFindMany },
+  },
+}));
 
 import {
+  getProductCategories,
   getShoppingList,
   shoppingListItemInclude,
   toShoppingListItemJson,
@@ -176,6 +185,20 @@ describe('toShoppingListItemJson', () => {
       id: 'cat-meat',
       name: 'Meat & fish',
       sortOrder: 1,
+    });
+  });
+});
+
+describe('getProductCategories', () => {
+  it("reads the household's categories in list order", async () => {
+    const categories = [{ id: 'cat-1', name: 'Fruit & veg', sortOrder: 0 }];
+    categoryFindMany.mockResolvedValue(categories);
+
+    expect(await getProductCategories('household-1')).toEqual(categories);
+    expect(categoryFindMany).toHaveBeenCalledWith({
+      where: { householdId: 'household-1' },
+      select: { id: true, name: true, sortOrder: true },
+      orderBy: { sortOrder: 'asc' },
     });
   });
 });

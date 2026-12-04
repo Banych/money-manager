@@ -98,3 +98,21 @@ export async function getShoppingList(
         a.createdAt.localeCompare(b.createdAt)
     );
 }
+
+/** A product category as the API sends it. */
+export interface ProductCategoryJson {
+  id: string;
+  name: string;
+  sortOrder: number;
+}
+
+/** The household's product categories, in list order. */
+export function getProductCategories(
+  householdId: string
+): Promise<ProductCategoryJson[]> {
+  return db.productCategory.findMany({
+    where: { householdId },
+    select: { id: true, name: true, sortOrder: true },
+    orderBy: { sortOrder: 'asc' },
+  });
+}
