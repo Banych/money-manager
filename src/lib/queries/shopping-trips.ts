@@ -167,10 +167,22 @@ export async function getTripReceipt(
 const elsewhereKey = (kindId: string, base: UnitBase | null) =>
   `${kindId}:${base ?? 'none'}`;
 
+/** A row of the last-price query: the newest line per kind and unit base. */
+interface ElsewhereRow {
+  kindId: string;
+  price: Prisma.Decimal | string;
+  quantity: Prisma.Decimal | string;
+  unit: QuantityUnit;
+  shopName: string;
+  date: Date;
+}
+
 /**
  * For each kind and unit base, the newest purchase (by its expense's date)
  * with a price and quantity at another shop, in this currency, as a unit
- * price. Lines whose payment was deleted have no currency and are left out.
+ * price. One row per kind and base comes back however many lines there are
+ * (`DISTINCT ON`), so a kind bought rarely is never crowded out. Lines whose
+ * payment was deleted have no currency and are left out (the inner join).
  */
 async function lastUnitPricesElsewhere(
   householdId: string,
@@ -183,44 +195,43 @@ async function lastUnitPricesElsewhere(
     NonNullable<ReceiptLineJson['lastElsewhere']>
   >();
   if (kindIds.length === 0) return result;
-  const rows = await db.purchaseLine.findMany({
-    where: {
-      householdId,
-      price: { not: null },
-      quantity: { not: null },
-      product: { kindId: { in: kindIds } },
-      trip: {
-        shopId: { not: shopId },
-        transaction: { is: { account: { is: { currency } } } },
-      },
-    },
-    select: {
-      price: true,
-      quantity: true,
-      unit: true,
-      product: { select: { kindId: true } },
-      trip: {
-        select: {
-          shop: { select: { name: true } },
-          transaction: { select: { date: true } },
-        },
-      },
-    },
-    orderBy: { trip: { transaction: { date: 'desc' } } },
-    take: 200,
-  });
+  const rows = await db.$queryRaw<ElsewhereRow[]>(Prisma.sql`
+    SELECT DISTINCT ON (p."kindId", base.per)
+      p."kindId" AS "kindId", pl."price", pl."quantity", pl."unit",
+      s."name" AS "shopName", t."date"
+    FROM "PurchaseLine" pl
+    JOIN "Product" p ON p."id" = pl."productId"
+    JOIN "ShoppingTrip" st ON st."id" = pl."tripId"
+    JOIN "Shop" s ON s."id" = st."shopId"
+    JOIN "Transaction" t ON t."id" = st."transactionId"
+    JOIN "FinancialAccount" a ON a."id" = t."accountId"
+    CROSS JOIN LATERAL (
+      SELECT CASE
+        WHEN pl."unit" IN ('G', 'KG') THEN 'kg'
+        WHEN pl."unit" IN ('ML', 'L') THEN 'L'
+        ELSE 'pcs'
+      END AS per
+    ) base
+    WHERE pl."householdId" = ${householdId}
+      AND pl."price" IS NOT NULL
+      AND pl."quantity" IS NOT NULL
+      AND pl."unit" IS NOT NULL
+      AND p."kindId" IN (${Prisma.join(kindIds)})
+      AND st."shopId" <> ${shopId}
+      AND a."currency" = ${currency}
+    ORDER BY p."kindId", base.per, t."date" DESC, pl."id"
+  `);
   for (const row of rows) {
+    // A raw query's money column is wrapped as Prisma reads it (CLAUDE.md).
     const perUnit = unitPrice(
-      optionalMoney(row.price),
-      optionalQuantity(row.quantity),
+      optionalMoney(new Prisma.Decimal(row.price)),
+      optionalQuantity(new Prisma.Decimal(row.quantity)),
       row.unit
     );
-    if (!perUnit || !row.trip.transaction) continue;
-    const key = elsewhereKey(row.product.kindId, perUnit.per);
-    if (result.has(key)) continue;
-    result.set(key, {
-      shopName: row.trip.shop.name,
-      date: row.trip.transaction.date.toISOString(),
+    if (!perUnit) continue;
+    result.set(elsewhereKey(row.kindId, perUnit.per), {
+      shopName: row.shopName,
+      date: row.date.toISOString(),
       unitPrice: perUnit,
     });
   }
@@ -259,8 +270,9 @@ export async function getPendingTrips(
       },
       _count: { select: { lines: true } },
     },
+    // All of them: prices are optional, so trips can wait for a long time;
+    // the page shows the newest few and the rest on request.
     orderBy: { createdAt: 'desc' },
-    take: 20,
   });
   return trips.map((trip) => ({
     id: trip.id,
