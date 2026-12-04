@@ -80,14 +80,14 @@ export default function FinishTripDialog({
   const knownShop = shops.find(
     (shop) => shop.name.toLowerCase() === shopName.toLowerCase()
   );
-  const shopSuggestions =
-    shopName === '' || knownShop
-      ? []
-      : shops
-          .filter((shop) =>
-            shop.name.toLowerCase().startsWith(shopName.toLowerCase())
-          )
-          .slice(0, 6);
+  // Before anything is typed, the shops used most recently (the API's order).
+  const shopSuggestions = knownShop
+    ? []
+    : shops
+        .filter((shop) =>
+          shop.name.toLowerCase().startsWith(shopName.toLowerCase())
+        )
+        .slice(0, 6);
   const amount = parseAmountInput(amountText);
   const amountValid =
     amount !== undefined && !Number.isNaN(amount) && amount > 0;
