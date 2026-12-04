@@ -44,3 +44,6 @@ next-env.d.ts
 
 # Machine-local workflow overrides (see .claude/workflow.json)
 .claude/workflow.local.json
+
+# Brainstorm and plan-execution scratch (superpowers skills)
+.superpowers/

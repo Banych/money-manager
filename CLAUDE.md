@@ -262,6 +262,32 @@ Paths are relative to the repository root.
   with `=`, `+`, `-` or `@`. Add a column there when the schema gains a field
   the family would want back.
 
+**Shopping** (spec `docs/superpowers/specs/2026-12-04-shopping-list-and-prices-design.md`)
+
+- Tables (migration `20261204120000_shopping_list`): `ProductCategory` →
+  `ProductKind` → `Product` (brand, name, tags), `Shop`,
+  `ShoppingListItem`, `ShoppingTrip` (one per expense), `PurchaseLine` (the
+  price history). Every one carries `householdId`; the migration seeds nine
+  categories per household.
+- Names are unique case-insensitively through expression indexes on
+  `lower(name)` that exist only in the migration's SQL (Prisma cannot express
+  them; a schema-to-database diff or `migrate dev` would drop them). Names go
+  through `normalizeName()` (`src/lib/shopping/names.ts`) before a write.
+- Never recover from a unique violation (`isUniqueViolation()`, P2002)
+  inside `db.$transaction`: Postgres refuses every later statement in that
+  transaction. `findOrCreateKind()` (`src/lib/shopping/kinds.ts`) and the
+  item create run on `db` and re-read after a P2002 (seen on `nonprod`: the
+  `lower(name)` index reports as P2002).
+- A quantity (`DECIMAL(12,3)`) is not money: it leaves the server through
+  `toShoppingListItemJson()` (`src/lib/queries/shopping.ts`, with the shared
+  `shoppingListItemInclude`), never `toJsonMoney()`, which rounds to cents.
+- Routes: `/api/shopping/items` (GET the open list, POST an item; a known
+  `clientId` answers 200 with the stored item), `/api/shopping/items/[id]`
+  (PATCH `{ checked }`: a tick never replaces the partner's, untick clears
+  only your own, 409 once a trip took the item; DELETE),
+  `/api/shopping/categories`, `/api/shopping/kinds?q=`. Their 500 is
+  `internalError()` from `src/lib/shopping/errors.ts`.
+
 **Modals**
 
 - Intercepting-route modals are parallel slots at the `src/app` root:
