@@ -110,6 +110,12 @@ let running: Promise<{ sent: number; refused: string[] }> | null = null;
 type Lock = <T>(run: () => Promise<T>) => Promise<T>;
 
 /**
+ * Whether a run is going in this tab. A caller that finds one shares it
+ * (`flushQueue`) and should leave reporting its result to the starter.
+ */
+export const isFlushing = () => running !== null;
+
+/**
  * One run across the browser's tabs (Web Locks), or in this tab only where
  * they are missing: two tabs sending the same queue could send a tick and
  * its untick out of order.

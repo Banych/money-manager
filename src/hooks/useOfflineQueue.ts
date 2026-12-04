@@ -7,7 +7,7 @@ import {
   EMPTY_QUEUE,
   type QueueState,
 } from '@/lib/shopping/offline-queue';
-import { flushQueue } from '@/lib/shopping/offline-sync';
+import { flushQueue, isFlushing } from '@/lib/shopping/offline-sync';
 import { queueStore } from '@/lib/shopping/queue-store';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
@@ -21,6 +21,8 @@ export async function flushShoppingQueue(
   queryClient: QueryClient,
   userId: string
 ) {
+  // A call that joins a run already going leaves the toasts to its starter.
+  const starter = !isFlushing();
   const result = await flushQueue(
     {
       load: () => queueStore.read(userId),
@@ -31,8 +33,10 @@ export async function flushShoppingQueue(
     // list at once instead of after the whole run.
     () => void queryClient.invalidateQueries({ queryKey: shoppingKeys.list() })
   );
-  for (const message of new Set(result.refused)) {
-    toast.error(`A change made without signal was not saved: ${message}`);
+  if (starter) {
+    for (const message of new Set(result.refused)) {
+      toast.error(`A change made without signal was not saved: ${message}`);
+    }
   }
   if (result.sent > 0 || result.refused.length > 0) {
     void queryClient.invalidateQueries({ queryKey: shoppingKeys.all });

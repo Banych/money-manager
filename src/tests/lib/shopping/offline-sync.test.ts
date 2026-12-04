@@ -25,6 +25,7 @@ import {
 import {
   classifySendError,
   flushQueue,
+  isFlushing,
   sendChange,
 } from '@/lib/shopping/offline-sync';
 
@@ -311,6 +312,20 @@ describe('flushQueue', () => {
 
     expect(await first).toEqual(await second);
     expect(m.addListItem).toHaveBeenCalledTimes(1);
+  });
+
+  it('says whether a run is going, so only its starter reports it', async () => {
+    const s = store(enqueue(EMPTY_QUEUE, add));
+    let release: (v: unknown) => void = () => {};
+    m.addListItem.mockReturnValue(new Promise((r) => (release = r)));
+
+    expect(isFlushing()).toBe(false);
+    const run = flushQueue(s);
+    expect(isFlushing()).toBe(true);
+    release({ id: 'item-9' });
+    await run;
+    await Promise.resolve();
+    expect(isFlushing()).toBe(false);
   });
 
   it('re-reads the queue between changes, so a change added meanwhile is sent too', async () => {
