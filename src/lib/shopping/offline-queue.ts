@@ -11,6 +11,17 @@ import type {
  * (`offline-sync.ts`) works through it.
  */
 
+/**
+ * How a waiting add shows on the list: its kind's name and category (so it
+ * sits in its section) and the product picked or typed. Adds saved before
+ * the category and product were kept have only the name.
+ */
+export interface AddPreview {
+  kindName: string;
+  category?: NonNullable<ShoppingListItemJson['kind']['category']> | null;
+  product?: { brand: string | null; name: string | null } | null;
+}
+
 /** One change waiting to be sent. */
 export type QueuedChange = {
   id: string;
@@ -21,7 +32,7 @@ export type QueuedChange = {
   | {
       type: 'add';
       input: CreateListItemInput & { clientId: string };
-      preview: { kindName: string };
+      preview: AddPreview;
     }
   | { type: 'tick'; itemId: string; checked: boolean }
   /** A server item to delete (an add cancelled while it was being sent). */
@@ -70,6 +81,24 @@ export const localItemId = (clientId: string) => LOCAL_PREFIX + clientId;
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
+const isNullableString = (value: unknown) =>
+  value === null || typeof value === 'string';
+
+const isOptionalCategory = (value: unknown) =>
+  value === undefined ||
+  value === null ||
+  (isObject(value) &&
+    typeof value.id === 'string' &&
+    typeof value.name === 'string' &&
+    typeof value.sortOrder === 'number');
+
+const isOptionalProduct = (value: unknown) =>
+  value === undefined ||
+  value === null ||
+  (isObject(value) &&
+    isNullableString(value.brand) &&
+    isNullableString(value.name));
+
 /** A finish's payment as the server takes it: logged, or an expense id. */
 const isFinishPayment = (value: unknown): boolean => {
   if (!isObject(value)) return false;
@@ -105,7 +134,9 @@ const isChange = (value: unknown): value is QueuedChange => {
         (typeof value.input.kindId === 'string' ||
           typeof value.input.kindName === 'string') &&
         isObject(value.preview) &&
-        typeof value.preview.kindName === 'string'
+        typeof value.preview.kindName === 'string' &&
+        isOptionalCategory(value.preview.category) &&
+        isOptionalProduct(value.preview.product)
       );
     case 'tick':
       return (
@@ -346,9 +377,11 @@ export function applyQueueToList(
           kind: {
             id: localItemId(clientId),
             name: change.preview.kindName,
-            category: null,
+            category: change.preview.category ?? null,
           },
-          product: null,
+          product: change.preview.product
+            ? { id: localItemId(clientId), ...change.preview.product }
+            : null,
           quantity: change.input.quantity ?? null,
           unit: change.input.unit ?? null,
           note: change.input.note ?? null,

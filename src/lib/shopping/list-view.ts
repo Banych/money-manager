@@ -1,5 +1,6 @@
 import type { QuantityUnit } from '@/generated/prisma';
 import type { ShoppingListItemJson } from '@/lib/queries/shopping';
+import { normalizeName } from '@/lib/shopping/names';
 
 /** The largest quantity the server takes (`createListItemValidator`). */
 export const MAX_QUANTITY = 100_000;
@@ -15,8 +16,9 @@ const NO_CATEGORY_KEY = 'none';
 const NO_CATEGORY_LABEL = 'Other items';
 
 /**
- * The list in sections, in the order the API sends it (category order, oldest
- * first); items without a category form the last section, "Other items".
+ * The list in sections, by category order, items in the order the API sends
+ * them (oldest first); items without a category form the last section,
+ * "Other items".
  */
 export function groupShoppingList(
   items: ShoppingListItemJson[]
@@ -32,11 +34,27 @@ export function groupShoppingList(
     }
     group.items.push(item);
   }
-  const ordered = [...groups.values()];
-  return [
-    ...ordered.filter((group) => group.key !== NO_CATEGORY_KEY),
-    ...ordered.filter((group) => group.key === NO_CATEGORY_KEY),
-  ];
+  // By category order, not arrival: an item added offline is appended after
+  // the server's items and must still land in its category's place.
+  const order = (group: ShoppingListGroup) =>
+    group.items[0].kind.category?.sortOrder ?? Number.POSITIVE_INFINITY;
+  return [...groups.values()].sort((a, b) => order(a) - order(b));
+}
+
+/**
+ * The category of a kind already on the list with this name (any case), or
+ * null: without signal the kind suggestions cannot load, so an add of a kind
+ * the list shows still lands in its section while it waits.
+ */
+export function listCategoryOf(
+  name: string,
+  items: ShoppingListItemJson[]
+): ShoppingListItemJson['kind']['category'] {
+  const key = normalizeName(name).toLowerCase();
+  return (
+    items.find((item) => item.kind.name.toLowerCase() === key)?.kind.category ??
+    null
+  );
 }
 
 /**

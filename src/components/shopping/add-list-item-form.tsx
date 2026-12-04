@@ -12,10 +12,14 @@ import {
 import type { QuantityUnit } from '@/generated/prisma';
 import { useAddListItem, useKindSuggestions } from '@/hooks/useShoppingList';
 import { useProducts } from '@/hooks/useShoppingTrips';
-import type { ProductCategoryJson } from '@/lib/queries/shopping';
+import type {
+  ProductCategoryJson,
+  ShoppingListItemJson,
+} from '@/lib/queries/shopping';
 import type { KindSuggestion } from '@/lib/shopping/client';
 import {
   clearSubmitted,
+  listCategoryOf,
   parseQuantityInput,
   UNIT_OPTIONS,
 } from '@/lib/shopping/list-view';
@@ -33,6 +37,8 @@ const controlClass = 'h-11';
 interface AddListItemFormProps {
   categories: ProductCategoryJson[];
   userId: string;
+  /** The list as shown, for the category of a kind typed without signal. */
+  items: ShoppingListItemJson[];
 }
 
 /**
@@ -43,6 +49,7 @@ interface AddListItemFormProps {
 export default function AddListItemForm({
   categories,
   userId,
+  items,
 }: AddListItemFormProps) {
   const [name, setName] = useState('');
   const [picked, setPicked] = useState<KindSuggestion | null>(null);
@@ -50,6 +57,9 @@ export default function AddListItemForm({
   const [productId, setProductId] = useState<string | null>(null);
   const [categoryId, setCategoryId] = useState(NO_CATEGORY);
   const [showMore, setShowMore] = useState(false);
+  // A brand (and variant) typed for a product not known yet.
+  const [brandText, setBrandText] = useState('');
+  const [variantText, setVariantText] = useState('');
   const [quantityText, setQuantityText] = useState('');
   const [unit, setUnit] = useState<QuantityUnit>('PCS');
   const [note, setNote] = useState('');
@@ -74,25 +84,34 @@ export default function AddListItemForm({
   const { data: products = [] } = useProducts(kind?.id ?? null);
   const namedProducts = products.filter((p) => p.brand || p.name);
   const chosenProduct = namedProducts.find((p) => p.id === productId);
+  const typedBrand = normalizeName(brandText);
+  const typedVariant = normalizeName(variantText);
+  const typedProduct = typedBrand !== '' || typedVariant !== '';
+  const categoryOf = (id: string | null | undefined) =>
+    categories.find((category) => category.id === id) ?? null;
   const quantity = parseQuantityInput(quantityText);
   const quantityInvalid = quantity !== undefined && Number.isNaN(quantity);
   const canSubmit = normalized !== '' && !quantityInvalid && !isPending;
 
   // The fields as they are now, for clearing after an add that may answer
   // after the user has started typing the next item.
-  const latest = useRef({ name, quantityText, note });
-  latest.current = { name, quantityText, note };
+  const latest = useRef({
+    name,
+    quantityText,
+    note,
+    brandText,
+    variantText,
+  });
+  latest.current = { name, quantityText, note, brandText, variantText };
 
   /** After an add: clears what was sent, keeping anything typed since. */
-  const clearAfterAdd = (sent: {
-    name: string;
-    quantityText: string;
-    note: string;
-  }) => {
+  const clearAfterAdd = (sent: typeof latest.current) => {
     const next = clearSubmitted(latest.current, sent);
     setName(next.name);
     setQuantityText(next.quantityText);
     setNote(next.note);
+    setBrandText(next.brandText);
+    setVariantText(next.variantText);
     if (next.name === '') {
       setPicked(null);
       setProductId(null);
@@ -104,22 +123,35 @@ export default function AddListItemForm({
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (!canSubmit) return;
-    const sent = { name, quantityText, note };
+    const sent = { name, quantityText, note, brandText, variantText };
     addItem(
       {
         // One id per submit: a retry after a lost answer is then recognised
         // by the server instead of adding the item twice.
         clientId: crypto.randomUUID(),
-        previewName: kind?.name ?? normalized,
+        preview: {
+          kindName: kind?.name ?? normalized,
+          // So an add waiting without signal sits in its section.
+          category: kind
+            ? categoryOf(kind.categoryId)
+            : (categoryOf(categoryId) ?? listCategoryOf(normalized, items)),
+          product: typedProduct
+            ? { brand: typedBrand || null, name: typedVariant || null }
+            : chosenProduct
+              ? { brand: chosenProduct.brand, name: chosenProduct.name }
+              : null,
+        },
         ...(kind
-          ? {
-              kindId: kind.id,
-              ...(chosenProduct ? { productId: chosenProduct.id } : {}),
-            }
+          ? { kindId: kind.id }
           : {
               kindName: normalized,
               ...(categoryId !== NO_CATEGORY ? { categoryId } : {}),
             }),
+        ...(typedProduct
+          ? { brand: typedBrand, name: typedVariant }
+          : chosenProduct
+            ? { productId: chosenProduct.id }
+            : {}),
         ...(quantity !== undefined ? { quantity, unit } : {}),
         ...(note.trim() ? { note: note.trim() } : {}),
       },
@@ -204,19 +236,28 @@ export default function AddListItemForm({
               id: p.id,
               label: [p.brand, p.name].filter(Boolean).join(' · '),
             })),
-          ].map((option) => (
-            <Button
-              key={option.id ?? 'any'}
-              type="button"
-              role="radio"
-              aria-checked={productId === option.id}
-              variant={productId === option.id ? 'default' : 'outline'}
-              className="h-11"
-              onClick={() => setProductId(option.id)}
-            >
-              {option.label}
-            </Button>
-          ))}
+          ].map((option) => {
+            // "Any" is not the choice once a brand is typed below.
+            const checked =
+              productId === option.id && !(option.id === null && typedProduct);
+            return (
+              <Button
+                key={option.id ?? 'any'}
+                type="button"
+                role="radio"
+                aria-checked={checked}
+                variant={checked ? 'default' : 'outline'}
+                className="h-11"
+                onClick={() => {
+                  setProductId(option.id);
+                  setBrandText('');
+                  setVariantText('');
+                }}
+              >
+                {option.label}
+              </Button>
+            );
+          })}
         </div>
       )}
 
@@ -257,7 +298,7 @@ export default function AddListItemForm({
             showMore && 'rotate-180'
           )}
         />
-        Quantity and note
+        Brand, quantity and note
       </button>
 
       {quantityInvalid && (
@@ -269,6 +310,30 @@ export default function AddListItemForm({
 
       {showMore && (
         <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            <Input
+              value={brandText}
+              onChange={(event) => {
+                setBrandText(event.target.value);
+                setProductId(null);
+              }}
+              placeholder="Brand, e.g. a new one"
+              aria-label="Brand"
+              maxLength={60}
+              className={controlClass}
+            />
+            <Input
+              value={variantText}
+              onChange={(event) => {
+                setVariantText(event.target.value);
+                setProductId(null);
+              }}
+              placeholder="e.g. marinated"
+              aria-label="Variant"
+              maxLength={60}
+              className={controlClass}
+            />
+          </div>
           <div className="flex gap-2">
             <Input
               value={quantityText}

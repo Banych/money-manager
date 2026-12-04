@@ -118,6 +118,25 @@ describe('createListItemValidator', () => {
       'A category goes with a new kind name'
     );
   });
+
+  it('takes a brand and variant for a product not known yet, normalised', () => {
+    expect(
+      createListItemValidator.parse({
+        kindName: 'Chicken wings',
+        brand: '  Brand   X ',
+        name: '',
+      })
+    ).toEqual({ kindName: 'Chicken wings', brand: 'Brand X', name: null });
+  });
+
+  it('refuses a brand or variant together with a product id', () => {
+    expect(
+      messages({ kindId: 'kind-1', productId: 'p-1', brand: 'X' })
+    ).toContain('Pick a product or type a brand, not both');
+    expect(messages({ kindName: 'Milk', brand: 'x'.repeat(61) })).toContain(
+      'Brand must be at most 60 characters'
+    );
+  });
 });
 
 describe('tickListItemValidator', () => {
@@ -290,5 +309,14 @@ describe('addLineValidator', () => {
     expect(issues(addLineValidator, { price: 1 })).toContain(
       'Give a kind id or a kind name'
     );
+  });
+
+  it('takes a category only with a new kind name', () => {
+    expect(
+      addLineValidator.parse({ kindName: 'Batteries', categoryId: 'cat-9' })
+    ).toEqual({ kindName: 'Batteries', categoryId: 'cat-9' });
+    expect(
+      issues(addLineValidator, { kindId: 'kind-1', categoryId: 'cat-9' })
+    ).toContain('A category goes with a new kind name');
   });
 });

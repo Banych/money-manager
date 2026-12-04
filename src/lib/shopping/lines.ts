@@ -95,8 +95,9 @@ export async function deleteLine(
 }
 
 /**
- * Adds a receipt line for something that was not on the list: its kind and
- * product are found or created on `db` first, then the line is created
+ * Adds a receipt line for something that was not on the list: its kind (a
+ * new one with the category sent, as on the list) and product are found or
+ * created on `db` first, then the line is created
  * under the trip's lock. Answers the new line's id.
  */
 export async function addLine(
@@ -107,7 +108,9 @@ export async function addLine(
 ): Promise<string> {
   let kindId: string;
   if (data.kindName !== undefined) {
-    kindId = (await findOrCreateKind(db, householdId, data.kindName)).id;
+    kindId = (
+      await findOrCreateKind(db, householdId, data.kindName, data.categoryId)
+    ).id;
   } else {
     const kind = await db.productKind.findFirst({
       where: { id: data.kindId, householdId },

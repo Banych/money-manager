@@ -4,6 +4,7 @@ import {
   clearSubmitted,
   formatQuantity,
   groupShoppingList,
+  listCategoryOf,
   parseQuantityInput,
   UNIT_OPTIONS,
 } from '@/lib/shopping/list-view';
@@ -56,8 +57,29 @@ describe('groupShoppingList', () => {
     expect(groups.map((g) => g.key)).toEqual(['cat-dairy', 'none']);
   });
 
+  it('orders sections by category order, so an item added offline joins its place', () => {
+    // A queued add is appended after the server's items.
+    const groups = groupShoppingList([
+      item('milk', dairy),
+      item('foil', null),
+      item('wings', meat),
+    ]);
+
+    expect(groups.map((g) => g.key)).toEqual(['cat-meat', 'cat-dairy', 'none']);
+  });
+
   it('answers no groups for an empty list', () => {
     expect(groupShoppingList([])).toEqual([]);
+  });
+});
+
+describe('listCategoryOf', () => {
+  it('answers the category of a same-named kind on the list, any case', () => {
+    const items = [item('Milk', dairy), item('Foil', null)];
+
+    expect(listCategoryOf(' milk ', items)).toEqual(dairy);
+    expect(listCategoryOf('Foil', items)).toBeNull();
+    expect(listCategoryOf('Bread', items)).toBeNull();
   });
 });
 

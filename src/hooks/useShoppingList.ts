@@ -16,6 +16,7 @@ import {
   dropLocalItem,
   enqueue,
   localItemId,
+  type AddPreview,
 } from '@/lib/shopping/offline-queue';
 import { shouldQueue } from '@/lib/shopping/offline-sync';
 import { queueStore } from '@/lib/shopping/queue-store';
@@ -96,12 +97,12 @@ export function useAddListItem(userId: string) {
     networkMode: 'always',
     retry: retryShoppingChange,
     mutationFn: async ({
-      previewName,
+      preview,
       ...data
     }: CreateListItemInput & {
       clientId: string;
-      /** The kind's name as the list shows it while the add waits. */
-      previewName: string;
+      /** How the list shows the item while the add waits. */
+      preview: AddPreview;
     }): Promise<ShoppingListItemJson | null> => {
       const queue = () => {
         queueStore.update(userId, (state) =>
@@ -110,7 +111,7 @@ export function useAddListItem(userId: string) {
             at: new Date().toISOString(),
             type: 'add',
             input: data,
-            preview: { kindName: previewName },
+            preview,
           })
         );
         return null;

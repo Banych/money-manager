@@ -173,7 +173,12 @@ describe('addLine', () => {
     });
 
     expect(id).toBe('line-new');
-    expect(findOrCreateKind).toHaveBeenCalledWith(db, 'h', 'Chocolate');
+    expect(findOrCreateKind).toHaveBeenCalledWith(
+      db,
+      'h',
+      'Chocolate',
+      undefined
+    );
     expect(findOrCreateProduct).toHaveBeenCalledWith(db, 'h', 'kind-choc', {
       brand: 'C',
       name: null,
@@ -189,6 +194,23 @@ describe('addLine', () => {
         price: 65,
       },
     });
+  });
+
+  it('gives a kind it creates the category sent with it', async () => {
+    findOrCreateKind.mockResolvedValue({ id: 'kind-bat' });
+    findOrCreateProduct.mockResolvedValue({ id: 'prod-b' });
+
+    await addLine(db, 'h', 'trip-1', {
+      kindName: 'Batteries',
+      categoryId: 'cat-9',
+    });
+
+    expect(findOrCreateKind).toHaveBeenCalledWith(
+      db,
+      'h',
+      'Batteries',
+      'cat-9'
+    );
   });
 
   it("refuses another household's kind id", async () => {
