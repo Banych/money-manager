@@ -154,10 +154,13 @@ export async function fetchReceipt(tripId: string): Promise<TripReceiptJson> {
   ).json();
 }
 
+/** Undoes a trip; a 404 counts as done (a retry after a lost answer). */
 export async function undoTripRequest(tripId: string): Promise<void> {
-  await ensureOk(
-    await fetch(`/api/shopping/trips/${path(tripId)}`, { method: 'DELETE' })
-  );
+  const response = await fetch(`/api/shopping/trips/${path(tripId)}`, {
+    method: 'DELETE',
+  });
+  if (response.status === 404) return;
+  await ensureOk(response);
 }
 
 export async function updateReceiptLine(
@@ -172,10 +175,13 @@ export async function updateReceiptLine(
   );
 }
 
+/** Removes a receipt line; a 404 counts as done (already gone). */
 export async function deleteReceiptLine(lineId: string): Promise<void> {
-  await ensureOk(
-    await fetch(`/api/shopping/lines/${path(lineId)}`, { method: 'DELETE' })
-  );
+  const response = await fetch(`/api/shopping/lines/${path(lineId)}`, {
+    method: 'DELETE',
+  });
+  if (response.status === 404) return;
+  await ensureOk(response);
 }
 
 export async function addReceiptLine(

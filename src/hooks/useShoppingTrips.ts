@@ -144,7 +144,9 @@ export function useAddLine(tripId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: [...shoppingKeys.all, 'line', tripId],
-    retry: retryShoppingChange,
+    // Not retried: a line has no clientId, so a retry after a lost answer
+    // would add it twice.
+    retry: false,
     mutationFn: (data: AddLineInput) => addReceiptLine(tripId, data),
     onSuccess: () => refreshAfterTripChange(queryClient, tripId),
     onError: (error) => toast.error(error.message),

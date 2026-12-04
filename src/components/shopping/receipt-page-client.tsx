@@ -24,7 +24,6 @@ import { formatMoney } from '@/lib/format-money';
 import type { TripReceiptJson } from '@/lib/queries/shopping-trips';
 import { cn } from '@/lib/utils';
 import { AlertTriangle } from 'lucide-react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -58,12 +57,13 @@ export default function ReceiptPageClient({
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-6">
-      <Link
-        href="/shopping"
-        className="text-sm text-gray-500"
+      <button
+        type="button"
+        className="min-h-11 text-sm text-gray-500"
+        onClick={() => (difference !== 0 ? setConfirm('done') : leave())}
       >
         ← Shopping list
-      </Link>
+      </button>
       <h1 className="mt-2 text-2xl font-bold text-gray-900">
         {receipt.shop.name}
       </h1>

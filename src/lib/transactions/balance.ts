@@ -109,8 +109,13 @@ export async function recomputeAccountBalance(
  * move cannot change it), and every path takes its locks in the same order,
  * transaction row first, then accounts sorted by id, so none can deadlock.
  *
- * FOR UPDATE is safe here, unlike on accounts: no foreign key references a
- * transaction row, so nothing takes FOR KEY SHARE on it.
+ * FOR UPDATE is safe here, unlike on accounts. One foreign key references a
+ * transaction row, `ShoppingTrip.transactionId`, and the only insert that
+ * takes FOR KEY SHARE through it is a trip attaching an existing expense,
+ * which locks the row with this function first (`finishTrip()`), so it
+ * never waits on another transaction's FOR UPDATE while holding locks of
+ * its own. A trip that logs its own expense references a row its own
+ * transaction just created.
  *
  * Two statements: the lock by id alone, then an unlocked household check on
  * the account it returned. A join would either lock the account row out of

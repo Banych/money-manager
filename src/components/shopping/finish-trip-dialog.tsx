@@ -26,7 +26,11 @@ import {
 import { formatShort } from '@/lib/date';
 import { formatMoney } from '@/lib/format-money';
 import { normalizeName } from '@/lib/shopping/names';
-import { parseAmountInput } from '@/lib/transaction-entry';
+import {
+  parseAmountInput,
+  transactionAddedMessage,
+} from '@/lib/transaction-entry';
+import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -80,12 +84,19 @@ export default function FinishTripDialog({
   const amount = parseAmountInput(amountText);
   const amountValid =
     amount !== undefined && !Number.isNaN(amount) && amount > 0;
+  const expenseListed = expenses.some((expense) => expense.id === expenseId);
   const paymentReady =
-    mode === 'attach' ? expenseId !== null : accountId !== '' && amountValid;
+    mode === 'attach' ? expenseListed : accountId !== '' && amountValid;
   const canFinish = shopName !== '' && paymentReady && !isPending;
 
+  // Closing starts the next opening afresh: a new id, nothing selected
+  // (an expense picked before may be attached by the partner meanwhile).
   const close = (next: boolean) => {
-    if (!next) setClientId(crypto.randomUUID());
+    if (!next) {
+      setClientId(crypto.randomUUID());
+      setExpenseId(null);
+      setAmountText('');
+    }
     onOpenChange(next);
   };
 
@@ -107,6 +118,12 @@ export default function FinishTripDialog({
       },
       {
         onSuccess: ({ id }) => {
+          const account = accounts.find((a) => a.id === accountId);
+          toast.success(
+            mode === 'log'
+              ? transactionAddedMessage('EXPENSE', amount!, account?.currency)
+              : 'Trip saved with the expense already logged.'
+          );
           close(false);
           router.push(`/shopping/trips/${id}`);
         },

@@ -117,8 +117,8 @@ describe('getTripReceipt', () => {
         unit: 'G',
         product: { kindId: 'kind-wings' },
         trip: {
-          createdAt: new Date('2026-11-28T10:00:00.000Z'),
           shop: { name: 'Shop Y' },
+          transaction: { date: new Date('2026-11-28T10:00:00.000Z') },
         },
       },
       {
@@ -127,8 +127,8 @@ describe('getTripReceipt', () => {
         unit: 'KG',
         product: { kindId: 'kind-wings' },
         trip: {
-          createdAt: new Date('2026-11-20T10:00:00.000Z'),
           shop: { name: 'Shop Z' },
+          transaction: { date: new Date('2026-11-20T10:00:00.000Z') },
         },
       },
     ]);
@@ -150,6 +150,45 @@ describe('getTripReceipt', () => {
       date: '2026-11-28T10:00:00.000Z',
       unitPrice: { value: 174, per: 'kg' },
     });
+  });
+
+  it("compares only within the line's unit base, newest purchase first", async () => {
+    db.shoppingTrip.findFirst.mockResolvedValue(tripRow);
+    db.purchaseLine.findMany.mockResolvedValue([
+      {
+        price: D('3.00'),
+        quantity: D('6'),
+        unit: 'PCS',
+        product: { kindId: 'kind-wings' },
+        trip: {
+          shop: { name: 'Shop B' },
+          transaction: { date: new Date('2026-12-01T10:00:00.000Z') },
+        },
+      },
+      {
+        price: D('8.00'),
+        quantity: D('1'),
+        unit: 'KG',
+        product: { kindId: 'kind-wings' },
+        trip: {
+          shop: { name: 'Shop C' },
+          transaction: { date: new Date('2026-11-25T10:00:00.000Z') },
+        },
+      },
+    ]);
+
+    const receipt = await getTripReceipt('h', 'trip-1');
+
+    expect(db.purchaseLine.findMany.mock.calls[0][0].orderBy).toEqual({
+      trip: { transaction: { date: 'desc' } },
+    });
+    expect(receipt!.lines[0].lastElsewhere).toEqual({
+      shopName: 'Shop C',
+      date: '2026-11-25T10:00:00.000Z',
+      unitPrice: { value: 8, per: 'kg' },
+    });
+    // The milk line has no unit: nothing to compare.
+    expect(receipt!.lines[1].lastElsewhere).toBeNull();
   });
 
   it('marks a deleted payment and skips the comparison', async () => {

@@ -2,7 +2,12 @@ import { Prisma, TransactionType, type QuantityUnit } from '@/generated/prisma';
 import { authorName, authorSelect } from '@/lib/author';
 import { db } from '@/lib/db';
 import { moneyToNumber } from '@/lib/money';
-import { receiptTotals, unitPrice, type UnitBase } from '@/lib/shopping/prices';
+import {
+  receiptTotals,
+  unitBase,
+  unitPrice,
+  type UnitBase,
+} from '@/lib/shopping/prices';
 
 /** How far back an expense can be attached to a trip (spec: "last 2 days"). */
 export const ATTACH_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
@@ -135,7 +140,11 @@ export async function getTripReceipt(
       unit: line.unit,
       price,
       unitPrice: unitPrice(price, quantity, line.unit),
-      lastElsewhere: lastElsewhere.get(line.product.kind.id) ?? null,
+      // Only a price per the same base compares (kg with kg, never pieces).
+      lastElsewhere:
+        lastElsewhere.get(
+          elsewhereKey(line.product.kind.id, unitBase(line.unit))
+        ) ?? null,
     };
   });
 
@@ -155,10 +164,13 @@ export async function getTripReceipt(
   };
 }
 
+const elsewhereKey = (kindId: string, base: UnitBase | null) =>
+  `${kindId}:${base ?? 'none'}`;
+
 /**
- * For each kind, the newest priced line with a quantity at another shop, in
- * this currency, as a unit price. Lines whose payment was deleted have no
- * currency and are left out.
+ * For each kind and unit base, the newest purchase (by its expense's date)
+ * with a price and quantity at another shop, in this currency, as a unit
+ * price. Lines whose payment was deleted have no currency and are left out.
  */
 async function lastUnitPricesElsewhere(
   householdId: string,
@@ -187,23 +199,28 @@ async function lastUnitPricesElsewhere(
       quantity: true,
       unit: true,
       product: { select: { kindId: true } },
-      trip: { select: { createdAt: true, shop: { select: { name: true } } } },
+      trip: {
+        select: {
+          shop: { select: { name: true } },
+          transaction: { select: { date: true } },
+        },
+      },
     },
-    orderBy: { trip: { createdAt: 'desc' } },
+    orderBy: { trip: { transaction: { date: 'desc' } } },
     take: 200,
   });
   for (const row of rows) {
-    const kindId = row.product.kindId;
-    if (result.has(kindId)) continue;
     const perUnit = unitPrice(
       optionalMoney(row.price),
       optionalQuantity(row.quantity),
       row.unit
     );
-    if (!perUnit) continue;
-    result.set(kindId, {
+    if (!perUnit || !row.trip.transaction) continue;
+    const key = elsewhereKey(row.product.kindId, perUnit.per);
+    if (result.has(key)) continue;
+    result.set(key, {
       shopName: row.trip.shop.name,
-      date: row.trip.createdAt.toISOString(),
+      date: row.trip.transaction.date.toISOString(),
       unitPrice: perUnit,
     });
   }

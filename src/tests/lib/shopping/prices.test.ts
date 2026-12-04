@@ -1,6 +1,7 @@
 import {
   formatUnitPrice,
   receiptTotals,
+  unitBase,
   unitPrice,
 } from '@/lib/shopping/prices';
 import { describe, expect, it } from 'vitest';
@@ -45,6 +46,17 @@ describe('receiptTotals', () => {
       difference: 0,
       unpriced: 0,
     });
+  });
+});
+
+describe('unitBase', () => {
+  it('maps each unit to what its price is per', () => {
+    expect(unitBase('G')).toBe('kg');
+    expect(unitBase('KG')).toBe('kg');
+    expect(unitBase('ML')).toBe('L');
+    expect(unitBase('L')).toBe('L');
+    expect(unitBase('PCS')).toBe('pcs');
+    expect(unitBase(null)).toBeNull();
   });
 });
 

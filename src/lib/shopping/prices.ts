@@ -12,6 +12,11 @@ const BASE: Record<QuantityUnit, { per: UnitBase; factor: number }> = {
   PCS: { per: 'pcs', factor: 1 },
 };
 
+/** What a price in this unit is compared per; null without a unit. */
+export function unitBase(unit: QuantityUnit | null): UnitBase | null {
+  return unit === null ? null : BASE[unit].per;
+}
+
 const toCents = (amount: number) => Math.round(amount * 100);
 const fromCents = (cents: number) => cents / 100;
 

@@ -93,6 +93,15 @@ describe('trip fetch wrappers', () => {
     );
   });
 
+  it('treats a 404 on undo or line delete as done (already gone)', async () => {
+    fetchMock.mockImplementation(async () =>
+      answer(404, { error: 'Trip not found' })
+    );
+
+    await expect(undoTripRequest('t1')).resolves.toBeUndefined();
+    await expect(deleteReceiptLine('l1')).resolves.toBeUndefined();
+  });
+
   it("throws the server's message", async () => {
     fetchMock.mockResolvedValue(answer(409, { error: 'Prices entered' }));
 
