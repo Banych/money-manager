@@ -12,7 +12,12 @@ import type {
  */
 
 /** One change waiting to be sent. */
-export type QueuedChange = { id: string; at: string } & (
+export type QueuedChange = {
+  id: string;
+  at: string;
+  /** Server errors (5xx) so far; after a few the change is given up. */
+  serverErrors?: number;
+} & (
   | {
       type: 'add';
       input: CreateListItemInput & { clientId: string };
@@ -194,6 +199,18 @@ export function settleChange(
         ]
       : state.failed;
   return { ...state, changes, failed };
+}
+
+/** The change after one more server error (5xx). */
+export function countServerError(state: QueueState, id: string): QueueState {
+  return {
+    ...state,
+    changes: state.changes.map((change) =>
+      change.id === id
+        ? { ...change, serverErrors: (change.serverErrors ?? 0) + 1 }
+        : change
+    ),
+  };
 }
 
 export function discardFailed(state: QueueState, id: string): QueueState {

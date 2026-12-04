@@ -1,0 +1,213 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const m = vi.hoisted(() => ({
+  addListItem: vi.fn(),
+  setItemChecked: vi.fn(),
+  finishTripRequest: vi.fn(),
+}));
+vi.mock('@/lib/shopping/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/shopping/client')>()),
+  addListItem: m.addListItem,
+  setItemChecked: m.setItemChecked,
+  finishTripRequest: m.finishTripRequest,
+}));
+
+import { ShoppingRequestError } from '@/lib/shopping/client';
+import {
+  EMPTY_QUEUE,
+  enqueue,
+  localItemId,
+  type QueuedChange,
+  type QueueState,
+} from '@/lib/shopping/offline-queue';
+import {
+  classifySendError,
+  flushQueue,
+  sendChange,
+} from '@/lib/shopping/offline-sync';
+
+const add: QueuedChange = {
+  id: 'q1',
+  at: 'a',
+  type: 'add',
+  input: { clientId: 'c1', kindName: 'Bread' },
+  preview: { kindName: 'Bread' },
+};
+const tick: QueuedChange = {
+  id: 'q2',
+  at: 'b',
+  type: 'tick',
+  itemId: localItemId('c1'),
+  checked: true,
+};
+const finish: QueuedChange = {
+  id: 'q3',
+  at: 'c',
+  type: 'finish',
+  input: {
+    clientId: 'f1',
+    shopName: 'Lidl',
+    payment: {
+      mode: 'log',
+      accountId: 'acc',
+      amount: 5,
+      date: '2026-12-04T10:00:00.000Z',
+    },
+  },
+  shopName: 'Lidl',
+};
+
+beforeEach(() => {
+  for (const f of Object.values(m)) f.mockReset();
+});
+
+describe('classifySendError', () => {
+  it('reads a failed fetch as network, a 5xx as server, a refusal as refused', () => {
+    expect(classifySendError(new TypeError('Failed to fetch'))).toBe('network');
+    expect(
+      classifySendError(new ShoppingRequestError('Bad gateway', 502))
+    ).toBe('server');
+    expect(
+      classifySendError(new ShoppingRequestError('Already bought', 409))
+    ).toEqual({ refused: 'Already bought' });
+  });
+});
+
+describe('sendChange', () => {
+  it('sends an add and answers its server id', async () => {
+    m.addListItem.mockResolvedValue({ id: 'item-9' });
+
+    expect(await sendChange(add, EMPTY_QUEUE)).toEqual({
+      kind: 'sent',
+      itemId: 'item-9',
+    });
+    expect(m.addListItem).toHaveBeenCalledWith({
+      clientId: 'c1',
+      kindName: 'Bread',
+    });
+  });
+
+  it('sends a tick with the resolved id, and waits while its add is unsent', async () => {
+    const waiting: QueueState = { ...EMPTY_QUEUE, changes: [tick] };
+    expect(await sendChange(tick, waiting)).toBe('network');
+    expect(m.setItemChecked).not.toHaveBeenCalled();
+
+    m.setItemChecked.mockResolvedValue({});
+    const resolved: QueueState = { ...waiting, resolved: { c1: 'item-9' } };
+    expect(await sendChange(tick, resolved)).toEqual({ kind: 'sent' });
+    expect(m.setItemChecked).toHaveBeenCalledWith('item-9', true);
+  });
+
+  it('drops a tick on an item that is gone', async () => {
+    m.setItemChecked.mockRejectedValue(
+      new ShoppingRequestError('Item not found', 404)
+    );
+
+    expect(
+      await sendChange({ ...tick, itemId: 'item-3' }, EMPTY_QUEUE)
+    ).toEqual({ kind: 'refused', message: 'Item not found' });
+  });
+
+  it('sends a finish', async () => {
+    m.finishTripRequest.mockResolvedValue({ id: 'trip-1' });
+
+    expect(await sendChange(finish, EMPTY_QUEUE)).toEqual({ kind: 'sent' });
+    expect(m.finishTripRequest).toHaveBeenCalledWith(finish.input);
+  });
+});
+
+describe('flushQueue', () => {
+  const store = (initial: QueueState) => {
+    let state = initial;
+    return {
+      load: () => state,
+      save: (next: QueueState) => void (state = next),
+      get: () => state,
+    };
+  };
+
+  it('sends in order and resolves local ids on the way', async () => {
+    const s = store(enqueue(enqueue(enqueue(EMPTY_QUEUE, add), tick), finish));
+    m.addListItem.mockResolvedValue({ id: 'item-9' });
+    m.setItemChecked.mockResolvedValue({});
+    m.finishTripRequest.mockResolvedValue({ id: 'trip-1' });
+
+    const result = await flushQueue(s);
+
+    expect(result).toEqual({ sent: 3, refused: [] });
+    expect(s.get().changes).toEqual([]);
+    expect(m.setItemChecked).toHaveBeenCalledWith('item-9', true);
+    const order = [m.addListItem, m.setItemChecked, m.finishTripRequest].map(
+      (f) => f.mock.invocationCallOrder[0]
+    );
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it('stops at a network failure and keeps that change and the rest', async () => {
+    const s = store(enqueue(enqueue(EMPTY_QUEUE, add), tick));
+    m.addListItem.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    const result = await flushQueue(s);
+
+    expect(result).toEqual({ sent: 0, refused: [] });
+    expect(s.get().changes.map((c) => c.id)).toEqual(['q1', 'q2']);
+    expect(m.setItemChecked).not.toHaveBeenCalled();
+  });
+
+  it('drops a refused change and goes on', async () => {
+    const s = store(
+      enqueue(enqueue(EMPTY_QUEUE, { ...tick, itemId: 'item-3' }), finish)
+    );
+    m.setItemChecked.mockRejectedValue(
+      new ShoppingRequestError('Already bought', 409)
+    );
+    m.finishTripRequest.mockResolvedValue({ id: 'trip-1' });
+
+    const result = await flushQueue(s);
+
+    expect(result).toEqual({ sent: 1, refused: ['Already bought'] });
+    expect(s.get().changes).toEqual([]);
+  });
+
+  it('gives a change up after 5 server errors, so one bad change cannot block the queue', async () => {
+    const s = store(enqueue(enqueue(EMPTY_QUEUE, add), finish));
+    m.addListItem.mockRejectedValue(
+      new ShoppingRequestError('Internal Server Error', 500)
+    );
+    m.finishTripRequest.mockResolvedValue({ id: 'trip-1' });
+
+    for (let i = 0; i < 4; i++) {
+      expect((await flushQueue(s)).sent).toBe(0);
+    }
+    expect(s.get().changes[0]).toMatchObject({ id: 'q1', serverErrors: 4 });
+
+    const fifth = await flushQueue(s);
+    expect(fifth.refused).toEqual(['Internal Server Error']);
+    expect(fifth.sent).toBe(1);
+    expect(s.get().changes).toEqual([]);
+  });
+
+  it('runs once at a time: a second flush while one runs shares it', async () => {
+    const s = store(enqueue(EMPTY_QUEUE, add));
+    let release: (v: unknown) => void = () => {};
+    m.addListItem.mockReturnValue(new Promise((r) => (release = r)));
+
+    const first = flushQueue(s);
+    const second = flushQueue(s);
+    release({ id: 'item-9' });
+
+    expect(await first).toEqual(await second);
+    expect(m.addListItem).toHaveBeenCalledTimes(1);
+  });
+
+  it('re-reads the queue between changes, so a change added meanwhile is sent too', async () => {
+    const s = store(enqueue(EMPTY_QUEUE, add));
+    m.addListItem.mockImplementation(async () => {
+      s.save(enqueue(s.get(), finish));
+      return { id: 'item-9' };
+    });
+    m.finishTripRequest.mockResolvedValue({ id: 'trip-1' });
+
+    expect((await flushQueue(s)).sent).toBe(2);
+  });
+});
