@@ -1,5 +1,6 @@
 import { Prisma } from '@/generated/prisma';
 import { NextResponse } from 'next/server';
+import { z, ZodError } from 'zod';
 
 /**
  * A shopping route's 500: logs outside production and answers a generic
@@ -67,3 +68,32 @@ export function isUniqueViolation(error: unknown): boolean {
     error.code === 'P2002'
   );
 }
+
+/**
+ * A shopping route's catch: a validation error is 400 with its details, a
+ * shopping error its own status, anything else the generic 500.
+ */
+export function handleShoppingError(error: unknown, what: string) {
+  if (error instanceof ZodError) {
+    return NextResponse.json(
+      { error: 'Invalid data provided', details: z.flattenError(error) },
+      { status: 400 }
+    );
+  }
+  return shoppingErrorResponse(error) ?? internalError(error, what);
+}
+
+/** A request's JSON body, or undefined when it is not JSON (answer 400). */
+export async function readJsonBody(request: Request): Promise<unknown> {
+  try {
+    return await request.json();
+  } catch {
+    return undefined;
+  }
+}
+
+export const invalidJson = () =>
+  NextResponse.json({ error: 'Invalid JSON in request body' }, { status: 400 });
+
+export const unauthorized = () =>
+  NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
