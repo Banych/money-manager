@@ -279,6 +279,19 @@ elsewhere) and the server render were checked on `nonprod` from the phone
 - [ ] "Receipts to enter" on the list links each pending trip.
 - [ ] Landing page and sign-in page list the shopping list.
 
+## Shopping prices (branch `feat/shopping-prices`, not merged)
+
+Server renders and the tags API checked on `nonprod` (2026-12-04, also
+under `next start`); these need a browser.
+
+- [ ] "Prices" on the list opens every kind with where it is cheapest now.
+- [ ] A kind's page ranks cheapest first, one block per currency and unit;
+      tag chips filter it and "All" clears the filter.
+- [ ] A product's page lists its purchases newest first, each opening its
+      receipt; tags typed as "marinated, premium" save and show as chips on
+      the kind's page.
+- [ ] On a receipt, a line's kind name opens that kind's prices.
+
 ## Shopping without signal (branch `feat/shopping-offline`, not merged)
 
 The queue was run against `nonprod` from the phone through the real

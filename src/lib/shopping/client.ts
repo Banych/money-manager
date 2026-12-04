@@ -225,3 +225,15 @@ export async function fetchAttachableExpenses(): Promise<
 > {
   return (await ensureOk(await fetch('/api/shopping/expenses'))).json();
 }
+
+/** Replaces a product's tags; answers the tags as saved. */
+export async function setProductTags(
+  productId: string,
+  tags: string[]
+): Promise<{ tags: string[] }> {
+  const response = await fetch(`/api/shopping/products/${path(productId)}`, {
+    method: 'PATCH',
+    ...json({ tags }),
+  });
+  return (await ensureOk(response)).json();
+}

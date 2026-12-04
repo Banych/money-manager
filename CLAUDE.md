@@ -72,8 +72,12 @@ checkout, never `git add -A`, or the worktree is committed as a gitlink
 node_modules` from the worktree root (lint, tests and build then run). Run
 `yarn build` and `yarn type-check` one after the other in a checkout, not
 together: the build rewrites `.next/types`, which `tsconfig.json` includes,
-and a concurrent `tsc` fails with TS6053 "file not found" (2026-12-02). To
-stop a local `next start`, `pkill -f next-server`: the process renames
+and a concurrent `tsc` fails with TS6053 "file not found" (2026-12-02). Checks that something is _not_ in a page's HTML must run against `next
+start`: under `yarn dev`, React's dev-only server debug data embeds the raw
+query results (Prisma rows) in the HTML, filtered-out rows included (seen
+2026-12-04 on the price comparison's tag filter). A `next start` after a
+`yarn dev` fails ("routesManifest.dataRoutes is not iterable") until
+`yarn build` runs again. To stop a local `next start`, `pkill -f next-server`: the process renames
 itself, so a pattern on its command line misses it and the old server keeps
 the port.
 
@@ -321,6 +325,11 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `src/hooks/useShoppingTrips.ts`. Routes under `/api/shopping/trips`,
   `/api/shopping/lines/[id]`, `/shops`, `/products?kindId=`, `/expenses`;
   their errors go through `handleShoppingError()`.
+- Prices (spec flow 5): `/shopping/prices`, `/shopping/kinds/[id]` (ranked
+  per currency and unit base, `?tag=` filter) and `/shopping/products/[id]`
+  (history, tags editor; `PATCH /api/shopping/products/[id]`), reading
+  `src/lib/queries/shopping-prices.ts` over `rankLatestPrices()`
+  (`src/lib/shopping/compare.ts`).
 - Without signal (`src/lib/shopping/offline-queue.ts`, `offline-sync.ts`,
   `queue-store.ts`, `src/hooks/useOfflineQueue.ts`): add, tick and a logged
   finish wait in `localStorage` (`money-manager:shopping-queue:<userId>`)

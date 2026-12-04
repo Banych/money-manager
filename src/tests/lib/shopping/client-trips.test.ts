@@ -7,6 +7,7 @@ import {
   fetchReceipt,
   fetchShops,
   finishTripRequest,
+  setProductTags,
   shoppingKeys,
   undoTripRequest,
   updateReceiptLine,
@@ -100,6 +101,16 @@ describe('trip fetch wrappers', () => {
 
     await expect(undoTripRequest('t1')).resolves.toBeUndefined();
     await expect(deleteReceiptLine('l1')).resolves.toBeUndefined();
+  });
+
+  it('saves product tags', async () => {
+    fetchMock.mockResolvedValue(answer(200, { tags: ['bio'] }));
+
+    expect(await setProductTags('p 1', ['bio'])).toEqual({ tags: ['bio'] });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/shopping/products/p%201',
+      jsonInit('PATCH', { tags: ['bio'] })
+    );
   });
 
   it("throws the server's message", async () => {

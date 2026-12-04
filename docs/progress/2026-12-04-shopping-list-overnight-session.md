@@ -85,9 +85,29 @@ console) and update the phone's `.env` (`mm-env-set`), CachyOS's `.env`
 and Vercel's Preview and Development values. After that, `yarn dev` was
 started only through a script that reads `.env` itself.
 
+## Slice 2: price comparison (branch `feat/shopping-prices`)
+
+Cut from `feat/shopping-export`, so it is PR 6 in the stack. Plan
+`docs/superpowers/plans/2026-12-04-shopping-price-comparison.md`.
+
+- Built: `/shopping/prices` (each kind and where it is cheapest now),
+  `/shopping/kinds/[id]` (cheapest first, one block per currency and
+  unit, tag chips as `?tag=`), and `/shopping/products/[id]` (price
+  history and a tags editor, `PATCH /api/shopping/products/[id]`).
+  "Prices" is linked from the list; a receipt line's kind links to its
+  page, and the receipt links its expense.
+- Calls made: on one date, the cheaper of a product's two purchases at a
+  shop wins; a repeated `?tag=` uses its first value; tags are unique
+  ignoring case.
+- Verified at `deb129c`: 57 files, 550 tests passed; tsc, lint, format
+  and build exit 0. Checked on `nonprod` under `next start`
+  (ranking, tag filter, history, foreign ids 404, cleanup to 0).
+- Reviews: whole-branch rounds 1–3 (the last had no findings); security
+  round 1 found nothing.
+
 ## Next
 
-- Slice 2 (price comparison, with tag filters and tag entry), slice 3
-  (recipes link), slice 4 (spending by product category): not started.
+- Slice 3 (recipes link), slice 4 (spending by product category): not
+  started.
 - GitHub issues for the shopping list do not exist yet; draft them for
   approval before the PRs.
