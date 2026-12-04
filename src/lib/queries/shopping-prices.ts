@@ -117,7 +117,9 @@ export async function getPriceIndex(
   const linesByKind = new Map<string, LineRow[]>();
   for (const line of lines) {
     const kindId = line.product.kind.id;
-    linesByKind.set(kindId, [...(linesByKind.get(kindId) ?? []), line]);
+    const kindLines = linesByKind.get(kindId);
+    if (kindLines) kindLines.push(line);
+    else linesByKind.set(kindId, [line]);
   }
   const groups = new Map<
     string | null,

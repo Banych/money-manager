@@ -149,6 +149,8 @@ describe('getTripReceipt', () => {
     // One newest row per kind and unit base, however many lines there are.
     expect(query.sql).toMatch(/DISTINCT ON/);
     expect(query.sql).not.toMatch(/LIMIT/i);
+    // A line it could not turn into a unit price must not hide an older one.
+    expect(query.sql).toMatch(/"quantity" > 0/);
     expect(query.values).toEqual(
       expect.arrayContaining(['h', 'shop-x', 'EUR', 'kind-wings', 'kind-milk'])
     );

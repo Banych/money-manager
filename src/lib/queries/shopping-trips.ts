@@ -214,7 +214,7 @@ async function lastUnitPricesElsewhere(
     ) base
     WHERE pl."householdId" = ${householdId}
       AND pl."price" IS NOT NULL
-      AND pl."quantity" IS NOT NULL
+      AND pl."quantity" > 0
       AND pl."unit" IS NOT NULL
       AND p."kindId" IN (${Prisma.join(kindIds)})
       AND st."shopId" <> ${shopId}
