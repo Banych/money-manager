@@ -7,6 +7,7 @@ import {
   fetchReceipt,
   fetchShops,
   finishTripRequest,
+  setKindCategory,
   setProductTags,
   shoppingKeys,
   undoTripRequest,
@@ -110,6 +111,16 @@ describe('trip fetch wrappers', () => {
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/shopping/products/p%201',
       jsonInit('PATCH', { tags: ['bio'] })
+    );
+  });
+
+  it("sets a kind's category, null for none", async () => {
+    fetchMock.mockResolvedValue(answer(200, { categoryId: null }));
+
+    expect(await setKindCategory('k 1', null)).toEqual({ categoryId: null });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/shopping/kinds/k%201',
+      jsonInit('PATCH', { categoryId: null })
     );
   });
 

@@ -1,5 +1,7 @@
+import KindCategoryPicker from '@/components/shopping/kind-category-picker';
 import { getAuthSession } from '@/lib/auth';
 import { formatShort } from '@/lib/date';
+import { getProductCategories } from '@/lib/queries/shopping';
 import { getKindComparison } from '@/lib/queries/shopping-prices';
 import { filterByTag } from '@/lib/shopping/compare';
 import { firstParam } from '@/lib/shopping/search-params';
@@ -14,6 +16,7 @@ const productLabel = (p: { brand: string | null; name: string | null }) =>
 /**
  * One kind's prices (spec flow 5): every product's latest unit price per
  * shop, cheapest first, one block per currency and unit; tags filter it.
+ * Below them, the kind's category and every product, priced or not.
  */
 export default async function KindPricesPage({
   params,
@@ -26,7 +29,10 @@ export default async function KindPricesPage({
   if (!session?.user) redirect('/auth/signin');
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const tag = firstParam(query.tag);
-  const comparison = await getKindComparison(session.user.householdId, id);
+  const [comparison, categories] = await Promise.all([
+    getKindComparison(session.user.householdId, id),
+    getProductCategories(session.user.householdId),
+  ]);
   if (!comparison) notFound();
   const groups = filterByTag(comparison.groups, tag);
   const chip = (active: boolean) =>
@@ -114,6 +120,55 @@ export default async function KindPricesPage({
           </section>
         ))
       )}
+
+      <section
+        aria-labelledby="kind-products"
+        className="mb-6"
+      >
+        <h2
+          id="kind-products"
+          className="mb-2 text-sm font-semibold tracking-wide text-gray-500 uppercase"
+        >
+          Products
+        </h2>
+        {comparison.products.length === 0 ? (
+          <p className="text-gray-600">None yet.</p>
+        ) : (
+          <ul className="divide-y rounded-lg border bg-white">
+            {comparison.products.map((product) => (
+              <li key={product.id}>
+                <Link
+                  href={`/shopping/products/${product.id}`}
+                  className="flex min-h-11 flex-col justify-center px-3 py-2"
+                >
+                  <span className="font-medium text-gray-900">
+                    {productLabel(product)}
+                  </span>
+                  {product.tags.length > 0 && (
+                    <span className="text-sm text-gray-500">
+                      {product.tags.join(', ')}
+                    </span>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="kind-category">
+        <h2
+          id="kind-category"
+          className="mb-2 text-sm font-semibold tracking-wide text-gray-500 uppercase"
+        >
+          Category on the list
+        </h2>
+        <KindCategoryPicker
+          kindId={comparison.kind.id}
+          categoryId={comparison.kind.categoryId}
+          categories={categories}
+        />
+      </section>
     </div>
   );
 }

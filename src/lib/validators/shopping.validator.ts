@@ -105,6 +105,11 @@ export type CreateListItemInput = z.input<typeof createListItemValidator>;
 /** Tick (`true`) or untick (`false`) a list item. */
 export const tickListItemValidator = z.object({ checked: z.boolean() });
 
+/** A kind's category: one of the household's, or null for none. */
+export const kindCategoryValidator = z.object({
+  categoryId: z.string().min(1).nullable(),
+});
+
 /** The prefix typed so far, for kind suggestions. */
 export const kindSearchValidator = z.object({ q: kindName });
 

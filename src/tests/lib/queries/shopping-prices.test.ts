@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const { db } = vi.hoisted(() => ({
   db: {
     purchaseLine: { findMany: vi.fn() },
-    productKind: { findFirst: vi.fn() },
+    productKind: { findFirst: vi.fn(), findMany: vi.fn() },
     product: { findFirst: vi.fn(), findMany: vi.fn() },
   },
 }));
@@ -12,7 +12,7 @@ vi.mock('@/lib/db', () => ({ db }));
 
 import {
   getKindComparison,
-  getPriceKinds,
+  getPriceIndex,
   getProductHistory,
 } from '@/lib/queries/shopping-prices';
 
@@ -46,8 +46,17 @@ beforeEach(() => {
     for (const f of Object.values(m)) f.mockReset();
 });
 
-describe('getPriceKinds', () => {
-  it("lists the household's kinds with prices and their best unit price per currency and unit", async () => {
+describe('getPriceIndex', () => {
+  const meat = { id: 'c-meat', name: 'Meat & fish', sortOrder: 2 };
+  const fruit = { id: 'c-fruit', name: 'Fruit & veg', sortOrder: 1 };
+
+  it('lists every kind of the household by category, with its best unit price per currency and unit', async () => {
+    db.productKind.findMany.mockResolvedValue([
+      { id: 'k0', name: 'Apples', category: fruit },
+      { id: 'k2', name: 'Batteries', category: null },
+      { id: 'k3', name: 'Beef', category: meat },
+      { id: 'k1', name: 'Wings', category: meat },
+    ]);
     db.purchaseLine.findMany.mockResolvedValue([
       line(),
       line({
@@ -69,8 +78,11 @@ describe('getPriceKinds', () => {
       }),
     ]);
 
-    const kinds = await getPriceKinds('h');
+    const index = await getPriceIndex('h');
 
+    expect(db.productKind.findMany.mock.calls[0][0].where).toEqual({
+      householdId: 'h',
+    });
     expect(db.purchaseLine.findMany.mock.calls[0][0].where).toEqual({
       householdId: 'h',
       price: { not: null },
@@ -78,18 +90,48 @@ describe('getPriceKinds', () => {
       unit: { not: null },
       trip: { transaction: { isNot: null } },
     });
-    expect(kinds).toEqual([
+    expect(index).toEqual([
       {
-        id: 'k0',
-        name: 'Apples',
-        best: [{ currency: 'EUR', per: 'kg', value: 9, shopName: 'Shop X' }],
+        id: 'c-fruit',
+        name: 'Fruit & veg',
+        kinds: [
+          {
+            id: 'k0',
+            name: 'Apples',
+            best: [
+              { currency: 'EUR', per: 'kg', value: 9, shopName: 'Shop X' },
+            ],
+          },
+        ],
       },
       {
-        id: 'k1',
-        name: 'Wings',
-        best: [{ currency: 'EUR', per: 'kg', value: 8, shopName: 'Shop X' }],
+        id: 'c-meat',
+        name: 'Meat & fish',
+        kinds: [
+          // A kind never priced is listed too, for browsing.
+          { id: 'k3', name: 'Beef', best: [] },
+          {
+            id: 'k1',
+            name: 'Wings',
+            best: [
+              { currency: 'EUR', per: 'kg', value: 8, shopName: 'Shop X' },
+            ],
+          },
+        ],
+      },
+      {
+        id: null,
+        name: 'No category',
+        kinds: [{ id: 'k2', name: 'Batteries', best: [] }],
       },
     ]);
+  });
+
+  it('is empty for a household with no kinds', async () => {
+    db.productKind.findMany.mockResolvedValue([]);
+    db.purchaseLine.findMany.mockResolvedValue([]);
+
+    expect(await getPriceIndex('h')).toEqual([]);
   });
 });
 
@@ -106,7 +148,12 @@ describe('getKindComparison', () => {
   });
 
   it("ranks the kind's prices and lists its tags", async () => {
-    db.productKind.findFirst.mockResolvedValue({ id: 'k1', name: 'Wings' });
+    db.productKind.findFirst.mockResolvedValue({
+      id: 'k1',
+      name: 'Wings',
+      categoryId: null,
+    });
+    db.product.findMany.mockResolvedValue([]);
     db.purchaseLine.findMany.mockResolvedValue([
       line(),
       line({
@@ -124,7 +171,7 @@ describe('getKindComparison', () => {
       householdId: 'h',
       product: { kindId: 'k1' },
     });
-    expect(result!.kind).toEqual({ id: 'k1', name: 'Wings' });
+    expect(result!.kind).toEqual({ id: 'k1', name: 'Wings', categoryId: null });
     expect(result!.tags).toEqual(['bio', 'Premium']);
     expect(
       result!.groups[0].rows.map((r) => [r.productId, r.unitPrice.value])
@@ -135,8 +182,35 @@ describe('getKindComparison', () => {
     expect(result!.groups[0].rows[1].date).toBe('2026-12-01T10:00:00.000Z');
   });
 
+  it("lists every product of the kind, priced or not, so each one's page can be opened", async () => {
+    db.productKind.findFirst.mockResolvedValue({
+      id: 'k1',
+      name: 'Wings',
+      categoryId: 'c-meat',
+    });
+    db.purchaseLine.findMany.mockResolvedValue([]);
+    db.product.findMany.mockResolvedValue([
+      { id: 'p1', brand: 'A', name: null, tags: [] },
+      { id: 'p9', brand: null, name: null, tags: [] },
+    ]);
+
+    const result = await getKindComparison('h', 'k1');
+
+    expect(db.product.findMany.mock.calls[0][0].where).toEqual({
+      householdId: 'h',
+      kindId: 'k1',
+    });
+    expect(result!.kind.categoryId).toBe('c-meat');
+    expect(result!.groups).toEqual([]);
+    expect(result!.products).toEqual([
+      { id: 'p1', brand: 'A', name: null, tags: [] },
+      { id: 'p9', brand: null, name: null, tags: [] },
+    ]);
+  });
+
   it('lists a tag once whatever its case', async () => {
     db.productKind.findFirst.mockResolvedValue({ id: 'k1', name: 'Wings' });
+    db.product.findMany.mockResolvedValue([]);
     db.purchaseLine.findMany.mockResolvedValue([
       line({ product: { ...line().product, tags: ['Premium'] } }),
       line({
