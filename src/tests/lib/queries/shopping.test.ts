@@ -1,0 +1,181 @@
+import { Prisma } from '@/generated/prisma';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { findMany } = vi.hoisted(() => ({ findMany: vi.fn() }));
+vi.mock('@/lib/db', () => ({ db: { shoppingListItem: { findMany } } }));
+
+import {
+  getShoppingList,
+  shoppingListItemInclude,
+  toShoppingListItemJson,
+  type ShoppingListItemRow,
+} from '@/lib/queries/shopping';
+
+const meat = {
+  id: 'cat-meat',
+  householdId: 'h',
+  name: 'Meat & fish',
+  sortOrder: 1,
+};
+const dairy = {
+  id: 'cat-dairy',
+  householdId: 'h',
+  name: 'Dairy & eggs',
+  sortOrder: 2,
+};
+
+const row = (overrides: Partial<ShoppingListItemRow>): ShoppingListItemRow => ({
+  id: 'item',
+  clientId: null,
+  householdId: 'h',
+  kindId: 'kind',
+  kind: {
+    id: 'kind',
+    householdId: 'h',
+    name: 'Milk',
+    categoryId: null,
+    category: null,
+  },
+  productId: null,
+  product: null,
+  quantity: null,
+  unit: null,
+  note: null,
+  addedById: 'user-1',
+  addedBy: { name: 'Vlad Banykin', email: 'vlad@example.com' },
+  checkedAt: null,
+  checkedById: null,
+  checkedBy: null,
+  tripId: null,
+  createdAt: new Date('2026-12-04T10:00:00.000Z'),
+  ...overrides,
+});
+
+beforeEach(() => findMany.mockReset());
+
+describe('getShoppingList', () => {
+  it("reads the household's open items with the shared include", async () => {
+    findMany.mockResolvedValue([]);
+
+    await getShoppingList('household-1');
+
+    expect(findMany).toHaveBeenCalledWith({
+      where: { householdId: 'household-1', tripId: null },
+      include: shoppingListItemInclude,
+      orderBy: [{ createdAt: 'asc' }],
+    });
+  });
+
+  it('sorts by category order, items without a category last, then by age', async () => {
+    findMany.mockResolvedValue([
+      row({ id: 'loose', createdAt: new Date('2026-12-04T08:00:00Z') }),
+      row({
+        id: 'milk',
+        kind: {
+          id: 'k1',
+          householdId: 'h',
+          name: 'Milk',
+          categoryId: dairy.id,
+          category: dairy,
+        },
+        createdAt: new Date('2026-12-04T09:00:00Z'),
+      }),
+      row({
+        id: 'wings-late',
+        kind: {
+          id: 'k2',
+          householdId: 'h',
+          name: 'Wings',
+          categoryId: meat.id,
+          category: meat,
+        },
+        createdAt: new Date('2026-12-04T11:00:00Z'),
+      }),
+      row({
+        id: 'wings-early',
+        kind: {
+          id: 'k3',
+          householdId: 'h',
+          name: 'Fish',
+          categoryId: meat.id,
+          category: meat,
+        },
+        createdAt: new Date('2026-12-04T10:00:00Z'),
+      }),
+    ]);
+
+    const list = await getShoppingList('h');
+
+    expect(list.map((item) => item.id)).toEqual([
+      'wings-early',
+      'wings-late',
+      'milk',
+      'loose',
+    ]);
+  });
+});
+
+describe('toShoppingListItemJson', () => {
+  it('keeps three decimals of a quantity', () => {
+    const json = toShoppingListItemJson(
+      row({ quantity: new Prisma.Decimal('0.125'), unit: 'KG' })
+    );
+
+    expect(json.quantity).toBe(0.125);
+    expect(json.unit).toBe('KG');
+  });
+
+  it('sends dates as ISO strings and people as their display names', () => {
+    const json = toShoppingListItemJson(
+      row({
+        checkedAt: new Date('2026-12-04T12:30:00.000Z'),
+        checkedById: 'user-2',
+        checkedBy: { name: null, email: 'partner@example.com' },
+        product: {
+          id: 'p1',
+          householdId: 'h',
+          kindId: 'kind',
+          brand: 'Brand A',
+          name: 'marinated',
+          tags: ['marinated'],
+          createdAt: new Date('2026-12-01T00:00:00Z'),
+        },
+      })
+    );
+
+    expect(json).toEqual({
+      id: 'item',
+      clientId: null,
+      kind: { id: 'kind', name: 'Milk', category: null },
+      product: { id: 'p1', brand: 'Brand A', name: 'marinated' },
+      quantity: null,
+      unit: null,
+      note: null,
+      addedBy: 'Vlad',
+      checkedAt: '2026-12-04T12:30:00.000Z',
+      checkedBy: 'partner',
+      checkedById: 'user-2',
+      createdAt: '2026-12-04T10:00:00.000Z',
+    });
+  });
+
+  it('sends a category as id, name and order', () => {
+    const json = toShoppingListItemJson(
+      row({
+        kind: {
+          id: 'k',
+          householdId: 'h',
+          name: 'Wings',
+          categoryId: meat.id,
+          category: meat,
+        },
+      })
+    );
+
+    expect(json.kind.category).toEqual({
+      id: 'cat-meat',
+      name: 'Meat & fish',
+      sortOrder: 1,
+    });
+  });
+});
