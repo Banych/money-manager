@@ -288,6 +288,7 @@ model PurchaseLine {
   // Null until the receipt step.
   price       Decimal?          @db.Decimal(14, 2)
 
+  @@index([householdId])
   @@index([productId])
   @@index([tripId])
 }
