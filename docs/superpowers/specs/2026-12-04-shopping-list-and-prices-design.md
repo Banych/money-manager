@@ -1,6 +1,8 @@
 # Shopping list, receipts and price history — design
 
-Date: 2026-12-04. Status: draft, waiting for Vlad's approval.
+Date: 2026-12-04. Status: built on the shopping branches. Vlad reviewed an
+audit of them against this design on 2026-12-04 and asked for every finding
+to be fixed, without a "tick all" button; see "Audit fixes" at the end.
 Milestone: Family M2: trial (job 2 of `docs/family-plan.md`, "Plan purchases
 and meals"). The brainstorm ran on 2026-12-03/04 with mockups and question
 cards; every "Vlad:" line below is an answer from it.
@@ -392,3 +394,34 @@ offline is parked ("second later").
 
 None. Signal in the shop was answered on 2026-12-04 (see "Working without
 signal"); opening the app from scratch offline is parked.
+
+## Audit fixes (2026-12-04)
+
+An audit of the built branches against this design found gaps. Vlad asked
+for all of them to be fixed, except a "tick all" button, which he did not
+want. The fixes are on `feat/shopping-entry-fixes` and
+`feat/shopping-browse-fixes`:
+
+- The receipt's "Not on the list" form picks a kind as the list does, with a
+  category for a new kind, a brand and a variant, a quantity and a price.
+- A list item can name a new brand or variant. The server finds or creates
+  that product.
+- A partner's ticked item cannot be deleted: it is in their basket (409).
+- An item added without signal shows in its kind's section.
+- The finish dialog offers the most recently used shops before you type.
+- Prices are also where kinds are browsed: every kind, by category,
+  including kinds that have no price yet.
+- A kind's page sets its category and lists every product of the kind.
+- "Receipts to enter" lists every waiting trip: the newest five, then "Show
+  all".
+- A receipt's "last price elsewhere" reads one newest line per kind and unit
+  base. The 200-row cap could hide the price of a kind bought rarely.
+- `PurchaseLine` gets the `householdId` index the data model asks for.
+- An expense that pays for a trip cannot be edited into an income.
+
+**Correction to "Undoing a trip" and "Finishing offline".** Undo keeps the
+expense in every case. No column records whether the trip logged the expense
+or attached an existing one, so undo cannot tell them apart. That changes
+the double-payment case: if the same payment is logged twice (once offline
+with "+", once by finishing the trip), undoing the trip does not remove the
+second expense. Delete it from Transactions.

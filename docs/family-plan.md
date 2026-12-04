@@ -129,7 +129,8 @@ its pre-commit hook, and GitHub secret scanning, and keeps all of them.
   uses the production one. `DIRECT_URL` is marked sensitive in Vercel.
 - A signed-in user can download all their accounts and transactions as CSV. Done
   2026-11-15: two files from the profile menu, `/api/export/accounts` and
-  `/api/export/transactions`.
+  `/api/export/transactions`. The shopping branches add a third, the price
+  history (`/api/export/purchases`, one row per receipt line).
 - A local `.env` points at a non-production database; `CLAUDE.md`'s
   "one database" warning is updated to match.
 
