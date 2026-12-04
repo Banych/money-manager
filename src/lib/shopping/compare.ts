@@ -54,10 +54,19 @@ export function rankLatestPrices(rows: PriceRow[]): PriceGroup[] {
   for (const group of groups.values()) {
     group.rows.sort(
       (a, b) =>
-        a.unitPrice.value - b.unitPrice.value || b.date.localeCompare(a.date)
+        a.unitPrice.value - b.unitPrice.value ||
+        b.date.localeCompare(a.date) ||
+        a.productId.localeCompare(b.productId) ||
+        a.shopName.localeCompare(b.shopName)
     );
   }
-  return [...groups.values()].filter((group) => group.rows.length > 0);
+  // A fixed block order too: currency, then unit.
+  return [...groups.values()]
+    .filter((group) => group.rows.length > 0)
+    .sort(
+      (a, b) =>
+        a.currency.localeCompare(b.currency) || a.per.localeCompare(b.per)
+    );
 }
 
 /** Only the products carrying `tag` (any case); empty groups go. */

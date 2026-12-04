@@ -98,6 +98,40 @@ describe('rankLatestPrices', () => {
     expect(rankLatestPrices([b, a])[0].rows[0].unitPrice.value).toBe(5);
   });
 
+  it('gives the same result whatever order the rows arrive in', () => {
+    const rows = [
+      row({
+        productId: 'p2',
+        currency: 'USD',
+        unitPrice: { value: 3, per: 'kg' },
+      }),
+      row({ productId: 'p1', unitPrice: { value: 2, per: 'pcs' } }),
+      row({
+        productId: 'p3',
+        shopName: 'Shop B',
+        unitPrice: { value: 4, per: 'kg' },
+      }),
+      row({
+        productId: 'p4',
+        shopName: 'Shop A',
+        unitPrice: { value: 4, per: 'kg' },
+      }),
+    ];
+    const shape = (input: PriceRow[]) =>
+      rankLatestPrices(input).map((g) => [
+        g.currency,
+        g.per,
+        g.rows.map((r) => r.productId),
+      ]);
+
+    expect(shape(rows)).toEqual(shape([...rows].reverse()));
+    expect(shape(rows)).toEqual([
+      ['EUR', 'kg', ['p3', 'p4']],
+      ['EUR', 'pcs', ['p1']],
+      ['USD', 'kg', ['p2']],
+    ]);
+  });
+
   it('breaks a tie on price by the newer date', () => {
     const groups = rankLatestPrices([
       row({ productId: 'p1', date: '2026-11-01T00:00:00.000Z' }),
