@@ -68,6 +68,11 @@ describe('GET /api/export/purchases', () => {
     expect(findMany.mock.calls[0][0].where).toEqual({
       householdId: 'household-1',
     });
+    expect(findMany.mock.calls[0][0].orderBy).toEqual([
+      { trip: { createdAt: 'asc' } },
+      { tripId: 'asc' },
+      { id: 'asc' },
+    ]);
     const [header, first, end] = await lines(response);
     expect(header).toBe(
       'id,date,shop,kind,category,brand,product,tags,quantity,unit,price,currency,tripId,transactionId'

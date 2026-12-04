@@ -24,7 +24,9 @@ ships"). Builds on `feat/shopping-offline`.
 - `price` is a `Decimal` cell (two decimals); `quantity` is written with
   up to 3 decimals as a number (never through the money format); tags are
   joined with `; `; text cells keep `csvCell`'s formula guard.
-- Ordered by date, then trip, then line id; only the household's lines.
+- Ordered by when the trip was made, then trip, then line id (a line
+  whose payment was deleted has no expense date to sort by); only the
+  household's lines.
 
 ## Review Focus
 
