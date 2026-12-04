@@ -22,7 +22,7 @@ import {
 } from '@/lib/shopping/receipt-form';
 import type { UpdateLineInput } from '@/lib/validators/shopping.validator';
 import { Loader2, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 interface ReceiptLineRowProps {
   line: ReceiptLineJson;
@@ -30,6 +30,8 @@ interface ReceiptLineRowProps {
   saving: boolean;
   onSave: (data: UpdateLineInput) => void;
   onDelete: () => void;
+  /** What saving this row would send (null: nothing; 'invalid'), for Done. */
+  onChangesChange: (changes: UpdateLineInput | null | 'invalid') => void;
 }
 
 /**
@@ -43,6 +45,7 @@ export default function ReceiptLineRow({
   saving,
   onSave,
   onDelete,
+  onChangesChange,
 }: ReceiptLineRowProps) {
   const [draft, setDraft] = useState<LineDraft>(() => lineDraft(line));
   // A save that lands updates `line`; start from it again.
@@ -53,6 +56,12 @@ export default function ReceiptLineRow({
   }
   const { data: products = [] } = useProducts(line.kind.id);
   const changes = lineChanges(line, draft);
+  const changesKey = JSON.stringify(changes);
+  useEffect(() => {
+    onChangesChange(changes);
+    // Report again only when what would be saved changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [changesKey]);
   const set = (patch: Partial<LineDraft>) =>
     setDraft((current) => ({ ...current, ...patch }));
   const branded = products.filter((product) => product.brand || product.name);

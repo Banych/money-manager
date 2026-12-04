@@ -105,7 +105,12 @@ export function useFinishTrip() {
       void queryClient.invalidateQueries({ queryKey: shoppingKeys.shops() });
       refreshMoney(queryClient);
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => {
+      // A refused attach usually means the list is stale (the partner
+      // attached that expense first).
+      void queryClient.invalidateQueries({ queryKey: shoppingKeys.expenses() });
+      toast.error(error.message);
+    },
   });
 }
 

@@ -75,3 +75,40 @@ export function lineChanges(
 
   return Object.keys(changes).length === 0 ? null : changes;
 }
+
+/** What leaving the receipt has to do first. */
+export interface ReceiptExitPlan {
+  /** Lines with a change to save, in order. */
+  save: [string, UpdateLineInput][];
+  /** Lines whose price or quantity cannot be read: fix them first. */
+  blocked: number;
+  /**
+   * Whether to ask before leaving with items that do not add up: only when
+   * nothing is left to save and every line has a price (a receipt left
+   * half-entered stays under "Receipts to enter" instead).
+   */
+  confirmDifference: boolean;
+}
+
+/**
+ * The plan for "Done" (or the back link): typed changes are saved, never
+ * dropped; the difference is asked about once the receipt is complete.
+ */
+export function planReceiptExit(
+  changes: Map<string, UpdateLineInput | null | 'invalid'>,
+  totals: { itemsTotal: number; difference: number; unpriced: number } | null
+): ReceiptExitPlan {
+  const save: [string, UpdateLineInput][] = [];
+  let blocked = 0;
+  for (const [lineId, change] of changes) {
+    if (change === 'invalid') blocked += 1;
+    else if (change !== null) save.push([lineId, change]);
+  }
+  const confirmDifference =
+    save.length === 0 &&
+    blocked === 0 &&
+    totals !== null &&
+    totals.unpriced === 0 &&
+    totals.difference !== 0;
+  return { save, blocked, confirmDifference };
+}

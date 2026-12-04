@@ -25,7 +25,10 @@ import type { TripReceiptJson } from '@/lib/queries/shopping-trips';
 import { cn } from '@/lib/utils';
 import { AlertTriangle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { planReceiptExit } from '@/lib/shopping/receipt-form';
+import type { UpdateLineInput } from '@/lib/validators/shopping.validator';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 
 /**
  * The receipt step (spec flow 4): copy prices from the paper receipt, one
@@ -38,7 +41,7 @@ export default function ReceiptPageClient({
   initialReceipt: TripReceiptJson;
 }) {
   const router = useRouter();
-  const { data: receipt = initialReceipt } = useReceipt(
+  const { data: receipt = initialReceipt, refetch } = useReceipt(
     initialReceipt.id,
     initialReceipt
   );
@@ -46,6 +49,20 @@ export default function ReceiptPageClient({
   const { mutate: deleteLine } = useDeleteLine(receipt.id);
   const { mutate: undo, isPending: undoing } = useUndoTrip(receipt.id);
   const [confirm, setConfirm] = useState<'done' | 'undo' | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  // What each row would save if its Save were tapped: Done saves them all.
+  const changes = useRef(new Map<string, UpdateLineInput | null | 'invalid'>());
+  const reportChanges = useCallback(
+    (lineId: string, change: UpdateLineInput | null | 'invalid') =>
+      changes.current.set(lineId, change),
+    []
+  );
+  useEffect(() => {
+    const ids = new Set(receipt.lines.map((line) => line.id));
+    for (const id of changes.current.keys()) {
+      if (!ids.has(id)) changes.current.delete(id);
+    }
+  }, [receipt.lines]);
 
   const currency = receipt.payment?.account.currency ?? null;
   const money = (amount: number) =>
@@ -55,12 +72,47 @@ export default function ReceiptPageClient({
 
   const leave = () => router.push('/shopping');
 
+  /**
+   * Done and the back link: save every typed change first (nothing typed is
+   * dropped), refuse while a line cannot be read, then ask about a
+   * difference only once every line has a price.
+   */
+  const finishReceipt = async () => {
+    const plan = planReceiptExit(changes.current, receipt.totals);
+    if (plan.blocked > 0) {
+      toast.error(
+        `${plan.blocked} ${plan.blocked === 1 ? 'line has' : 'lines have'} a price or quantity that cannot be saved; fix it first.`
+      );
+      return;
+    }
+    let totals = receipt.totals;
+    if (plan.save.length > 0) {
+      setLeaving(true);
+      try {
+        for (const [lineId, data] of plan.save) {
+          await updateLine.mutateAsync({ lineId, data });
+        }
+        totals = (await refetch()).data?.totals ?? totals;
+      } catch {
+        // The hook already showed the error; stay on the page.
+        return;
+      } finally {
+        setLeaving(false);
+      }
+    }
+    if (planReceiptExit(new Map(), totals).confirmDifference) {
+      setConfirm('done');
+    } else {
+      leave();
+    }
+  };
+
   return (
     <div className="container mx-auto max-w-2xl px-4 py-6">
       <button
         type="button"
         className="min-h-11 text-sm text-gray-500"
-        onClick={() => (difference !== 0 ? setConfirm('done') : leave())}
+        onClick={finishReceipt}
       >
         ← Shopping list
       </button>
@@ -84,6 +136,7 @@ export default function ReceiptPageClient({
             }
             onSave={(data) => updateLine.mutate({ lineId: line.id, data })}
             onDelete={() => deleteLine(line.id)}
+            onChangesChange={(change) => reportChanges(line.id, change)}
           />
         ))}
       </ul>
@@ -137,7 +190,8 @@ export default function ReceiptPageClient({
         <Button
           type="button"
           className="h-11 flex-1"
-          onClick={() => (difference !== 0 ? setConfirm('done') : leave())}
+          disabled={leaving}
+          onClick={finishReceipt}
         >
           Done
         </Button>
@@ -157,7 +211,7 @@ export default function ReceiptPageClient({
             <AlertDialogDescription>
               {confirm === 'undo'
                 ? 'Its items go back on the list, unticked. The expense stays; delete it from Transactions if it was wrong.'
-                : `The items differ from what was paid by ${money(difference)} (a bag, a discount, a line not typed). The expense is not changed.`}
+                : `Every line has a price, and together they differ from what was paid by ${money(difference)} (a bag, a discount, a line not typed). The expense is not changed.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -170,7 +224,7 @@ export default function ReceiptPageClient({
                   : leave()
               }
             >
-              {confirm === 'undo' ? 'Undo trip' : 'Save anyway'}
+              {confirm === 'undo' ? 'Undo trip' : 'Leave anyway'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -1,5 +1,9 @@
 import type { ReceiptLineJson } from '@/lib/queries/shopping-trips';
-import { lineChanges, lineDraft } from '@/lib/shopping/receipt-form';
+import {
+  lineChanges,
+  lineDraft,
+  planReceiptExit,
+} from '@/lib/shopping/receipt-form';
 import { describe, expect, it } from 'vitest';
 
 const line: ReceiptLineJson = {
@@ -87,5 +91,57 @@ describe('lineChanges', () => {
     expect(
       lineChanges(line, { ...lineDraft(line), brand: ' Brand A ' })
     ).toBeNull();
+  });
+});
+
+describe('planReceiptExit', () => {
+  const totals = { itemsTotal: 10, difference: 0, unpriced: 0 };
+
+  it('saves every changed line before leaving', () => {
+    expect(
+      planReceiptExit(
+        new Map<string, ReturnType<typeof lineChanges>>([
+          ['a', { price: 2 }],
+          ['b', null],
+          ['c', { quantity: 1, unit: 'KG' }],
+        ]),
+        totals
+      )
+    ).toEqual({
+      save: [
+        ['a', { price: 2 }],
+        ['c', { quantity: 1, unit: 'KG' }],
+      ],
+      blocked: 0,
+      confirmDifference: false,
+    });
+  });
+
+  it('blocks leaving while a line cannot be read', () => {
+    expect(
+      planReceiptExit(new Map([['a', 'invalid' as const]]), totals).blocked
+    ).toBe(1);
+  });
+
+  it('asks about a difference only once every line has a price', () => {
+    expect(
+      planReceiptExit(new Map(), { itemsTotal: 8, difference: 2, unpriced: 0 })
+        .confirmDifference
+    ).toBe(true);
+    expect(
+      planReceiptExit(new Map(), { itemsTotal: 8, difference: 2, unpriced: 1 })
+        .confirmDifference
+    ).toBe(false);
+    expect(planReceiptExit(new Map(), null).confirmDifference).toBe(false);
+  });
+
+  it('does not ask about the difference while lines still need saving', () => {
+    expect(
+      planReceiptExit(new Map([['a', { price: 2 }]]), {
+        itemsTotal: 8,
+        difference: 2,
+        unpriced: 0,
+      }).confirmDifference
+    ).toBe(false);
   });
 });

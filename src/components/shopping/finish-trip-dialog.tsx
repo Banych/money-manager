@@ -127,6 +127,7 @@ export default function FinishTripDialog({
           close(false);
           router.push(`/shopping/trips/${id}`);
         },
+        onError: () => setExpenseId(null),
       }
     );
   };
