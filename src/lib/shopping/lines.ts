@@ -59,7 +59,10 @@ export async function updateLine(
   });
 }
 
-/** Removes a receipt line, under the trip's lock. */
+/**
+ * Removes a receipt line, under the trip's lock. A line that came from the
+ * list puts its item back on the list, unticked: it was not bought.
+ */
 export async function deleteLine(
   db: TripClient,
   householdId: string,
@@ -67,7 +70,11 @@ export async function deleteLine(
 ): Promise<void> {
   const line = await db.purchaseLine.findFirst({
     where: { id: lineId, householdId },
-    select: { tripId: true, product: { select: { kindId: true } } },
+    select: {
+      tripId: true,
+      listItemId: true,
+      product: { select: { kindId: true } },
+    },
   });
   if (!line) throw lineNotFound();
   await db.$transaction(async (tx) => {
@@ -78,6 +85,12 @@ export async function deleteLine(
       where: { id: lineId, tripId: line.tripId, householdId },
     });
     if (count === 0) throw lineNotFound();
+    if (line.listItemId) {
+      await tx.shoppingListItem.updateMany({
+        where: { id: line.listItemId, tripId: line.tripId, householdId },
+        data: { tripId: null, checkedAt: null, checkedById: null },
+      });
+    }
   });
 }
 

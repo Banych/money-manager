@@ -220,7 +220,10 @@ describe('getPendingTrips', () => {
     const trips = await getPendingTrips('h');
 
     expect(db.shoppingTrip.findMany.mock.calls[0][0]).toMatchObject({
-      where: { householdId: 'h', lines: { some: { price: null } } },
+      where: {
+        householdId: 'h',
+        OR: [{ lines: { some: { price: null } } }, { lines: { none: {} } }],
+      },
       orderBy: { createdAt: 'desc' },
       take: 20,
     });

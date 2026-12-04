@@ -6,10 +6,17 @@ import { useAddLine } from '@/hooks/useShoppingTrips';
 import { normalizeName } from '@/lib/shopping/names';
 import { parsePriceInput } from '@/lib/shopping/receipt-form';
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 /** "+ Add line": something bought that was not on the list. */
-export default function AddReceiptLineForm({ tripId }: { tripId: string }) {
+export default function AddReceiptLineForm({
+  tripId,
+  onTypingChange,
+}: {
+  tripId: string;
+  /** Whether something is typed here but not added, for Done. */
+  onTypingChange: (typing: boolean) => void;
+}) {
   const [kindText, setKindText] = useState('');
   const [brand, setBrand] = useState('');
   const [priceText, setPriceText] = useState('');
@@ -19,6 +26,9 @@ export default function AddReceiptLineForm({ tripId }: { tripId: string }) {
   const price = parsePriceInput(priceText);
   const priceInvalid = price !== undefined && Number.isNaN(price);
   const canAdd = kindName !== '' && !priceInvalid && !isPending;
+  const typing =
+    kindText.trim() !== '' || brand.trim() !== '' || priceText.trim() !== '';
+  useEffect(() => onTypingChange(typing), [typing, onTypingChange]);
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();

@@ -50,6 +50,10 @@ export default function ReceiptPageClient({
   const { mutate: undo, isPending: undoing } = useUndoTrip(receipt.id);
   const [confirm, setConfirm] = useState<'done' | 'undo' | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const addFormTyping = useRef(false);
+  const reportAddFormTyping = useCallback((typing: boolean) => {
+    addFormTyping.current = typing;
+  }, []);
   // What each row would save if its Save were tapped: Done saves them all.
   const changes = useRef(new Map<string, UpdateLineInput | null | 'invalid'>());
   const reportChanges = useCallback(
@@ -78,6 +82,10 @@ export default function ReceiptPageClient({
    * difference only once every line has a price.
    */
   const finishReceipt = async () => {
+    if (addFormTyping.current) {
+      toast.error('Add or clear the line under "Not on the list" first.');
+      return;
+    }
     const plan = planReceiptExit(changes.current, receipt.totals);
     if (plan.blocked > 0) {
       toast.error(
@@ -142,7 +150,10 @@ export default function ReceiptPageClient({
       </ul>
 
       <div className="mt-4">
-        <AddReceiptLineForm tripId={receipt.id} />
+        <AddReceiptLineForm
+          tripId={receipt.id}
+          onTypingChange={reportAddFormTyping}
+        />
       </div>
 
       {receipt.totals && receipt.payment && (

@@ -14,6 +14,7 @@ import type { TripClient } from '@/lib/shopping/trips';
 const tx = {
   $queryRaw: vi.fn(),
   purchaseLine: { updateMany: vi.fn(), deleteMany: vi.fn(), create: vi.fn() },
+  shoppingListItem: { updateMany: vi.fn() },
 };
 const dbMock = {
   purchaseLine: { findFirst: vi.fn() },
@@ -27,6 +28,7 @@ const db = dbMock as unknown as TripClient;
 beforeEach(() => {
   tx.$queryRaw.mockReset().mockResolvedValue([{ id: 'trip-1' }]);
   for (const f of Object.values(tx.purchaseLine)) f.mockReset();
+  tx.shoppingListItem.updateMany.mockReset();
   dbMock.purchaseLine.findFirst.mockReset();
   dbMock.productKind.findFirst.mockReset();
   findOrCreateProduct.mockReset();
@@ -114,6 +116,21 @@ describe('updateLine', () => {
 });
 
 describe('deleteLine', () => {
+  it('puts the list item of a deleted line back on the list, unticked', async () => {
+    dbMock.purchaseLine.findFirst.mockResolvedValue({
+      tripId: 'trip-1',
+      listItemId: 'item-1',
+      product: { kindId: 'k' },
+    });
+
+    await deleteLine(db, 'h', 'line-1');
+
+    expect(tx.shoppingListItem.updateMany).toHaveBeenCalledWith({
+      where: { id: 'item-1', tripId: 'trip-1', householdId: 'h' },
+      data: { tripId: null, checkedAt: null, checkedById: null },
+    });
+  });
+
   it('deletes the line under the trip lock', async () => {
     dbMock.purchaseLine.findFirst.mockResolvedValue({
       tripId: 'trip-1',

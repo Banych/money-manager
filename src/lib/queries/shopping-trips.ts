@@ -237,12 +237,19 @@ export interface PendingTripJson {
   lineCount: number;
 }
 
-/** The household's trips with at least one unpriced line, newest first. */
+/**
+ * The household's trips still waiting for their receipt, newest first: with
+ * an unpriced line, or with no lines left.
+ */
 export async function getPendingTrips(
   householdId: string
 ): Promise<PendingTripJson[]> {
   const trips = await db.shoppingTrip.findMany({
-    where: { householdId, lines: { some: { price: null } } },
+    // An unpriced line, or no lines left at all (it can still be undone).
+    where: {
+      householdId,
+      OR: [{ lines: { some: { price: null } } }, { lines: { none: {} } }],
+    },
     select: {
       id: true,
       createdAt: true,
