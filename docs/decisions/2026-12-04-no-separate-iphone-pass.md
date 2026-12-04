@@ -6,8 +6,8 @@ checks open for the iPhone.
 
 ## Context
 
-Every Milestone 1 phone check passed on Android and on desktop on
-2026-12-03. The same checks were still open for the iPhone: the fast-entry
+The fast-entry and install checks passed on Android, and the monthly
+report's on Android and desktop, on 2026-12-03. The same checks were still open for the iPhone: the fast-entry
 and monthly-report boxes, the install from Safari, and Google sign-in from
 the installed app (the plan's one unverified iOS risk). That kept the
 fast entry on a phone issue (#42) and the monthly report issue (#44) open
@@ -23,10 +23,13 @@ filed.
 
 ## Consequences
 
-- #42 and #44 close on the Android and desktop results; their iPhone boxes
+- The fast-entry (#42) and monthly-report (#44) issues close on the Android and desktop results; their iPhone boxes
   are dropped from `docs/browser-checks.md`, as are the install-to-the-home-screen
   (#43) ones.
 - Sign-in from the app installed on an iPhone stays unverified until Vlad's partner
-  installs it. If it fails, the install section of the plan is reopened.
+  installs it. If it fails, the install section of the plan is reopened; note the page it
+  ends on and any `error=` value (a separate cookie store on iOS would more
+  likely show `error=OAuthCallback` than a quiet sign-out) in a findings note
+  before changing anything.
 - The plan's "Both must install and work" still holds as the goal; only the
   pre-trial check on the iPhone is skipped.
