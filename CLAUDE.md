@@ -324,7 +324,8 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   finish wait in `localStorage` (`money-manager:shopping-queue:<userId>`)
   when the browser is offline, the request gets no answer, or earlier
   changes still wait (so nothing overtakes them), and are sent in order on
-  load, `online`, refocus and every 30 s. A queued add shows under the id
+  load, `online`, refocus and every 30 s by `ShoppingQueueSync` in the root
+  layout (any signed-in page: the installed app opens on `/dashboard`). A queued add shows under the id
   `local:<clientId>`; a tick of it waits for the add's real id. A 5xx is
   retried, then given up after 5; a 4xx drops the change (a tick's 404/409
   quietly, a finish's kept as a failed draft). Covers a list opened before
