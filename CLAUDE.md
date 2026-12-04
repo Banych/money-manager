@@ -39,7 +39,17 @@ fetches annotations, with the run still going (2026-12-02, PR 97); before
 reading an exit 1 as a failed run, check `gh run view <id> --json
 status,conclusion` and watch again. A push to a branch
 without a PR runs no CI, and neither does retargeting a PR to `master`: push a
-commit, or close and reopen it, to get a run. Vercel (project
+commit, or close and reopen it, to get a run. Stacked PRs (GitHub's stacks, a
+preview; the shopping list went in as one, PRs 117–124 on 2026-12-04) behave
+differently. `quality` runs on every PR in the stack, even those whose base
+is another branch. `gh pr merge` refuses them ("must be merged using the
+asynchronous merge REST API"): merge from the bottom with `gh api -X PUT
+repos/Banych/money-manager/pulls/<n>/merge-async -f merge_method=merge -f
+sha=<head sha>`, then poll `…/merge-async/<uuid>` until `merged`. It still
+makes a merge commit. GitHub then rebases the next PR onto `master` and runs
+`quality` on it; wait for `CLEAN` before merging that one. `gh` appends a
+"hint:" block to some outputs, which breaks `--json` parsing; send stderr to
+`/dev/null`. Vercel (project
 `money-manager`) deploys a preview for each PR and comments on it.
 Dependabot (`.github/dependabot.yml`) opens grouped npm minor and patch updates
 weekly and GitHub Actions updates monthly, each held back by a cooldown after

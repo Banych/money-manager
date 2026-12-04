@@ -111,3 +111,20 @@ Cut from `feat/shopping-export`, so it is PR 6 in the stack. Plan
   started.
 - GitHub issues for the shopping list do not exist yet; draft them for
   approval before the PRs.
+
+## Shipped (2026-12-04, later the same day)
+
+- Issues #114 (list, trips, receipts, offline, export), #115 (price
+  comparison) and #116 (audit fixes) were posted. All three are closed by the
+  merges.
+- Vlad ran both shopping migrations on `prod`, `20261204120000_shopping_list`
+  and `20261204130000_purchase_line_household_index`, with a one-off script
+  that refused anything but those two pending. `migrate status` afterwards
+  said "up to date".
+- PRs #117–#124 went in as a GitHub stack, merged bottom-up through the
+  async merge API (CLAUDE.md, CI). `master` at `db1f2be` has exactly the
+  reviewed tree of `feat/shopping-browse-fixes`; `quality` passed, and
+  Vercel deployed it to production (READY).
+- Still owed: the phone checks in `docs/browser-checks.md` (now against
+  production), removing the `nonprod` seeds, and rotating the `nonprod`
+  connection string.
