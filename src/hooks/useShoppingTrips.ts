@@ -132,6 +132,16 @@ export function useFinishTrip(userId: string) {
         );
         return { id: null };
       };
+      // Attaching needs the server now; while online with earlier changes
+      // waiting, send those first so the finish takes their ticks.
+      if (input.payment.mode === 'attach' && isOnline() && mustQueue(userId)) {
+        await flushShoppingQueue(queryClient, userId);
+        if (mustQueue(userId)) {
+          throw new Error(
+            'Changes made without signal are still being sent; try again in a moment, or choose "Log it now".'
+          );
+        }
+      }
       if (mustQueue(userId)) return queue();
       try {
         return await finishTripRequest(input);

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => ({
+  deleteListItem: vi.fn(),
   addListItem: vi.fn(),
   setItemChecked: vi.fn(),
   finishTripRequest: vi.fn(),
@@ -8,6 +9,7 @@ const m = vi.hoisted(() => ({
 vi.mock('@/lib/shopping/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/shopping/client')>()),
   addListItem: m.addListItem,
+  deleteListItem: m.deleteListItem,
   setItemChecked: m.setItemChecked,
   finishTripRequest: m.finishTripRequest,
 }));
@@ -62,6 +64,12 @@ beforeEach(() => {
 });
 
 describe('classifySendError', () => {
+  it('keeps changes when the session is gone (401), to send after signing in', () => {
+    expect(
+      classifySendError(new ShoppingRequestError('Unauthorized', 401))
+    ).toBe('network');
+  });
+
   it('reads a failed fetch as network, a 5xx as server, a refusal as refused', () => {
     expect(classifySendError(new TypeError('Failed to fetch'))).toBe('network');
     expect(
@@ -199,6 +207,31 @@ describe('flushQueue', () => {
     expect(fifth.refused).toEqual(['Internal Server Error']);
     expect(fifth.sent).toBe(1);
     expect(s.get().changes).toEqual([]);
+  });
+
+  it('deletes an item whose add was cancelled while it was being sent', async () => {
+    const s = store(enqueue(EMPTY_QUEUE, add));
+    m.addListItem.mockImplementation(async () => {
+      // The user deletes the offline item while its add is on its way.
+      s.save({ ...s.get(), changes: [] });
+      return { id: 'item-9' };
+    });
+    m.deleteListItem.mockResolvedValue(undefined);
+
+    await flushQueue(s);
+
+    expect(m.deleteListItem).toHaveBeenCalledWith('item-9');
+  });
+
+  it('runs inside the lock it is given (one run across tabs)', async () => {
+    const s = store(enqueue(EMPTY_QUEUE, add));
+    m.addListItem.mockResolvedValue({ id: 'item-9' });
+    const lock = vi.fn(async (run: () => Promise<unknown>) => run());
+
+    await flushQueue(s, lock as unknown as Parameters<typeof flushQueue>[1]);
+
+    expect(lock).toHaveBeenCalledTimes(1);
+    expect(m.addListItem).toHaveBeenCalledTimes(1);
   });
 
   it('runs once at a time: a second flush while one runs shares it', async () => {

@@ -88,6 +88,16 @@ export default function ShoppingPageClient({
           </Button>
         </div>
       )}
+      {queue.changes.map((change) =>
+        change.type === 'finish' ? (
+          <p
+            key={change.id}
+            className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+          >
+            Trip at {change.shopName}: waiting to send.
+          </p>
+        ) : null
+      )}
       {queue.failed.map((failed) => (
         <div
           key={failed.id}

@@ -1,5 +1,6 @@
 import {
   addListItem,
+  deleteListItem,
   finishTripRequest,
   setItemChecked,
   ShoppingRequestError,
@@ -34,6 +35,8 @@ export function classifySendError(
   error: unknown
 ): 'network' | 'server' | { refused: string } {
   if (error instanceof ShoppingRequestError) {
+    // Signed out meanwhile: keep the change for after signing in again.
+    if (error.status === 401) return 'network';
     return error.status < 500 ? { refused: error.message } : 'server';
   }
   return 'network';
@@ -90,6 +93,18 @@ interface QueueStore {
 
 let running: Promise<{ sent: number; refused: string[] }> | null = null;
 
+type Lock = <T>(run: () => Promise<T>) => Promise<T>;
+
+/**
+ * One run across the browser's tabs (Web Locks), or in this tab only where
+ * they are missing: two tabs sending the same queue could send a tick and
+ * its untick out of order.
+ */
+const browserLock: Lock = (run) =>
+  typeof navigator !== 'undefined' && navigator.locks
+    ? navigator.locks.request('money-manager:shopping-queue', run)
+    : run();
+
 /**
  * Sends the queue in order until it is empty or a change gets no answer (or
  * a server error, counted; the fifth gives the change up).
@@ -98,10 +113,11 @@ let running: Promise<{ sent: number; refused: string[] }> | null = null;
  * run is going shares that run.
  */
 export function flushQueue(
-  store: QueueStore
+  store: QueueStore,
+  lock: Lock = browserLock
 ): Promise<{ sent: number; refused: string[] }> {
   if (running) return running;
-  running = (async () => {
+  running = lock(async () => {
     let sent = 0;
     const refused: string[] = [];
     try {
@@ -118,7 +134,17 @@ export function flushQueue(
           }
           outcome = { kind: 'refused', message: outcome.message };
         }
-        store.save(settleChange(store.load(), change.id, outcome));
+        const current = store.load();
+        if (
+          change.type === 'add' &&
+          outcome.kind === 'sent' &&
+          outcome.itemId &&
+          !current.changes.some((c) => c.id === change.id)
+        ) {
+          // Deleted on this phone while its add was on its way.
+          await deleteListItem(outcome.itemId).catch(() => undefined);
+        }
+        store.save(settleChange(current, change.id, outcome));
         if (outcome.kind === 'sent') sent += 1;
         else refused.push(outcome.message);
       }
@@ -126,6 +152,6 @@ export function flushQueue(
       running = null;
     }
     return { sent, refused };
-  })();
+  });
   return running;
 }

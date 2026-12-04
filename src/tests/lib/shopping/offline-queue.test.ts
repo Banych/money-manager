@@ -228,3 +228,84 @@ describe('dropLocalItem', () => {
     expect(dropLocalItem(state, 'c1').changes.map((c) => c.id)).toEqual(['q9']);
   });
 });
+
+describe('settling an add that is refused', () => {
+  it('drops the ticks queued for its local id too, so nothing waits on it for ever', () => {
+    const other: QueuedChange = {
+      id: 'q9',
+      at: 'z',
+      type: 'tick',
+      itemId: 'item-5',
+      checked: true,
+    };
+    let state = enqueue(enqueue(enqueue(EMPTY_QUEUE, add), tickLocal), other);
+
+    state = settleChange(state, 'q1', {
+      kind: 'refused',
+      message: 'Kind not found',
+    });
+
+    expect(state.changes.map((c) => c.id)).toEqual(['q9']);
+  });
+});
+
+describe('the resolved map', () => {
+  it('forgets an id once no queued change names it', () => {
+    let state = enqueue(enqueue(EMPTY_QUEUE, add), tickLocal);
+    state = settleChange(state, 'q1', { kind: 'sent', itemId: 'item-9' });
+    expect(state.resolved).toEqual({ c1: 'item-9' });
+
+    state = settleChange(state, 'q2', { kind: 'sent' });
+    expect(state.resolved).toEqual({});
+  });
+});
+
+describe('a queued finish on the list', () => {
+  const item = (
+    id: string,
+    overrides: Partial<ShoppingListItemJson> = {}
+  ): ShoppingListItemJson => ({
+    id,
+    clientId: null,
+    kind: { id: 'k-' + id, name: id, category: null },
+    product: null,
+    quantity: null,
+    unit: null,
+    note: null,
+    addedBy: 'Partner',
+    checkedAt: null,
+    checkedBy: null,
+    checkedById: null,
+    createdAt: '2026-12-04T09:00:00.000Z',
+    ...overrides,
+  });
+
+  it("takes the user's ticked items off the list, as the server will", () => {
+    const mine = item('milk', {
+      checkedAt: 'x',
+      checkedById: 'me',
+      checkedBy: 'Vlad',
+    });
+    const theirs = item('eggs', {
+      checkedAt: 'x',
+      checkedById: 'partner',
+      checkedBy: 'P',
+    });
+    const later: QueuedChange = {
+      id: 'q4',
+      at: 'later',
+      type: 'tick',
+      itemId: 'tea',
+      checked: true,
+    };
+    const state = enqueue(enqueue(EMPTY_QUEUE, finish), later);
+
+    const list = applyQueueToList([mine, theirs, item('tea')], state, {
+      id: 'me',
+      name: 'Vlad',
+    });
+
+    expect(list.map((i) => i.id)).toEqual(['eggs', 'tea']);
+    expect(list[1].checkedById).toBe('me');
+  });
+});

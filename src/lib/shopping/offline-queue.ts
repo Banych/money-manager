@@ -178,27 +178,50 @@ export function settleChange(
 ): QueueState {
   const change = state.changes.find((c) => c.id === id);
   if (!change) return state;
-  const changes = state.changes.filter((c) => c.id !== id);
+  let changes = state.changes.filter((c) => c.id !== id);
+  let resolved = state.resolved;
+  let failed = state.failed;
   if (outcome.kind === 'sent') {
-    const resolved =
-      change.type === 'add' && outcome.itemId
-        ? { ...state.resolved, [change.input.clientId]: outcome.itemId }
-        : state.resolved;
-    return { ...state, changes, resolved };
+    if (change.type === 'add' && outcome.itemId) {
+      resolved = { ...resolved, [change.input.clientId]: outcome.itemId };
+    }
+  } else if (change.type === 'add') {
+    // The item will never exist: what was queued for it goes too, or a
+    // tick waiting for its id would block the queue for ever.
+    const local = localItemId(change.input.clientId);
+    changes = changes.filter((c) => !(c.type === 'tick' && c.itemId === local));
+  } else if (change.type === 'finish') {
+    failed = [
+      ...failed,
+      {
+        id: change.id,
+        message: outcome.message,
+        at: change.at,
+        shopName: change.shopName,
+      },
+    ];
   }
-  const failed =
-    change.type === 'finish'
-      ? [
-          ...state.failed,
-          {
-            id: change.id,
-            message: outcome.message,
-            at: change.at,
-            shopName: change.shopName,
-          },
-        ]
-      : state.failed;
-  return { ...state, changes, failed };
+  return { changes, resolved: pruneResolved(resolved, changes), failed };
+}
+
+/** Only the ids a queued change still names are kept. */
+function pruneResolved(
+  resolved: Record<string, string>,
+  changes: QueuedChange[]
+): Record<string, string> {
+  const named = new Set(
+    changes.flatMap((c) =>
+      c.type === 'tick' && c.itemId.startsWith(LOCAL_PREFIX)
+        ? [c.itemId.slice(LOCAL_PREFIX.length)]
+        : []
+    )
+  );
+  const kept = Object.entries(resolved).filter(([clientId]) =>
+    named.has(clientId)
+  );
+  return kept.length === Object.keys(resolved).length
+    ? resolved
+    : Object.fromEntries(kept);
 }
 
 /** The change after one more server error (5xx). */
@@ -235,8 +258,9 @@ export function discardFailed(state: QueueState, id: string): QueueState {
 
 /**
  * The list as this phone should show it: pending adds appear (with their
- * local id, at the end) unless the server already has them, and pending
- * ticks and unticks are applied, in queue order.
+ * local id, at the end) unless the server already has them, pending ticks
+ * and unticks are applied, and a pending finish takes the user's ticked
+ * items off the list as the server will, all in queue order.
  */
 export function applyQueueToList(
   list: ShoppingListItemJson[],
@@ -270,6 +294,10 @@ export function applyQueueToList(
           createdAt: change.at,
         },
       ];
+    } else if (change.type === 'finish') {
+      result = result.filter(
+        (item) => !(item.checkedAt !== null && item.checkedById === user.id)
+      );
     } else if (change.type === 'tick') {
       const id = resolveItemId(state, change.itemId) ?? change.itemId;
       result = result.map((item) =>

@@ -46,10 +46,10 @@ describe('trip fetch wrappers', () => {
     };
 
     expect(await finishTripRequest(input)).toEqual({ id: 'trip-1' });
-    expect(fetchMock).toHaveBeenCalledWith(
-      '/api/shopping/trips',
-      jsonInit('POST', input)
-    );
+    expect(fetchMock).toHaveBeenCalledWith('/api/shopping/trips', {
+      ...jsonInit('POST', input),
+      signal: expect.any(AbortSignal),
+    });
   });
 
   it('reads pending trips, a receipt, shops, products and expenses', async () => {
