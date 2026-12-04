@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/select';
 import type { QuantityUnit } from '@/generated/prisma';
 import { useAddListItem, useKindSuggestions } from '@/hooks/useShoppingList';
+import { useProducts } from '@/hooks/useShoppingTrips';
 import type { ProductCategoryJson } from '@/lib/queries/shopping';
 import type { KindSuggestion } from '@/lib/shopping/client';
 import {
@@ -41,6 +42,8 @@ interface AddListItemFormProps {
 export default function AddListItemForm({ categories }: AddListItemFormProps) {
   const [name, setName] = useState('');
   const [picked, setPicked] = useState<KindSuggestion | null>(null);
+  // A specific product of the picked kind, optional (spec flow 1).
+  const [productId, setProductId] = useState<string | null>(null);
   const [categoryId, setCategoryId] = useState(NO_CATEGORY);
   const [showMore, setShowMore] = useState(false);
   const [quantityText, setQuantityText] = useState('');
@@ -64,6 +67,9 @@ export default function AddListItemForm({ categories }: AddListItemFormProps) {
   // existing kind would briefly look new and offer a category it ignores.
   const suggestionsSettled = picked !== null || (typed === name && !isFetching);
   const isNewKind = normalized !== '' && !kind && suggestionsSettled;
+  const { data: products = [] } = useProducts(kind?.id ?? null);
+  const namedProducts = products.filter((p) => p.brand || p.name);
+  const chosenProduct = namedProducts.find((p) => p.id === productId);
   const quantity = parseQuantityInput(quantityText);
   const quantityInvalid = quantity !== undefined && Number.isNaN(quantity);
   const canSubmit = normalized !== '' && !quantityInvalid && !isPending;
@@ -85,6 +91,7 @@ export default function AddListItemForm({ categories }: AddListItemFormProps) {
     setNote(next.note);
     if (next.name === '') {
       setPicked(null);
+      setProductId(null);
       setCategoryId(NO_CATEGORY);
     }
     nameRef.current?.focus();
@@ -100,7 +107,10 @@ export default function AddListItemForm({ categories }: AddListItemFormProps) {
         // by the server instead of adding the item twice.
         clientId: crypto.randomUUID(),
         ...(kind
-          ? { kindId: kind.id }
+          ? {
+              kindId: kind.id,
+              ...(chosenProduct ? { productId: chosenProduct.id } : {}),
+            }
           : {
               kindName: normalized,
               ...(categoryId !== NO_CATEGORY ? { categoryId } : {}),
@@ -130,6 +140,7 @@ export default function AddListItemForm({ categories }: AddListItemFormProps) {
           onChange={(event) => {
             setName(event.target.value);
             setPicked(null);
+            setProductId(null);
           }}
           placeholder="Add an item, e.g. milk"
           aria-label="Item"
@@ -174,6 +185,34 @@ export default function AddListItemForm({ categories }: AddListItemFormProps) {
             </li>
           ))}
         </ul>
+      )}
+
+      {namedProducts.length > 0 && (
+        <div
+          className="flex flex-wrap gap-2"
+          role="radiogroup"
+          aria-label="Which one"
+        >
+          {[
+            { id: null, label: 'Any' },
+            ...namedProducts.map((p) => ({
+              id: p.id,
+              label: [p.brand, p.name].filter(Boolean).join(' · '),
+            })),
+          ].map((option) => (
+            <Button
+              key={option.id ?? 'any'}
+              type="button"
+              role="radio"
+              aria-checked={productId === option.id}
+              variant={productId === option.id ? 'default' : 'outline'}
+              className="h-11"
+              onClick={() => setProductId(option.id)}
+            >
+              {option.label}
+            </Button>
+          ))}
+        </div>
       )}
 
       {isNewKind && (

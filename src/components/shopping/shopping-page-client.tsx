@@ -1,7 +1,10 @@
 'use client';
 
 import AddListItemForm from '@/components/shopping/add-list-item-form';
+import FinishTripDialog from '@/components/shopping/finish-trip-dialog';
+import PendingTrips from '@/components/shopping/pending-trips';
 import ShoppingListRow from '@/components/shopping/shopping-list-row';
+import { Button } from '@/components/ui/button';
 import EmptyState from '@/components/ui/empty-state';
 import {
   useDeleteListItem,
@@ -12,13 +15,16 @@ import type {
   ProductCategoryJson,
   ShoppingListItemJson,
 } from '@/lib/queries/shopping';
+import type { PendingTripJson } from '@/lib/queries/shopping-trips';
 import { groupShoppingList } from '@/lib/shopping/list-view';
 import { ShoppingCart } from 'lucide-react';
+import { useState } from 'react';
 
 interface ShoppingPageClientProps {
   userId: string;
   initialItems: ShoppingListItemJson[];
   initialCategories: ProductCategoryJson[];
+  initialPendingTrips: PendingTripJson[];
 }
 
 /** The shared shopping list: add at the top, sections by category below. */
@@ -26,13 +32,19 @@ export default function ShoppingPageClient({
   userId,
   initialItems,
   initialCategories,
+  initialPendingTrips,
 }: ShoppingPageClientProps) {
+  const [finishing, setFinishing] = useState(false);
   const { data: items = [] } = useShoppingList(initialItems);
   const { data: categories = [] } = useProductCategories(initialCategories);
   const { mutate: deleteItem } = useDeleteListItem(userId);
 
   const groups = groupShoppingList(items);
   const ticked = items.filter((item) => item.checkedAt !== null).length;
+  // A trip takes only your own ticks (shopping spec, both shopping at once).
+  const myTicked = items.filter(
+    (item) => item.checkedAt !== null && item.checkedById === userId
+  ).length;
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-6">
@@ -46,6 +58,23 @@ export default function ShoppingPageClient({
       </div>
 
       <AddListItemForm categories={categories} />
+
+      {myTicked > 0 && (
+        <Button
+          type="button"
+          className="mt-4 h-11 w-full"
+          onClick={() => setFinishing(true)}
+        >
+          Finish trip ({myTicked})
+        </Button>
+      )}
+      <FinishTripDialog
+        open={finishing}
+        onOpenChange={setFinishing}
+        tickedCount={myTicked}
+      />
+
+      <PendingTrips initialTrips={initialPendingTrips} />
 
       {groups.length === 0 ? (
         <EmptyState

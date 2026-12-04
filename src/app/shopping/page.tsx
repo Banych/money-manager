@@ -1,6 +1,7 @@
 import ShoppingPageClient from '@/components/shopping/shopping-page-client';
 import { getAuthSession } from '@/lib/auth';
 import { getProductCategories, getShoppingList } from '@/lib/queries/shopping';
+import { getPendingTrips } from '@/lib/queries/shopping-trips';
 import { redirect } from 'next/navigation';
 
 export default async function ShoppingPage() {
@@ -9,9 +10,10 @@ export default async function ShoppingPage() {
     redirect('/auth/signin');
   }
 
-  const [items, categories] = await Promise.all([
+  const [items, categories, pendingTrips] = await Promise.all([
     getShoppingList(session.user.householdId),
     getProductCategories(session.user.householdId),
+    getPendingTrips(session.user.householdId),
   ]);
 
   return (
@@ -19,6 +21,7 @@ export default async function ShoppingPage() {
       userId={session.user.id}
       initialItems={items}
       initialCategories={categories}
+      initialPendingTrips={pendingTrips}
     />
   );
 }
