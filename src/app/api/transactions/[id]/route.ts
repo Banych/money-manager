@@ -72,6 +72,17 @@ export async function PUT(
         throw new Error('NOT_FOUND');
       }
 
+      // An expense that pays for a shopping trip stays an expense: the
+      // receipt and the price comparisons read it as what was paid. Checked
+      // under the row lock, which a trip's attach takes too.
+      if (parsed.type === 'INCOME') {
+        const trip = await prisma.shoppingTrip.findFirst({
+          where: { transactionId: id },
+          select: { id: true },
+        });
+        if (trip) throw new Error('TRIP_EXPENSE');
+      }
+
       const targetAccountId = parsed.accountId ?? existing.accountId;
       const isMove = targetAccountId !== existing.accountId;
       // Lock order: the transaction row (above), then accounts sorted by id,
@@ -138,6 +149,15 @@ export async function PUT(
     }
     if (error instanceof Error && error.message === 'ACCOUNT_NOT_FOUND') {
       return NextResponse.json({ error: 'Account not found' }, { status: 404 });
+    }
+    if (error instanceof Error && error.message === 'TRIP_EXPENSE') {
+      return NextResponse.json(
+        {
+          error:
+            'This expense pays for a shopping trip, so it stays an expense',
+        },
+        { status: 400 }
+      );
     }
     if (error instanceof Error && error.message === 'CURRENCY_MISMATCH') {
       return NextResponse.json(
