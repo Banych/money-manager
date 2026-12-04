@@ -37,6 +37,13 @@ model Household {
   createdAt         DateTime           @default(now())
   users             User[]
   financialAccounts FinancialAccount[]
+  productCategories ProductCategory[]
+  productKinds      ProductKind[]
+  products          Product[]
+  shops             Shop[]
+  shoppingListItems ShoppingListItem[]
+  shoppingTrips     ShoppingTrip[]
+  purchaseLines     PurchaseLine[]
 }
 
 model User {
@@ -55,6 +62,9 @@ model User {
   // Nullable: a user gets their household at first sign-in.
   householdId       String?
   household         Household?         @relation(fields: [householdId], references: [id])
+  listItemsAdded    ShoppingListItem[] @relation("ListItemAddedBy")
+  listItemsChecked  ShoppingListItem[] @relation("ListItemCheckedBy")
+  tripsCreated      ShoppingTrip[]     @relation("TripCreatedBy")
 }
 
 model Account {
@@ -114,20 +124,170 @@ enum TransactionType {
 }
 
 model Transaction {
-  id          String           @id @default(cuid())
-  amount      Decimal          @db.Decimal(14, 2)
-  description String?
-  date        DateTime         @default(now())
-  type        TransactionType
-  category    String?
-  accountId   String
-  account     FinancialAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  userId      String
-  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  receiptUrl  String?          @db.Text
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  id           String           @id @default(cuid())
+  amount       Decimal          @db.Decimal(14, 2)
+  description  String?
+  date         DateTime         @default(now())
+  type         TransactionType
+  category     String?
+  accountId    String
+  account      FinancialAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  receiptUrl   String?          @db.Text
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  // The shopping trip this expense paid for, if any (shopping spec).
+  shoppingTrip ShoppingTrip?
 
   @@index([accountId, date])
   @@index([userId, date])
+}
+
+// Shopping list, receipts and price history
+// (docs/superpowers/specs/2026-12-04-shopping-list-and-prices-design.md).
+// Names are trimmed and whitespace-collapsed by the app before a write; their
+// case-insensitive unique indexes exist only in the migration's SQL
+// (prisma/migrations/20261204120000_shopping_list), because Prisma cannot
+// express an index on lower(name).
+
+enum QuantityUnit {
+  G
+  KG
+  ML
+  L
+  PCS
+}
+
+// Unique on (householdId, lower(name)): ProductCategory_householdId_name_ci_key,
+// in the migration's SQL only.
+model ProductCategory {
+  id          String        @id @default(cuid())
+  householdId String
+  household   Household     @relation(fields: [householdId], references: [id])
+  name        String
+  // Order of the list's sections (shop aisles).
+  sortOrder   Int           @default(0)
+  kinds       ProductKind[]
+
+  @@index([householdId])
+}
+
+// What the list and recipes name ("Chicken wings").
+// Unique on (householdId, lower(name)): ProductKind_householdId_name_ci_key,
+// in the migration's SQL only.
+model ProductKind {
+  id          String             @id @default(cuid())
+  householdId String
+  household   Household          @relation(fields: [householdId], references: [id])
+  name        String
+  categoryId  String?
+  category    ProductCategory?   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  products    Product[]
+  listItems   ShoppingListItem[]
+
+  @@index([householdId])
+}
+
+// A kind from one brand, with a free name ("marinated") and tags. Brand and
+// name both null is the kind's one "unspecified" product.
+// Unique on (kindId, lower(coalesce(brand, '')), lower(coalesce(name, ''))):
+// Product_kind_brand_name_ci_key, in the migration's SQL only.
+model Product {
+  id          String             @id @default(cuid())
+  householdId String
+  household   Household          @relation(fields: [householdId], references: [id])
+  kindId      String
+  kind        ProductKind        @relation(fields: [kindId], references: [id])
+  brand       String?
+  name        String?
+  tags        String[]
+  createdAt   DateTime           @default(now())
+  listItems   ShoppingListItem[]
+  lines       PurchaseLine[]
+
+  @@index([householdId])
+  @@index([kindId])
+}
+
+// Unique on (householdId, lower(name)): Shop_householdId_name_ci_key, in the
+// migration's SQL only.
+model Shop {
+  id          String         @id @default(cuid())
+  householdId String
+  household   Household      @relation(fields: [householdId], references: [id])
+  name        String
+  trips       ShoppingTrip[]
+
+  @@index([householdId])
+}
+
+model ShoppingListItem {
+  id           String        @id @default(cuid())
+  // Set by a phone that added the item offline: a resend is a no-op.
+  clientId     String?
+  householdId  String
+  household    Household     @relation(fields: [householdId], references: [id])
+  kindId       String
+  kind         ProductKind   @relation(fields: [kindId], references: [id])
+  productId    String?
+  product      Product?      @relation(fields: [productId], references: [id], onDelete: Restrict)
+  quantity     Decimal?      @db.Decimal(12, 3)
+  unit         QuantityUnit?
+  note         String?
+  addedById    String
+  addedBy      User          @relation("ListItemAddedBy", fields: [addedById], references: [id])
+  // Ticked in the shop, and by whom: a trip takes only its finisher's ticks.
+  checkedAt    DateTime?
+  checkedById  String?
+  checkedBy    User?         @relation("ListItemCheckedBy", fields: [checkedById], references: [id])
+  // Set when a trip takes the item: it is off the list from then on.
+  tripId       String?
+  trip         ShoppingTrip? @relation(fields: [tripId], references: [id], onDelete: SetNull)
+  createdAt    DateTime      @default(now())
+  purchaseLine PurchaseLine?
+
+  @@unique([householdId, clientId])
+  @@index([householdId, tripId])
+}
+
+model ShoppingTrip {
+  id            String             @id @default(cuid())
+  // Set by a phone that finished the trip offline: a resend is a no-op.
+  clientId      String?
+  householdId   String
+  household     Household          @relation(fields: [householdId], references: [id])
+  shopId        String
+  shop          Shop               @relation(fields: [shopId], references: [id])
+  // The expense that paid for it. The trip's total is that amount.
+  transactionId String?            @unique
+  transaction   Transaction?       @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  createdById   String
+  createdBy     User               @relation("TripCreatedBy", fields: [createdById], references: [id])
+  createdAt     DateTime           @default(now())
+  items         ShoppingListItem[]
+  lines         PurchaseLine[]
+
+  @@unique([householdId, clientId])
+  @@index([householdId])
+}
+
+// One receipt line: a row of a product's price history.
+model PurchaseLine {
+  id          String            @id @default(cuid())
+  householdId String
+  household   Household         @relation(fields: [householdId], references: [id])
+  tripId      String
+  trip        ShoppingTrip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product           @relation(fields: [productId], references: [id])
+  listItemId  String?           @unique
+  listItem    ShoppingListItem? @relation(fields: [listItemId], references: [id], onDelete: SetNull)
+  quantity    Decimal?          @db.Decimal(12, 3)
+  unit        QuantityUnit?
+  // Null until the receipt step.
+  price       Decimal?          @db.Decimal(14, 2)
+
+  @@index([productId])
+  @@index([tripId])
 }
