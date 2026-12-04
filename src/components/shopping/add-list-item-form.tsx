@@ -32,6 +32,7 @@ const controlClass = 'h-11';
 
 interface AddListItemFormProps {
   categories: ProductCategoryJson[];
+  userId: string;
 }
 
 /**
@@ -39,7 +40,10 @@ interface AddListItemFormProps {
  * optional category), and optionally a quantity, unit and note. What was
  * typed stays when the server refuses, so nothing has to be typed twice.
  */
-export default function AddListItemForm({ categories }: AddListItemFormProps) {
+export default function AddListItemForm({
+  categories,
+  userId,
+}: AddListItemFormProps) {
   const [name, setName] = useState('');
   const [picked, setPicked] = useState<KindSuggestion | null>(null);
   // A specific product of the picked kind, optional (spec flow 1).
@@ -51,7 +55,7 @@ export default function AddListItemForm({ categories }: AddListItemFormProps) {
   const [note, setNote] = useState('');
   const nameRef = useRef<HTMLInputElement>(null);
 
-  const { mutate: addItem, isPending } = useAddListItem();
+  const { mutate: addItem, isPending } = useAddListItem(userId);
   // One suggestion request per pause in typing, not per key.
   const [typed] = useDebouncedValue(name, 200);
   const { data: suggestions = [], isFetching } = useKindSuggestions(
@@ -106,6 +110,7 @@ export default function AddListItemForm({ categories }: AddListItemFormProps) {
         // One id per submit: a retry after a lost answer is then recognised
         // by the server instead of adding the item twice.
         clientId: crypto.randomUUID(),
+        previewName: kind?.name ?? normalized,
         ...(kind
           ? {
               kindId: kind.id,

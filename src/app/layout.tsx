@@ -1,6 +1,7 @@
 import MobileNav from '@/components/mobile-nav';
 import Navigation from '@/components/navigation';
 import Providers from '@/components/providers/';
+import ShoppingQueueSync from '@/components/shopping/shopping-queue-sync';
 import { APP_ICON_BACKGROUND } from '@/lib/app-icon';
 import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
@@ -94,6 +95,7 @@ export default function RootLayout({
       >
         <Providers>
           <Navigation />
+          <ShoppingQueueSync />
           {children}
           <MobileNav />
           {newAccountModal}

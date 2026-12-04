@@ -279,6 +279,24 @@ elsewhere) and the server render were checked on `nonprod` from the phone
 - [ ] "Receipts to enter" on the list links each pending trip.
 - [ ] Landing page and sign-in page list the shopping list.
 
+## Shopping without signal (branch `feat/shopping-offline`, not merged)
+
+The queue was run against `nonprod` from the phone through the real
+modules (2026-12-04: send in order, resend without duplicates); these need
+a phone in airplane mode.
+
+- [ ] Open the list, switch on airplane mode: tick and untick items, add
+      "bread"; each shows at once, with "N changes waiting to send".
+- [ ] Still offline, tick "bread" and Finish trip: only "Log it now" is
+      offered; finishing says it is saved on the phone and stays on the
+      list.
+- [ ] Close the app, switch airplane mode off, open it again: the badge
+      empties within a few seconds, the trip appears under "Receipts to
+      enter" (listed by the day it was sent), its expense in Transactions is
+      dated when it was finished, and the other phone shows the changes.
+- [ ] Delete an item added offline before the signal is back: it never
+      reaches the other phone.
+
 ## Cleanup
 
 - [ ] Delete the `Smoke` transactions, then set each `Smoke` account's

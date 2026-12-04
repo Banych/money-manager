@@ -80,7 +80,9 @@ export default function ShoppingListRow({
         <p className="text-xs text-gray-400">
           {checked
             ? `✓ ${tickedBy ?? 'ticked'}`
-            : item.addedBy && `added by ${item.addedBy}`}
+            : item.id.startsWith('local:')
+              ? 'waiting to send'
+              : item.addedBy && `added by ${item.addedBy}`}
         </p>
       </div>
 

@@ -1,0 +1,164 @@
+import {
+  EMPTY_QUEUE,
+  enqueue,
+  localItemId,
+  queueKey,
+  resolveItemId,
+  settleChange,
+  type QueuedChange,
+} from '@/lib/shopping/offline-queue';
+import { shouldQueue } from '@/lib/shopping/offline-sync';
+import { ShoppingRequestError } from '@/lib/shopping/client';
+import { createQueueStore } from '@/lib/shopping/queue-store';
+import { describe, expect, it, vi } from 'vitest';
+
+const memoryStorage = () => {
+  const data = new Map<string, string>();
+  return {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => void data.set(k, v),
+    data,
+  };
+};
+const change: QueuedChange = {
+  id: 'q1',
+  at: 'a',
+  type: 'tick',
+  itemId: 'item-1',
+  checked: true,
+};
+
+describe('createQueueStore', () => {
+  it('reads, updates, saves and notifies', () => {
+    const storage = memoryStorage();
+    const store = createQueueStore(() => storage);
+    const listener = vi.fn();
+    const unsubscribe = store.subscribe(listener);
+
+    expect(store.snapshot('u1')).toBe(EMPTY_QUEUE);
+    store.update('u1', (state) => enqueue(state, change));
+
+    expect(store.snapshot('u1').changes).toEqual([change]);
+    expect(JSON.parse(storage.data.get(queueKey('u1'))!).changes).toEqual([
+      change,
+    ]);
+    expect(listener).toHaveBeenCalledTimes(1);
+    unsubscribe();
+  });
+
+  it('keeps the same snapshot object until something changes (for useSyncExternalStore)', () => {
+    const store = createQueueStore(() => memoryStorage());
+    expect(store.snapshot('u1')).toBe(store.snapshot('u1'));
+  });
+
+  it('re-reads storage when another tab wrote it', () => {
+    const storage = memoryStorage();
+    const store = createQueueStore(() => storage);
+    store.snapshot('u1');
+
+    storage.setItem(
+      queueKey('u1'),
+      JSON.stringify(enqueue(EMPTY_QUEUE, change))
+    );
+    store.reload();
+
+    expect(store.snapshot('u1').changes).toEqual([change]);
+  });
+
+  it('reads storage itself for a send, not a stale copy', () => {
+    const storage = memoryStorage();
+    const store = createQueueStore(() => storage);
+    store.snapshot('u1');
+    storage.setItem(
+      queueKey('u1'),
+      JSON.stringify(enqueue(EMPTY_QUEUE, change))
+    );
+
+    expect(store.read('u1').changes).toEqual([change]);
+  });
+
+  it("updates from storage, so another tab's changes are kept", () => {
+    const storage = memoryStorage();
+    const store = createQueueStore(() => storage);
+    store.snapshot('u1');
+    storage.setItem(
+      queueKey('u1'),
+      JSON.stringify(enqueue(EMPTY_QUEUE, change))
+    );
+
+    store.update('u1', (state) => enqueue(state, { ...change, id: 'q2' }));
+
+    expect(store.snapshot('u1').changes.map((c) => c.id)).toEqual(['q1', 'q2']);
+  });
+
+  it('keeps changes in memory when storage refuses to save', () => {
+    const data = new Map<string, string>();
+    const refusing = {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: () => {
+        throw new Error('full');
+      },
+    };
+    const store = createQueueStore(() => refusing);
+
+    store.update('u1', (state) => enqueue(state, change));
+    store.update('u1', (state) => enqueue(state, { ...change, id: 'q2' }));
+
+    expect(store.read('u1').changes.map((c) => c.id)).toEqual(['q1', 'q2']);
+  });
+
+  it('keeps an in-memory queue through a reload (another tab wrote storage)', () => {
+    const refusing = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('full');
+      },
+    };
+    const store = createQueueStore(() => refusing);
+    store.update('u1', (state) => enqueue(state, change));
+
+    store.reload();
+
+    expect(store.snapshot('u1').changes).toEqual([change]);
+  });
+
+  it("keeps a sent add's id through the store once the queue is otherwise empty", () => {
+    const storage = memoryStorage();
+    const store = createQueueStore(() => storage);
+    const add: QueuedChange = {
+      id: 'a1',
+      at: 'x',
+      type: 'add',
+      input: { clientId: 'c1', kindName: 'Bread' },
+      preview: { kindName: 'Bread' },
+    };
+    store.update('u1', (state) => enqueue(state, add));
+    store.update('u1', (state) =>
+      settleChange(state, 'a1', { kind: 'sent', itemId: 'srv-1' })
+    );
+
+    expect(resolveItemId(store.read('u1'), localItemId('c1'))).toBe('srv-1');
+  });
+
+  it('works with no storage at all (server render)', () => {
+    const store = createQueueStore(() => null);
+    store.update('u1', (state) => enqueue(state, change));
+    expect(store.snapshot('u1').changes).toEqual([change]);
+  });
+});
+
+describe('shouldQueue', () => {
+  it('queues when offline or when the request got no answer', () => {
+    expect(shouldQueue(new Error('anything'), false)).toBe(true);
+    expect(shouldQueue(new TypeError('Failed to fetch'), true)).toBe(true);
+  });
+
+  it('does not queue a refusal or a server error while online', () => {
+    expect(
+      shouldQueue(new ShoppingRequestError('Already bought', 409), true)
+    ).toBe(false);
+    expect(
+      shouldQueue(new ShoppingRequestError('Bad gateway', 502), true)
+    ).toBe(false);
+  });
+});

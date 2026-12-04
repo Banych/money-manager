@@ -65,6 +65,16 @@ async function ensureOk(response: Response): Promise<Response> {
   throw new ShoppingRequestError(message, response.status);
 }
 
+/**
+ * How long a change that can wait in the offline queue may take: on a weak
+ * signal a request can hang without failing, and a hung one is never
+ * queued. A change cut off here may still have been saved; the queue's
+ * resend is safe (`clientId` for adds and finishes, ticks are idempotent).
+ */
+export const WRITE_TIMEOUT_MS = 10_000;
+
+const timeLimit = () => ({ signal: AbortSignal.timeout(WRITE_TIMEOUT_MS) });
+
 const json = (body: unknown): RequestInit => ({
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body),
@@ -80,6 +90,7 @@ export async function addListItem(
   const response = await fetch('/api/shopping/items', {
     method: 'POST',
     ...json(data),
+    ...timeLimit(),
   });
   return (await ensureOk(response)).json();
 }
@@ -93,6 +104,7 @@ export async function setItemChecked(
     {
       method: 'PATCH',
       ...json({ checked }),
+      ...timeLimit(),
     }
   );
   return (await ensureOk(response)).json();
@@ -105,7 +117,7 @@ export async function setItemChecked(
 export async function deleteListItem(id: string): Promise<void> {
   const response = await fetch(
     `/api/shopping/items/${encodeURIComponent(id)}`,
-    { method: 'DELETE' }
+    { method: 'DELETE', ...timeLimit() }
   );
   if (response.status === 404) return;
   await ensureOk(response);
@@ -140,6 +152,7 @@ export async function finishTripRequest(
   const response = await fetch('/api/shopping/trips', {
     method: 'POST',
     ...json(input),
+    ...timeLimit(),
   });
   return (await ensureOk(response)).json();
 }

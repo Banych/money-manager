@@ -1,5 +1,6 @@
 import ShoppingPageClient from '@/components/shopping/shopping-page-client';
 import { getAuthSession } from '@/lib/auth';
+import { authorName } from '@/lib/author';
 import { getProductCategories, getShoppingList } from '@/lib/queries/shopping';
 import { getPendingTrips } from '@/lib/queries/shopping-trips';
 import { redirect } from 'next/navigation';
@@ -19,6 +20,10 @@ export default async function ShoppingPage() {
   return (
     <ShoppingPageClient
       userId={session.user.id}
+      userName={authorName({
+        name: session.user.name ?? null,
+        email: session.user.email ?? '',
+      })}
       initialItems={items}
       initialCategories={categories}
       initialPendingTrips={pendingTrips}

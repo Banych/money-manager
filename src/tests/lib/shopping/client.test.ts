@@ -45,7 +45,7 @@ describe('fetch wrappers', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/shopping/items');
   });
 
-  it('adds an item as JSON', async () => {
+  it('adds an item as JSON, with a time limit', async () => {
     fetchMock.mockResolvedValue(answer(201, { id: 'item-1' }));
 
     await addListItem({ kindName: 'Milk', quantity: 1.5, unit: 'L' });
@@ -54,6 +54,7 @@ describe('fetch wrappers', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ kindName: 'Milk', quantity: 1.5, unit: 'L' }),
+      signal: expect.any(AbortSignal),
     });
   });
 
@@ -66,6 +67,7 @@ describe('fetch wrappers', () => {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ checked: true }),
+      signal: expect.any(AbortSignal),
     });
   });
 
@@ -75,6 +77,7 @@ describe('fetch wrappers', () => {
     await expect(deleteListItem('item-1')).resolves.toBeUndefined();
     expect(fetchMock).toHaveBeenCalledWith('/api/shopping/items/item-1', {
       method: 'DELETE',
+      signal: expect.any(AbortSignal),
     });
   });
 
