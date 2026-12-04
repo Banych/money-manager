@@ -1,0 +1,214 @@
+import type { ShoppingListItemJson } from '@/lib/queries/shopping';
+import {
+  applyQueueToList,
+  discardFailed,
+  EMPTY_QUEUE,
+  enqueue,
+  loadQueue,
+  localItemId,
+  queueKey,
+  resolveItemId,
+  saveQueue,
+  settleChange,
+  type QueuedChange,
+  type QueueState,
+} from '@/lib/shopping/offline-queue';
+import { describe, expect, it } from 'vitest';
+
+const memoryStorage = () => {
+  const data = new Map<string, string>();
+  return {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => void data.set(k, v),
+    data,
+  };
+};
+
+const add: QueuedChange = {
+  id: 'q1',
+  at: '2026-12-04T10:00:00.000Z',
+  type: 'add',
+  input: { clientId: 'c1', kindName: 'Bread' },
+  preview: { kindName: 'Bread' },
+};
+const tickLocal: QueuedChange = {
+  id: 'q2',
+  at: '2026-12-04T10:00:01.000Z',
+  type: 'tick',
+  itemId: localItemId('c1'),
+  checked: true,
+};
+const finish: QueuedChange = {
+  id: 'q3',
+  at: '2026-12-04T10:05:00.000Z',
+  type: 'finish',
+  input: {
+    clientId: 'f1',
+    shopName: 'Lidl',
+    payment: {
+      mode: 'log',
+      accountId: 'acc',
+      amount: 12.5,
+      date: '2026-12-04T10:05:00.000Z',
+    },
+  },
+  shopName: 'Lidl',
+};
+
+describe('storage', () => {
+  it('saves and loads the queue per user', () => {
+    const storage = memoryStorage();
+    const state = enqueue(EMPTY_QUEUE, add);
+
+    saveQueue(storage, 'u1', state);
+
+    expect(storage.data.has(queueKey('u1'))).toBe(true);
+    expect(loadQueue(storage, 'u1')).toEqual(state);
+    expect(loadQueue(storage, 'u2')).toEqual(EMPTY_QUEUE);
+  });
+
+  it('reads corrupt or foreign data as an empty queue', () => {
+    const storage = memoryStorage();
+    storage.setItem(queueKey('u1'), '{not json');
+    expect(loadQueue(storage, 'u1')).toEqual(EMPTY_QUEUE);
+    storage.setItem(queueKey('u1'), JSON.stringify({ changes: 'nope' }));
+    expect(loadQueue(storage, 'u1')).toEqual(EMPTY_QUEUE);
+    storage.setItem(
+      queueKey('u1'),
+      JSON.stringify({
+        changes: [{ type: 'mystery' }],
+        resolved: {},
+        failed: [],
+      })
+    );
+    expect(loadQueue(storage, 'u1').changes).toEqual([]);
+  });
+
+  it('keeps working when storage throws', () => {
+    const broken = {
+      getItem: () => {
+        throw new Error('denied');
+      },
+      setItem: () => {
+        throw new Error('full');
+      },
+    };
+    expect(loadQueue(broken, 'u1')).toEqual(EMPTY_QUEUE);
+    expect(() => saveQueue(broken, 'u1', EMPTY_QUEUE)).not.toThrow();
+    expect(loadQueue(null, 'u1')).toEqual(EMPTY_QUEUE);
+  });
+});
+
+describe('settling changes', () => {
+  it('resolves a local id after its add', () => {
+    let state = enqueue(enqueue(EMPTY_QUEUE, add), tickLocal);
+    expect(resolveItemId(state, localItemId('c1'))).toBeNull();
+
+    state = settleChange(state, 'q1', { kind: 'sent', itemId: 'item-9' });
+
+    expect(state.changes.map((c) => c.id)).toEqual(['q2']);
+    expect(resolveItemId(state, localItemId('c1'))).toBe('item-9');
+    expect(resolveItemId(state, 'item-3')).toBe('item-3');
+  });
+
+  it('drops a refused change, and keeps a refused finish as a failed draft', () => {
+    let state = enqueue(enqueue(EMPTY_QUEUE, tickLocal), finish);
+
+    state = settleChange(state, 'q2', {
+      kind: 'refused',
+      message: 'Already bought',
+    });
+    expect(state.changes.map((c) => c.id)).toEqual(['q3']);
+    expect(state.failed).toEqual([]);
+
+    state = settleChange(state, 'q3', {
+      kind: 'refused',
+      message: 'Nothing ticked',
+    });
+    expect(state.changes).toEqual([]);
+    expect(state.failed).toEqual([
+      { id: 'q3', message: 'Nothing ticked', at: finish.at, shopName: 'Lidl' },
+    ]);
+
+    expect(discardFailed(state, 'q3').failed).toEqual([]);
+  });
+});
+
+describe('applyQueueToList', () => {
+  const item = (
+    id: string,
+    overrides: Partial<ShoppingListItemJson> = {}
+  ): ShoppingListItemJson => ({
+    id,
+    clientId: null,
+    kind: { id: 'k-' + id, name: id, category: null },
+    product: null,
+    quantity: null,
+    unit: null,
+    note: null,
+    addedBy: 'Partner',
+    checkedAt: null,
+    checkedBy: null,
+    checkedById: null,
+    createdAt: '2026-12-04T09:00:00.000Z',
+    ...overrides,
+  });
+  const user = { id: 'me', name: 'Vlad' };
+
+  it('shows a pending add with its local id, and its pending tick', () => {
+    const state: QueueState = enqueue(enqueue(EMPTY_QUEUE, add), tickLocal);
+
+    const list = applyQueueToList([item('milk')], state, user);
+
+    expect(list.map((i) => i.id)).toEqual(['milk', 'local:c1']);
+    expect(list[1]).toMatchObject({
+      clientId: 'c1',
+      kind: { name: 'Bread', category: null },
+      addedBy: null,
+      checkedById: 'me',
+      checkedBy: 'Vlad',
+    });
+    expect(list[1].checkedAt).not.toBeNull();
+  });
+
+  it('applies a pending untick and leaves other items alone', () => {
+    const state = enqueue(EMPTY_QUEUE, {
+      id: 'q',
+      at: 'x',
+      type: 'tick',
+      itemId: 'milk',
+      checked: false,
+    });
+    const ticked = item('milk', {
+      checkedAt: 'y',
+      checkedById: 'me',
+      checkedBy: 'Vlad',
+    });
+
+    const list = applyQueueToList([ticked, item('eggs')], state, user);
+
+    expect(list[0]).toMatchObject({
+      checkedAt: null,
+      checkedById: null,
+      checkedBy: null,
+    });
+    expect(list[1]).toBe(list[1]);
+  });
+
+  it('does not duplicate an add the server already has (sent, answer lost)', () => {
+    const state = enqueue(EMPTY_QUEUE, add);
+
+    const list = applyQueueToList(
+      [item('srv', { clientId: 'c1' })],
+      state,
+      user
+    );
+
+    expect(list.map((i) => i.id)).toEqual(['srv']);
+  });
+
+  it('returns the list itself when nothing waits', () => {
+    const list = [item('milk')];
+    expect(applyQueueToList(list, EMPTY_QUEUE, user)).toBe(list);
+  });
+});

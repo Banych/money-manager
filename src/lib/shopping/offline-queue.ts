@@ -1,0 +1,255 @@
+import type { ShoppingListItemJson } from '@/lib/queries/shopping';
+import type {
+  CreateListItemInput,
+  FinishTripInput,
+} from '@/lib/validators/shopping.validator';
+
+/**
+ * Shopping changes made without signal, waiting on the phone to be sent in
+ * order (shopping spec, "Working without signal"). Pure functions over a
+ * plain state; the hooks keep it in `localStorage` and the sender
+ * (`offline-sync.ts`) works through it.
+ */
+
+/** One change waiting to be sent. */
+export type QueuedChange = { id: string; at: string } & (
+  | {
+      type: 'add';
+      input: CreateListItemInput & { clientId: string };
+      preview: { kindName: string };
+    }
+  | { type: 'tick'; itemId: string; checked: boolean }
+  | {
+      type: 'finish';
+      input: FinishTripInput & { clientId: string };
+      shopName: string;
+    }
+);
+
+/** A finish the server refused, kept so the user can read why and discard it. */
+export interface FailedChange {
+  id: string;
+  message: string;
+  at: string;
+  shopName: string;
+}
+
+export interface QueueState {
+  changes: QueuedChange[];
+  /** An offline add's clientId → the item id the server gave it. */
+  resolved: Record<string, string>;
+  failed: FailedChange[];
+}
+
+export const EMPTY_QUEUE: QueueState = {
+  changes: [],
+  resolved: {},
+  failed: [],
+};
+
+type ReadableStorage = Pick<Storage, 'getItem'>;
+type WritableStorage = Pick<Storage, 'setItem'>;
+
+export const queueKey = (userId: string) =>
+  `money-manager:shopping-queue:${userId}`;
+
+const LOCAL_PREFIX = 'local:';
+
+/** The id an item added offline has on this phone until its add is sent. */
+export const localItemId = (clientId: string) => LOCAL_PREFIX + clientId;
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+const isChange = (value: unknown): value is QueuedChange => {
+  if (!isObject(value)) return false;
+  if (typeof value.id !== 'string' || typeof value.at !== 'string')
+    return false;
+  switch (value.type) {
+    case 'add':
+      return (
+        isObject(value.input) &&
+        typeof value.input.clientId === 'string' &&
+        isObject(value.preview) &&
+        typeof value.preview.kindName === 'string'
+      );
+    case 'tick':
+      return (
+        typeof value.itemId === 'string' && typeof value.checked === 'boolean'
+      );
+    case 'finish':
+      return (
+        isObject(value.input) &&
+        typeof value.input.clientId === 'string' &&
+        typeof value.shopName === 'string'
+      );
+    default:
+      return false;
+  }
+};
+
+const isFailed = (value: unknown): value is FailedChange =>
+  isObject(value) &&
+  typeof value.id === 'string' &&
+  typeof value.message === 'string' &&
+  typeof value.at === 'string' &&
+  typeof value.shopName === 'string';
+
+/**
+ * The user's queue from storage. Anything unreadable (no storage, a throwing
+ * one, corrupt JSON, an unknown shape) reads as an empty queue, and unknown
+ * changes are dropped, so old or broken data never breaks the page.
+ */
+export function loadQueue(
+  storage: ReadableStorage | null,
+  userId: string
+): QueueState {
+  try {
+    const raw = storage?.getItem(queueKey(userId));
+    if (!raw) return EMPTY_QUEUE;
+    const parsed: unknown = JSON.parse(raw);
+    if (!isObject(parsed) || !Array.isArray(parsed.changes)) return EMPTY_QUEUE;
+    const resolved: Record<string, string> = {};
+    if (isObject(parsed.resolved)) {
+      for (const [clientId, itemId] of Object.entries(parsed.resolved)) {
+        if (typeof itemId === 'string') resolved[clientId] = itemId;
+      }
+    }
+    return {
+      changes: parsed.changes.filter(isChange),
+      resolved,
+      failed: Array.isArray(parsed.failed)
+        ? parsed.failed.filter(isFailed)
+        : [],
+    };
+  } catch {
+    return EMPTY_QUEUE;
+  }
+}
+
+/** Saves the queue; a storage that refuses (private mode, full) is ignored. */
+export function saveQueue(
+  storage: WritableStorage | null,
+  userId: string,
+  state: QueueState
+): void {
+  try {
+    storage?.setItem(queueKey(userId), JSON.stringify(state));
+  } catch {
+    // The change stays in memory for this visit.
+  }
+}
+
+export function enqueue(state: QueueState, change: QueuedChange): QueueState {
+  return { ...state, changes: [...state.changes, change] };
+}
+
+/**
+ * The server id for an item id a change names: a local id becomes the id its
+ * add got, or null while that add has not been sent; a server id stays.
+ */
+export function resolveItemId(
+  state: QueueState,
+  itemId: string
+): string | null {
+  if (!itemId.startsWith(LOCAL_PREFIX)) return itemId;
+  return state.resolved[itemId.slice(LOCAL_PREFIX.length)] ?? null;
+}
+
+/** What sending a change came to. */
+export type SendOutcome =
+  | { kind: 'sent'; itemId?: string }
+  | { kind: 'refused'; message: string };
+
+/**
+ * The queue after one change's answer: sent or refused, the change leaves
+ * the queue; a sent add records its server id; a refused finish is kept as
+ * a failed draft (the spec: "the phone keeps the draft and says so").
+ */
+export function settleChange(
+  state: QueueState,
+  id: string,
+  outcome: SendOutcome
+): QueueState {
+  const change = state.changes.find((c) => c.id === id);
+  if (!change) return state;
+  const changes = state.changes.filter((c) => c.id !== id);
+  if (outcome.kind === 'sent') {
+    const resolved =
+      change.type === 'add' && outcome.itemId
+        ? { ...state.resolved, [change.input.clientId]: outcome.itemId }
+        : state.resolved;
+    return { ...state, changes, resolved };
+  }
+  const failed =
+    change.type === 'finish'
+      ? [
+          ...state.failed,
+          {
+            id: change.id,
+            message: outcome.message,
+            at: change.at,
+            shopName: change.shopName,
+          },
+        ]
+      : state.failed;
+  return { ...state, changes, failed };
+}
+
+export function discardFailed(state: QueueState, id: string): QueueState {
+  return { ...state, failed: state.failed.filter((f) => f.id !== id) };
+}
+
+/**
+ * The list as this phone should show it: pending adds appear (with their
+ * local id, at the end) unless the server already has them, and pending
+ * ticks and unticks are applied, in queue order.
+ */
+export function applyQueueToList(
+  list: ShoppingListItemJson[],
+  state: QueueState,
+  user: { id: string; name: string | null }
+): ShoppingListItemJson[] {
+  if (state.changes.length === 0) return list;
+  let result = list;
+  for (const change of state.changes) {
+    if (change.type === 'add') {
+      const { clientId } = change.input;
+      if (result.some((item) => item.clientId === clientId)) continue;
+      result = [
+        ...result,
+        {
+          id: localItemId(clientId),
+          clientId,
+          kind: {
+            id: localItemId(clientId),
+            name: change.preview.kindName,
+            category: null,
+          },
+          product: null,
+          quantity: change.input.quantity ?? null,
+          unit: change.input.unit ?? null,
+          note: change.input.note ?? null,
+          addedBy: null,
+          checkedAt: null,
+          checkedBy: null,
+          checkedById: null,
+          createdAt: change.at,
+        },
+      ];
+    } else if (change.type === 'tick') {
+      const id = resolveItemId(state, change.itemId) ?? change.itemId;
+      result = result.map((item) =>
+        item.id === id || item.id === change.itemId
+          ? {
+              ...item,
+              checkedAt: change.checked ? change.at : null,
+              checkedById: change.checked ? user.id : null,
+              checkedBy: change.checked ? user.name : null,
+            }
+          : item
+      );
+    }
+  }
+  return result;
+}
