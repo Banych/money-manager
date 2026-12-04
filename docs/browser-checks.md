@@ -310,6 +310,27 @@ a phone in airplane mode.
 - [ ] Delete an item added offline before the signal is back: it never
       reaches the other phone.
 
+## Shopping audit fixes (branches `feat/shopping-entry-fixes` and `feat/shopping-browse-fixes`, not merged)
+
+Checked from the phone against `nonprod` on 2026-12-04, through the API and
+with headless Chromium: the receipt's add-line form, a new brand on the
+list, delete refused for a partner's tick, the recent shops, the prices
+index, the kind category round trip, and the income guard. These still need
+two signed-in phones:
+
+- [ ] Partner A ticks an item; on partner B's phone its delete button is
+      disabled and reads "in A's basket".
+- [ ] Add "Chicken wings" with a new brand, then add it again: the new brand
+      is a "Which one" choice the second time.
+- [ ] Type a brand, then change the item's name: the brand field empties.
+- [ ] Prices lists kinds by category, including kinds with "No prices yet".
+      A kind's page changes its category, and the list moves the item to
+      the new section within 15 s.
+- [ ] With six or more trips waiting for prices, "Receipts to enter" shows
+      five and "Show all (N)".
+- [ ] Edit a trip's expense to Income: refused with "This expense pays for
+      a shopping trip".
+
 ## Cleanup
 
 - [ ] Delete the `Smoke` transactions, then set each `Smoke` account's

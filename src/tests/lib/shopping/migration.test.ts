@@ -39,6 +39,17 @@ it('only adds', () => {
   expect(sql).not.toMatch(/\bDROP\b|ALTER COLUMN|RENAME/i);
 });
 
+it("indexes receipt lines by household, as the spec's model asks", () => {
+  const index = readFileSync(
+    'prisma/migrations/20261204130000_purchase_line_household_index/migration.sql',
+    'utf8'
+  );
+  expect(index).toMatch(
+    /CREATE INDEX "PurchaseLine_householdId_idx" ON "PurchaseLine"\("householdId"\)/
+  );
+  expect(index).not.toMatch(/\bDROP\b|ALTER COLUMN|RENAME/i);
+});
+
 it('holds only SQL', () => {
   expect(sql.trimStart()).toMatch(/^(--|CREATE)/);
   expect(sql).not.toMatch(/yarn run|Environment variables loaded/);

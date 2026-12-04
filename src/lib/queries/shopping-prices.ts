@@ -77,58 +77,126 @@ const rowsOf = (lines: LineRow[]) =>
 export interface PriceKindJson {
   id: string;
   name: string;
+  /** Empty for a kind never priced: it is listed for browsing. */
   best: { currency: string; per: UnitBase; value: number; shopName: string }[];
 }
 
-/** The household's kinds that have comparable prices, by name. */
-export async function getPriceKinds(
+/** A category on the prices index; `id` null holds the kinds without one. */
+export interface PriceCategoryJson {
+  id: string | null;
+  name: string;
+  kinds: PriceKindJson[];
+}
+
+const NO_CATEGORY_NAME = 'No category';
+
+/**
+ * Every kind of the household, by category (in list order, the kinds
+ * without one last), each by name with its cheapest current unit prices:
+ * the prices page is also where kinds are browsed (spec, "Category above
+ * the kind").
+ */
+export async function getPriceIndex(
   householdId: string
-): Promise<PriceKindJson[]> {
-  const lines = await db.purchaseLine.findMany({
-    where: comparable(householdId),
-    select: lineSelect,
-  });
-  const byKind = new Map<string, { name: string; lines: LineRow[] }>();
+): Promise<PriceCategoryJson[]> {
+  const [kinds, lines] = await Promise.all([
+    db.productKind.findMany({
+      where: { householdId },
+      select: {
+        id: true,
+        name: true,
+        category: { select: { id: true, name: true, sortOrder: true } },
+      },
+      orderBy: { name: 'asc' },
+    }),
+    db.purchaseLine.findMany({
+      where: comparable(householdId),
+      select: lineSelect,
+    }),
+  ]);
+  const linesByKind = new Map<string, LineRow[]>();
   for (const line of lines) {
-    const { id, name } = line.product.kind;
-    if (!byKind.has(id)) byKind.set(id, { name, lines: [] });
-    byKind.get(id)!.lines.push(line);
+    const kindId = line.product.kind.id;
+    const kindLines = linesByKind.get(kindId);
+    if (kindLines) kindLines.push(line);
+    else linesByKind.set(kindId, [line]);
   }
-  return [...byKind.entries()]
-    .map(([id, { name, lines: kindLines }]) => ({
+  const groups = new Map<
+    string | null,
+    PriceCategoryJson & { sortOrder: number }
+  >();
+  for (const kind of [...kinds].sort((a, b) => a.name.localeCompare(b.name))) {
+    const key = kind.category?.id ?? null;
+    let group = groups.get(key);
+    if (!group) {
+      group = {
+        id: key,
+        name: kind.category?.name ?? NO_CATEGORY_NAME,
+        sortOrder: kind.category?.sortOrder ?? Number.POSITIVE_INFINITY,
+        kinds: [],
+      };
+      groups.set(key, group);
+    }
+    group.kinds.push({
+      id: kind.id,
+      name: kind.name,
+      best: rankLatestPrices(rowsOf(linesByKind.get(kind.id) ?? [])).map(
+        (priceGroup) => ({
+          currency: priceGroup.currency,
+          per: priceGroup.per,
+          value: priceGroup.rows[0].unitPrice.value,
+          shopName: priceGroup.rows[0].shopName,
+        })
+      ),
+    });
+  }
+  return [...groups.values()]
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map(({ id, name, kinds: groupKinds }) => ({
       id,
       name,
-      best: rankLatestPrices(rowsOf(kindLines)).map((group) => ({
-        currency: group.currency,
-        per: group.per,
-        value: group.rows[0].unitPrice.value,
-        shopName: group.rows[0].shopName,
-      })),
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+      kinds: groupKinds,
+    }));
 }
 
 /** One kind's comparison: its ranked groups and the tags to filter by. */
 export interface KindComparisonJson {
-  kind: { id: string; name: string };
+  kind: { id: string; name: string; categoryId: string | null };
   groups: PriceGroup[];
   tags: string[];
+  /** Every product of the kind, priced or not, each to its own page. */
+  products: {
+    id: string;
+    brand: string | null;
+    name: string | null;
+    tags: string[];
+  }[];
 }
 
-/** The comparison for one of the household's kinds, or null. */
+/**
+ * The comparison for one of the household's kinds, or null; a kind with no
+ * prices yet has empty groups but still its category and products.
+ */
 export async function getKindComparison(
   householdId: string,
   kindId: string
 ): Promise<KindComparisonJson | null> {
   const kind = await db.productKind.findFirst({
     where: { id: kindId, householdId },
-    select: { id: true, name: true },
+    select: { id: true, name: true, categoryId: true },
   });
   if (!kind) return null;
-  const lines = await db.purchaseLine.findMany({
-    where: { ...comparable(householdId), product: { kindId } },
-    select: lineSelect,
-  });
+  const [lines, products] = await Promise.all([
+    db.purchaseLine.findMany({
+      where: { ...comparable(householdId), product: { kindId } },
+      select: lineSelect,
+    }),
+    db.product.findMany({
+      where: { householdId, kindId },
+      select: { id: true, brand: true, name: true, tags: true },
+      orderBy: [{ brand: 'asc' }, { name: 'asc' }],
+    }),
+  ]);
   const rows = rowsOf(lines);
   // One chip per tag whatever its case (the filter ignores case too).
   const byKey = new Map<string, string>();
@@ -138,7 +206,12 @@ export async function getKindComparison(
   const tags = [...byKey.values()].sort((a, b) =>
     a.localeCompare(b, undefined, { sensitivity: 'base' })
   );
-  return { kind, groups: rankLatestPrices(rows), tags };
+  return {
+    kind: { ...kind, categoryId: kind.categoryId ?? null },
+    groups: rankLatestPrices(rows),
+    tags,
+    products,
+  };
 }
 
 /** One priced purchase of a product. */

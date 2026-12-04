@@ -330,11 +330,17 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `/expenses`; their errors go through `handleShoppingError()`. The
   receipt's "Not on the list" form picks kinds like the list's add form (a
   new one asks its category; `addLine` takes `categoryId`).
-- Prices (spec flow 5): `/shopping/prices`, `/shopping/kinds/[id]` (ranked
-  per currency and unit base, `?tag=` filter) and `/shopping/products/[id]`
+- Prices (spec flow 5): `/shopping/prices` (every kind by category, priced
+  or not: kinds are browsed here, `getPriceIndex()`), `/shopping/kinds/[id]`
+  (ranked per currency and unit base, `?tag=` filter; below them every
+  product, and the kind's category, set through
+  `PATCH /api/shopping/kinds/[id]`) and `/shopping/products/[id]`
   (history, tags editor; `PATCH /api/shopping/products/[id]`), reading
   `src/lib/queries/shopping-prices.ts` over `rankLatestPrices()`
-  (`src/lib/shopping/compare.ts`).
+  (`src/lib/shopping/compare.ts`). The receipt's last price elsewhere is one
+  raw `DISTINCT ON` query per receipt (one newest line per kind and unit
+  base, no row cap). An expense that pays for a trip stays an expense: `PUT
+/api/transactions/[id]` answers 400 to `type: 'INCOME'`.
 - Without signal (`src/lib/shopping/offline-queue.ts`, `offline-sync.ts`,
   `queue-store.ts`, `src/hooks/useOfflineQueue.ts`): add, tick and a logged
   finish wait in `localStorage` (`money-manager:shopping-queue:<userId>`)

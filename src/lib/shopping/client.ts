@@ -226,6 +226,18 @@ export async function fetchAttachableExpenses(): Promise<
   return (await ensureOk(await fetch('/api/shopping/expenses'))).json();
 }
 
+/** Sets a kind's category (null for none); answers it as saved. */
+export async function setKindCategory(
+  kindId: string,
+  categoryId: string | null
+): Promise<{ categoryId: string | null }> {
+  const response = await fetch(`/api/shopping/kinds/${path(kindId)}`, {
+    method: 'PATCH',
+    ...json({ categoryId }),
+  });
+  return (await ensureOk(response)).json();
+}
+
 /** Replaces a product's tags; answers the tags as saved. */
 export async function setProductTags(
   productId: string,

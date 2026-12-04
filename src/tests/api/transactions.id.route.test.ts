@@ -9,6 +9,7 @@ const {
   lockAccountForBalanceWrite,
   recomputeAccountBalance,
   findFirst,
+  tripFind,
   calls,
 } = vi.hoisted(() => {
   const calls: string[] = [];
@@ -22,6 +23,7 @@ const {
     lockAccountForBalanceWrite: vi.fn(),
     recomputeAccountBalance: vi.fn(),
     findFirst: vi.fn(),
+    tripFind: vi.fn(),
   };
 });
 
@@ -37,6 +39,7 @@ vi.mock('@/lib/transactions/balance', async (importOriginal) => ({
 const prisma = {
   transaction: { update, delete: remove },
   financialAccount: { findMany },
+  shoppingTrip: { findFirst: tripFind },
 };
 vi.mock('@/lib/db', () => ({
   db: {
@@ -92,6 +95,7 @@ beforeEach(() => {
     { id: 'acc-a', currency: 'EUR' },
     { id: 'acc-b', currency: 'EUR' },
   ]);
+  tripFind.mockResolvedValue(null);
 });
 
 describe('PUT /api/transactions/[id]', () => {
@@ -246,6 +250,37 @@ describe('PUT /api/transactions/[id]', () => {
 
     expect((await putJson({ amount: 1 })).status).toBe(401);
     expect(update).not.toHaveBeenCalled();
+  });
+});
+
+describe('PUT /api/transactions/[id] on a shopping trip', () => {
+  it('refuses to make an expense that pays for a trip an income', async () => {
+    tripFind.mockResolvedValue({ id: 'trip-1' });
+
+    const response = await putJson({ type: 'INCOME' });
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toBe(
+      'This expense pays for a shopping trip, so it stays an expense'
+    );
+    expect(tripFind).toHaveBeenCalledWith({
+      where: { transactionId: transactionId },
+      select: { id: true },
+    });
+    // Checked under the transaction's lock, before anything is written.
+    expect(calls).toEqual(['lock:tx']);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('lets a trip expense be edited otherwise', async () => {
+    tripFind.mockResolvedValue({ id: 'trip-1' });
+
+    expect((await putJson({ amount: 20, type: 'EXPENSE' })).status).toBe(200);
+  });
+
+  it('makes an expense with no trip an income as before', async () => {
+    expect((await putJson({ type: 'INCOME' })).status).toBe(200);
+    expect(update.mock.calls[0][0].data.type).toBe('INCOME');
   });
 });
 
