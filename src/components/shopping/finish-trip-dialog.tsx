@@ -34,9 +34,11 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useOnline } from '@/hooks/useOnline';
 import { useState } from 'react';
 
 interface FinishTripDialogProps {
+  userId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** How many of the user's own ticked items the trip will take. */
@@ -51,6 +53,7 @@ type Mode = 'attach' | 'log';
  * step when done.
  */
 export default function FinishTripDialog({
+  userId,
   open,
   onOpenChange,
   tickedCount,
@@ -65,9 +68,13 @@ export default function FinishTripDialog({
   const [clientId, setClientId] = useState(() => crypto.randomUUID());
 
   const { data: shops = [] } = useShops(open);
-  const { data: expenses = [] } = useAttachableExpenses(open);
+
   const { data: accounts = [] } = useAccounts();
-  const { mutate: finish, isPending } = useFinishTrip();
+  const { mutate: finish, isPending } = useFinishTrip(userId);
+  // Without signal only "Log it now" works: attaching needs the server's list.
+  const online = useOnline();
+  const effectiveMode: Mode = online ? mode : 'log';
+  const { data: expenses = [] } = useAttachableExpenses(open && online);
 
   const shopName = normalizeName(shopText);
   const knownShop = shops.find(
@@ -86,7 +93,9 @@ export default function FinishTripDialog({
     amount !== undefined && !Number.isNaN(amount) && amount > 0;
   const expenseListed = expenses.some((expense) => expense.id === expenseId);
   const paymentReady =
-    mode === 'attach' ? expenseListed : accountId !== '' && amountValid;
+    effectiveMode === 'attach'
+      ? expenseListed
+      : accountId !== '' && amountValid;
   const canFinish = shopName !== '' && paymentReady && !isPending;
 
   // Closing starts the next opening afresh: a new id, nothing selected
@@ -104,23 +113,33 @@ export default function FinishTripDialog({
     if (!canFinish) return;
     finish(
       {
-        clientId,
-        ...(knownShop ? { shopId: knownShop.id } : { shopName }),
-        payment:
-          mode === 'attach'
-            ? { mode: 'attach', transactionId: expenseId! }
-            : {
-                mode: 'log',
-                accountId,
-                amount: amount!,
-                date: new Date().toISOString(),
-              },
+        shopName: knownShop?.name ?? shopName,
+        input: {
+          clientId,
+          ...(knownShop ? { shopId: knownShop.id } : { shopName }),
+          payment:
+            effectiveMode === 'attach'
+              ? { mode: 'attach', transactionId: expenseId! }
+              : {
+                  mode: 'log',
+                  accountId,
+                  amount: amount!,
+                  date: new Date().toISOString(),
+                },
+        },
       },
       {
         onSuccess: ({ id }) => {
+          if (id === null) {
+            toast.success(
+              'Trip saved on this phone; it will be sent when the signal is back.'
+            );
+            close(false);
+            return;
+          }
           const account = accounts.find((a) => a.id === accountId);
           toast.success(
-            mode === 'log'
+            effectiveMode === 'log'
               ? transactionAddedMessage('EXPENSE', amount!, account?.currency)
               : 'Trip saved with the expense already logged.'
           );
@@ -181,8 +200,14 @@ export default function FinishTripDialog({
             )}
           </div>
 
+          {!online && (
+            <p className="text-sm text-amber-700">
+              No signal: log the payment now; the trip is sent when the signal
+              is back.
+            </p>
+          )}
           <div
-            className="grid grid-cols-2 gap-2"
+            className={cn('grid grid-cols-2 gap-2', !online && 'hidden')}
             role="radiogroup"
             aria-label="Payment"
           >
@@ -196,8 +221,8 @@ export default function FinishTripDialog({
                 key={value}
                 type="button"
                 role="radio"
-                aria-checked={mode === value}
-                variant={mode === value ? 'default' : 'outline'}
+                aria-checked={effectiveMode === value}
+                variant={effectiveMode === value ? 'default' : 'outline'}
                 className="h-11"
                 onClick={() => setMode(value)}
               >
@@ -206,7 +231,7 @@ export default function FinishTripDialog({
             ))}
           </div>
 
-          {mode === 'log' ? (
+          {effectiveMode === 'log' ? (
             <div className="space-y-2">
               <Select
                 value={accountId}

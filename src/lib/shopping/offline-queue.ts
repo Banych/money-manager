@@ -213,6 +213,22 @@ export function countServerError(state: QueueState, id: string): QueueState {
   };
 }
 
+/**
+ * Cancels an item that exists only on this phone: its queued add and every
+ * tick queued for it (deleting it must not send it later).
+ */
+export function dropLocalItem(state: QueueState, clientId: string): QueueState {
+  const local = localItemId(clientId);
+  return {
+    ...state,
+    changes: state.changes.filter(
+      (change) =>
+        !(change.type === 'add' && change.input.clientId === clientId) &&
+        !(change.type === 'tick' && change.itemId === local)
+    ),
+  };
+}
+
 export function discardFailed(state: QueueState, id: string): QueueState {
   return { ...state, failed: state.failed.filter((f) => f.id !== id) };
 }

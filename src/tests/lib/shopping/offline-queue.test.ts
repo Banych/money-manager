@@ -2,6 +2,7 @@ import type { ShoppingListItemJson } from '@/lib/queries/shopping';
 import {
   applyQueueToList,
   discardFailed,
+  dropLocalItem,
   EMPTY_QUEUE,
   enqueue,
   loadQueue,
@@ -210,5 +211,20 @@ describe('applyQueueToList', () => {
   it('returns the list itself when nothing waits', () => {
     const list = [item('milk')];
     expect(applyQueueToList(list, EMPTY_QUEUE, user)).toBe(list);
+  });
+});
+
+describe('dropLocalItem', () => {
+  it('cancels an offline add and the ticks queued for it', () => {
+    const other: QueuedChange = {
+      id: 'q9',
+      at: 'z',
+      type: 'tick',
+      itemId: 'item-5',
+      checked: true,
+    };
+    const state = enqueue(enqueue(enqueue(EMPTY_QUEUE, add), tickLocal), other);
+
+    expect(dropLocalItem(state, 'c1').changes.map((c) => c.id)).toEqual(['q9']);
   });
 });

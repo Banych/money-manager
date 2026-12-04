@@ -13,6 +13,15 @@ import {
   type SendOutcome,
 } from '@/lib/shopping/offline-queue';
 
+/**
+ * Whether a change that failed should wait in the queue instead of showing
+ * an error: when the browser says it is offline, or the request got no
+ * answer at all. A refusal or a server error while online is a real error.
+ */
+export function shouldQueue(error: unknown, online: boolean): boolean {
+  return !online || classifySendError(error) === 'network';
+}
+
 /** How many server errors (5xx) a change gets before it is given up. */
 export const MAX_SERVER_ERRORS = 5;
 

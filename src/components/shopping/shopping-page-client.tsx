@@ -6,11 +6,15 @@ import PendingTrips from '@/components/shopping/pending-trips';
 import ShoppingListRow from '@/components/shopping/shopping-list-row';
 import { Button } from '@/components/ui/button';
 import EmptyState from '@/components/ui/empty-state';
+import { useAccounts } from '@/hooks/useAccounts';
+import { useOfflineQueue } from '@/hooks/useOfflineQueue';
 import {
   useDeleteListItem,
   useProductCategories,
   useShoppingList,
 } from '@/hooks/useShoppingList';
+import { useShops } from '@/hooks/useShoppingTrips';
+import { applyQueueToList } from '@/lib/shopping/offline-queue';
 import type {
   ProductCategoryJson,
   ShoppingListItemJson,
@@ -22,6 +26,8 @@ import { useState } from 'react';
 
 interface ShoppingPageClientProps {
   userId: string;
+  /** The user's name as the list shows it (\`authorName()\`). */
+  userName: string | null;
   initialItems: ShoppingListItemJson[];
   initialCategories: ProductCategoryJson[];
   initialPendingTrips: PendingTripJson[];
@@ -30,12 +36,22 @@ interface ShoppingPageClientProps {
 /** The shared shopping list: add at the top, sections by category below. */
 export default function ShoppingPageClient({
   userId,
+  userName,
   initialItems,
   initialCategories,
   initialPendingTrips,
 }: ShoppingPageClientProps) {
   const [finishing, setFinishing] = useState(false);
-  const { data: items = [] } = useShoppingList(initialItems);
+  const { data: serverItems = [] } = useShoppingList(initialItems);
+  const { state: queue, flush, discard } = useOfflineQueue(userId);
+  // Fetched while there is signal, so finishing works without it.
+  useAccounts();
+  useShops();
+  const items = applyQueueToList(serverItems, queue, {
+    id: userId,
+    name: userName,
+  });
+  const waiting = queue.changes.length;
   const { data: categories = [] } = useProductCategories(initialCategories);
   const { mutate: deleteItem } = useDeleteListItem(userId);
 
@@ -57,7 +73,46 @@ export default function ShoppingPageClient({
         )}
       </div>
 
-      <AddListItemForm categories={categories} />
+      {waiting > 0 && (
+        <div className="mb-3 flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <span>
+            {waiting} {waiting === 1 ? 'change' : 'changes'} waiting to send
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11"
+            onClick={() => void flush()}
+          >
+            Send now
+          </Button>
+        </div>
+      )}
+      {queue.failed.map((failed) => (
+        <div
+          key={failed.id}
+          role="alert"
+          className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900"
+        >
+          <span>
+            The trip at {failed.shopName} made without signal was not saved:{' '}
+            {failed.message}.
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 shrink-0"
+            onClick={() => discard(failed.id)}
+          >
+            Discard
+          </Button>
+        </div>
+      ))}
+
+      <AddListItemForm
+        categories={categories}
+        userId={userId}
+      />
 
       {myTicked > 0 && (
         <Button
@@ -69,6 +124,7 @@ export default function ShoppingPageClient({
         </Button>
       )}
       <FinishTripDialog
+        userId={userId}
         open={finishing}
         onOpenChange={setFinishing}
         tickedCount={myTicked}

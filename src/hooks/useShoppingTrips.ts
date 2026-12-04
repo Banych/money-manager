@@ -18,7 +18,12 @@ import {
   undoTripRequest,
   updateReceiptLine,
 } from '@/lib/shopping/client';
+import { enqueue } from '@/lib/shopping/offline-queue';
+import { shouldQueue } from '@/lib/shopping/offline-sync';
 import { retryShoppingChange } from '@/lib/shopping/query-sync';
+import { queueStore } from '@/lib/shopping/queue-store';
+import { flushShoppingQueue } from '@/hooks/useOfflineQueue';
+import { isOnline, mustQueue } from '@/hooks/useShoppingList';
 import type {
   AddLineInput,
   FinishTripInput,
@@ -94,13 +99,53 @@ export function useReceipt(tripId: string, initialData?: TripReceiptJson) {
   });
 }
 
-export function useFinishTrip() {
+/**
+ * Finishes a trip. Without signal (or with earlier changes still waiting),
+ * a trip that logs its payment waits in the queue and answers `id: null`;
+ * attaching needs the server's list of expenses, so it is refused offline.
+ */
+export function useFinishTrip(userId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: [...shoppingKeys.all, 'finish'],
+    networkMode: 'always',
     retry: retryShoppingChange,
-    mutationFn: (input: FinishTripInput) => finishTripRequest(input),
+    mutationFn: async ({
+      input,
+      shopName,
+    }: {
+      input: FinishTripInput & { clientId: string };
+      shopName: string;
+    }): Promise<{ id: string | null }> => {
+      const queue = () => {
+        if (input.payment.mode !== 'log') {
+          throw new Error('No signal: choose "Log it now" instead.');
+        }
+        queueStore.update(userId, (state) =>
+          enqueue(state, {
+            id: crypto.randomUUID(),
+            at: new Date().toISOString(),
+            type: 'finish',
+            input,
+            shopName,
+          })
+        );
+        return { id: null };
+      };
+      if (mustQueue(userId)) return queue();
+      try {
+        return await finishTripRequest(input);
+      } catch (error) {
+        if (shouldQueue(error, isOnline())) return queue();
+        throw error;
+      }
+    },
     onSuccess: ({ id }) => {
+      if (id === null) {
+        // Queued: send whatever can go now (earlier changes first).
+        void flushShoppingQueue(queryClient, userId);
+        return;
+      }
       refreshAfterTripChange(queryClient, id);
       void queryClient.invalidateQueries({ queryKey: shoppingKeys.shops() });
       refreshMoney(queryClient);

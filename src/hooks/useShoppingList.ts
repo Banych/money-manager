@@ -13,6 +13,13 @@ import {
   ShoppingRequestError,
 } from '@/lib/shopping/client';
 import {
+  dropLocalItem,
+  enqueue,
+  localItemId,
+} from '@/lib/shopping/offline-queue';
+import { shouldQueue } from '@/lib/shopping/offline-sync';
+import { queueStore } from '@/lib/shopping/queue-store';
+import {
   refreshListAfterChange,
   restoreItem,
   retryShoppingChange,
@@ -63,13 +70,55 @@ export function useKindSuggestions(q: string) {
   });
 }
 
-export function useAddListItem() {
+/** Whether the browser says there is a connection (true on the server). */
+export const isOnline = () =>
+  typeof navigator === 'undefined' ? true : navigator.onLine;
+
+const newChangeId = () => crypto.randomUUID();
+
+/**
+ * Whether a change must wait in the queue: no signal, or earlier changes
+ * still waiting (a change sent now could overtake them).
+ */
+export const mustQueue = (userId: string) =>
+  !isOnline() || queueStore.snapshot(userId).changes.length > 0;
+
+/**
+ * Adds an item; without signal (offline, or no answer) the add waits in the
+ * queue and shows on the list at once (`applyQueueToList`). The form always
+ * sends a `clientId`, so a send after a lost answer is recognised.
+ */
+export function useAddListItem(userId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: [...shoppingKeys.all, 'add'],
+    networkMode: 'always',
     retry: retryShoppingChange,
-    mutationFn: (data: CreateListItemInput) => addListItem(data),
+    mutationFn: async (
+      data: CreateListItemInput & { clientId: string }
+    ): Promise<ShoppingListItemJson | null> => {
+      const queue = () => {
+        queueStore.update(userId, (state) =>
+          enqueue(state, {
+            id: newChangeId(),
+            at: new Date().toISOString(),
+            type: 'add',
+            input: data,
+            preview: { kindName: data.kindName ?? 'Item' },
+          })
+        );
+        return null;
+      };
+      if (mustQueue(userId)) return queue();
+      try {
+        return await addListItem(data);
+      } catch (error) {
+        if (shouldQueue(error, isOnline())) return queue();
+        throw error;
+      }
+    },
     onSuccess: (item) => {
+      if (!item) return; // Queued: shown from the queue until it is sent.
       queryClient.setQueryData<ShoppingListItemJson[]>(
         shoppingKeys.list(),
         (list) =>
@@ -97,8 +146,30 @@ export function useSetItemChecked(userId: string, itemId: string) {
     mutationKey: [...shoppingKeys.all, 'tick', itemId],
     retry: retryShoppingChange,
     scope: { id: `shopping-item-${itemId}` },
-    mutationFn: ({ id, checked }: { id: string; checked: boolean }) =>
-      setItemChecked(id, checked),
+    networkMode: 'always',
+    // Without signal, or for an item added offline (not on the server yet),
+    // the tick waits in the queue; the optimistic tick stays.
+    mutationFn: async ({ id, checked }: { id: string; checked: boolean }) => {
+      const queue = () => {
+        queueStore.update(userId, (state) =>
+          enqueue(state, {
+            id: newChangeId(),
+            at: new Date().toISOString(),
+            type: 'tick',
+            itemId: id,
+            checked,
+          })
+        );
+        return null;
+      };
+      if (mustQueue(userId) || id.startsWith(localItemId(''))) return queue();
+      try {
+        return await setItemChecked(id, checked);
+      } catch (error) {
+        if (shouldQueue(error, isOnline())) return queue();
+        throw error;
+      }
+    },
     onMutate: async ({ id, checked }) => {
       await queryClient.cancelQueries({ queryKey: shoppingKeys.list() });
       const previous = queryClient.getQueryData<ShoppingListItemJson[]>(
@@ -155,7 +226,15 @@ export function useDeleteListItem(userId: string) {
   return useMutation({
     mutationKey: [...shoppingKeys.all, 'delete'],
     retry: retryShoppingChange,
-    mutationFn: (item: ShoppingListItemJson) => deleteListItem(item.id),
+    // An item that exists only on this phone is cancelled in the queue.
+    mutationFn: async (item: ShoppingListItemJson) => {
+      if (item.clientId && item.id === localItemId(item.clientId)) {
+        const clientId = item.clientId;
+        queueStore.update(userId, (state) => dropLocalItem(state, clientId));
+        return;
+      }
+      await deleteListItem(item.id);
+    },
     onMutate: async ({ id }) => {
       await queryClient.cancelQueries({ queryKey: shoppingKeys.list() });
       const previous = queryClient.getQueryData<ShoppingListItemJson[]>(
@@ -168,6 +247,10 @@ export function useDeleteListItem(userId: string) {
       return { previous };
     },
     onSuccess: (_result, item) => {
+      if (item.clientId && item.id === localItemId(item.clientId)) {
+        toast(`Removed ${item.kind.name}`);
+        return;
+      }
       toast(`Removed ${item.kind.name}`, {
         action: {
           label: 'Undo',
