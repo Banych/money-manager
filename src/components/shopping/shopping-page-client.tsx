@@ -29,7 +29,7 @@ export default function ShoppingPageClient({
 }: ShoppingPageClientProps) {
   const { data: items = [] } = useShoppingList(initialItems);
   const { data: categories = [] } = useProductCategories(initialCategories);
-  const { mutate: deleteItem } = useDeleteListItem();
+  const { mutate: deleteItem } = useDeleteListItem(userId);
 
   const groups = groupShoppingList(items);
   const ticked = items.filter((item) => item.checkedAt !== null).length;

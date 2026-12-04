@@ -91,8 +91,10 @@ export default function AddListItemForm({ categories }: AddListItemFormProps) {
     );
   };
 
+  // Hidden while the field is empty: the debounced text still holds the last
+  // item for a moment after an add.
   const visibleSuggestions =
-    picked || exactMatch ? [] : suggestions.slice(0, 10);
+    picked || exactMatch || normalized === '' ? [] : suggestions.slice(0, 10);
 
   return (
     <form

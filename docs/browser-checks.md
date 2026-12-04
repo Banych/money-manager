@@ -246,8 +246,13 @@ cookie (2026-12-04); these need a real browser and two phones.
       Your partner's tick shows "✓ <their name>" and its button does nothing.
 - [ ] Two phones: an item added on one appears on the other within about
       15 seconds with the page open, and at once on returning to the app.
-- [ ] Delete an item: it disappears at once; with the network off, it comes
-      back with an error toast.
+- [ ] Delete an item: it disappears at once and the toast offers Undo,
+      which brings it back (ticked again if it was your tick); with the
+      network off, the delete fails and the item comes back with an error
+      toast.
+- [ ] Two phones: tick an item on phone A, then add an item on phone B;
+      it appears on A within about 15 seconds without leaving the app (the
+      refresh keeps running after a tick).
 - [ ] An empty list shows "Nothing on the list".
 
 ## Cleanup

@@ -11,32 +11,32 @@ import {
   setItemChecked,
   shoppingKeys,
 } from '@/lib/shopping/client';
+import {
+  refreshListAfterChange,
+  shoppingListRefetchInterval,
+} from '@/lib/shopping/query-sync';
 import type { CreateListItemInput } from '@/lib/validators/shopping.validator';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useIsMutating,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 /**
- * How often an open list asks for the partner's changes. React Query skips
- * the poll while the tab is hidden; returning to the app refetches anyway
- * (`refetchOnWindowFocus: 'always'`, `src/lib/query-client.ts`).
- */
-export const SHOPPING_LIST_REFRESH_MS = 15_000;
-
-/**
- * The household's list, refreshed while the page is open. The refresh pauses
- * while a shopping change is on its way, so a poll that started before the
- * server applied it cannot briefly undo what the screen already shows.
+ * The household's list, refreshed every 15 s while the page is open and
+ * paused while a shopping change is on its way (`shoppingListRefetchInterval`).
+ * `useIsMutating` re-renders this hook when that count changes, which is
+ * what lifts the pause again.
  */
 export function useShoppingList(initialData?: ShoppingListItemJson[]) {
-  const queryClient = useQueryClient();
+  const changesInFlight = useIsMutating({ mutationKey: shoppingKeys.all });
   return useQuery({
     queryKey: shoppingKeys.list(),
     queryFn: fetchShoppingList,
     initialData,
-    refetchInterval: () =>
-      queryClient.isMutating({ mutationKey: shoppingKeys.all }) > 0
-        ? false
-        : SHOPPING_LIST_REFRESH_MS,
+    refetchInterval: shoppingListRefetchInterval(changesInFlight),
   });
 }
 
@@ -73,9 +73,10 @@ export function useAddListItem() {
             ? [...list, item]
             : list
       );
-      // A new kind may have been created; the list's order comes from the server.
-      queryClient.invalidateQueries({ queryKey: shoppingKeys.all });
+      // A new kind may have been created: refresh the suggestions.
+      void queryClient.invalidateQueries({ queryKey: shoppingKeys.allKinds() });
     },
+    onSettled: () => refreshListAfterChange(queryClient),
     onError: (error) => toast.error(error.message),
   });
 }
@@ -120,8 +121,7 @@ export function useSetItemChecked(userId: string, itemId: string) {
       }
       toast.error(error.message);
     },
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: shoppingKeys.list() }),
+    onSettled: () => refreshListAfterChange(queryClient),
   });
 }
 
@@ -139,7 +139,7 @@ const readdInput = (item: ShoppingListItemJson): CreateListItemInput => ({
  * Removes an item at once, putting it back if the server refuses; the toast
  * offers "Undo", which adds it again (a mis-tap on a phone is easy).
  */
-export function useDeleteListItem() {
+export function useDeleteListItem(userId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: [...shoppingKeys.all, 'delete'],
@@ -159,8 +159,15 @@ export function useDeleteListItem() {
       toast(`Removed ${item.kind.name}`, {
         action: {
           label: 'Undo',
+          // Comes back as a new item: added by whoever pressed Undo, at the
+          // end of its section, and ticked again only if it was your tick.
           onClick: () =>
             addListItem(readdInput(item))
+              .then((readded) =>
+                item.checkedAt !== null && item.checkedById === userId
+                  ? setItemChecked(readded.id, true)
+                  : undefined
+              )
               .then(() =>
                 queryClient.invalidateQueries({ queryKey: shoppingKeys.list() })
               )
@@ -174,7 +181,6 @@ export function useDeleteListItem() {
       }
       toast.error(error.message);
     },
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: shoppingKeys.list() }),
+    onSettled: () => refreshListAfterChange(queryClient),
   });
 }

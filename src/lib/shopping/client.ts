@@ -9,7 +9,8 @@ export const shoppingKeys = {
   all: ['shopping'] as const,
   list: () => [...shoppingKeys.all, 'list'] as const,
   categories: () => [...shoppingKeys.all, 'categories'] as const,
-  kinds: (q: string) => [...shoppingKeys.all, 'kinds', q] as const,
+  allKinds: () => [...shoppingKeys.all, 'kinds'] as const,
+  kinds: (q: string) => [...shoppingKeys.allKinds(), q] as const,
 };
 
 /** A kind suggestion as `GET /api/shopping/kinds` sends it. */
