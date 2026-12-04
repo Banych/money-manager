@@ -69,6 +69,17 @@ describe('GET /api/shopping/kinds', () => {
     expect(db.productKind.findMany).not.toHaveBeenCalled();
   });
 
+  it('treats LIKE wildcards in q as plain text', async () => {
+    db.productKind.findMany.mockResolvedValue([]);
+
+    await kinds('?q=a_b%25');
+
+    expect(db.productKind.findMany.mock.calls[0][0].where.name).toEqual({
+      startsWith: 'a\\_b\\%',
+      mode: 'insensitive',
+    });
+  });
+
   it('suggests up to 10 household kinds starting with q, by name', async () => {
     const found = [{ id: 'kind-1', name: 'Chicken wings', categoryId: null }];
     db.productKind.findMany.mockResolvedValue(found);

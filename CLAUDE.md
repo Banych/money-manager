@@ -273,6 +273,10 @@ Paths are relative to the repository root.
   `lower(name)` that exist only in the migration's SQL (Prisma cannot express
   them; a schema-to-database diff or `migrate dev` would drop them). Names go
   through `normalizeName()` (`src/lib/shopping/names.ts`) before a write.
+  A name matched with Prisma's `mode: 'insensitive'` (`equals`,
+  `startsWith`) goes through `escapeLikePattern()` first: Prisma sends it
+  to `ILIKE` unescaped, so `%`, `_` and `\` would act as wildcards (checked
+  on `nonprod`, 2026-12-04).
 - Never recover from a unique violation (`isUniqueViolation()`, P2002)
   inside `db.$transaction`: Postgres refuses every later statement in that
   transaction. `findOrCreateKind()` (`src/lib/shopping/kinds.ts`) and the

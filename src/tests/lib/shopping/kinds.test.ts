@@ -50,6 +50,27 @@ describe('findOrCreateKind', () => {
     expect(kindCreate).not.toHaveBeenCalled();
   });
 
+  it('matches a name with LIKE wildcards literally', async () => {
+    kindFindFirst.mockResolvedValue(null);
+    kindCreate.mockResolvedValue({ ...stored, name: 'Milk 3.5%' });
+
+    await findOrCreateKind(client, 'household-1', 'Milk 3.5%');
+
+    expect(kindFindFirst).toHaveBeenCalledWith({
+      where: {
+        householdId: 'household-1',
+        name: { equals: 'Milk 3.5\\%', mode: 'insensitive' },
+      },
+    });
+    expect(kindCreate).toHaveBeenCalledWith({
+      data: {
+        householdId: 'household-1',
+        name: 'Milk 3.5%',
+        categoryId: undefined,
+      },
+    });
+  });
+
   it('creates the kind with the normalised name and category when none is found', async () => {
     categoryFindFirst.mockResolvedValue({ id: 'cat-1' });
     kindFindFirst.mockResolvedValue(null);

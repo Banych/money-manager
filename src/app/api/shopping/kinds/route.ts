@@ -1,6 +1,7 @@
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { internalError } from '@/lib/shopping/errors';
+import { escapeLikePattern } from '@/lib/shopping/names';
 import { kindSearchValidator } from '@/lib/validators/shopping.validator';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -29,7 +30,10 @@ export async function GET(request: NextRequest) {
     const kinds = await db.productKind.findMany({
       where: {
         householdId: session.user.householdId,
-        name: { startsWith: parsed.data.q, mode: 'insensitive' },
+        name: {
+          startsWith: escapeLikePattern(parsed.data.q),
+          mode: 'insensitive',
+        },
       },
       select: { id: true, name: true, categoryId: true },
       orderBy: { name: 'asc' },

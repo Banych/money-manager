@@ -3,7 +3,7 @@ import {
   isUniqueViolation,
   ShoppingNotFoundError,
 } from '@/lib/shopping/errors';
-import { normalizeName } from '@/lib/shopping/names';
+import { escapeLikePattern, normalizeName } from '@/lib/shopping/names';
 
 /** What `findOrCreateKind` needs of a client. */
 export type KindClient = Pick<PrismaClient, 'productKind' | 'productCategory'>;
@@ -36,7 +36,7 @@ export async function findOrCreateKind(
     client.productKind.findFirst({
       where: {
         householdId,
-        name: { equals: normalized, mode: 'insensitive' },
+        name: { equals: escapeLikePattern(normalized), mode: 'insensitive' },
       },
     });
 

@@ -198,7 +198,7 @@ describe('PATCH /api/shopping/items/[id]', () => {
     expect((await response.json()).error).toBe('Already bought');
   });
 
-  it('answers 409 on untick when the item is gone meanwhile', async () => {
+  it('answers 404 when the item was deleted meanwhile', async () => {
     db.shoppingListItem.findFirst
       .mockResolvedValueOnce({ tripId: null })
       .mockResolvedValueOnce(null);
@@ -206,7 +206,7 @@ describe('PATCH /api/shopping/items/[id]', () => {
 
     const response = await patch({ checked: false });
 
-    expect(response.status).toBe(409);
+    expect(response.status).toBe(404);
   });
 });
 
@@ -246,8 +246,19 @@ describe('DELETE /api/shopping/items/[id]', () => {
     });
   });
 
+  it('answers 404 when the item was deleted before the delete', async () => {
+    db.shoppingListItem.findFirst
+      .mockResolvedValueOnce({ tripId: null })
+      .mockResolvedValueOnce(null);
+    db.shoppingListItem.deleteMany.mockResolvedValue({ count: 0 });
+
+    expect((await del()).status).toBe(404);
+  });
+
   it('answers 409 when a trip took the item before the delete', async () => {
-    db.shoppingListItem.findFirst.mockResolvedValue({ tripId: null });
+    db.shoppingListItem.findFirst
+      .mockResolvedValueOnce({ tripId: null })
+      .mockResolvedValueOnce({ tripId: 'trip-1' });
     db.shoppingListItem.deleteMany.mockResolvedValue({ count: 0 });
 
     const response = await del();

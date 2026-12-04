@@ -8,3 +8,14 @@
 export function normalizeName(value: string): string {
   return value.trim().replace(/\s+/g, ' ');
 }
+
+/**
+ * A value made safe for a Prisma `equals`/`startsWith` with
+ * `mode: 'insensitive'`, which Prisma sends to Postgres as `ILIKE` without
+ * escaping: `%`, `_` and `\` would otherwise act as wildcards and the escape
+ * character, so "Milk 3.5%" would match "Milk 3.5% lactose-free". Postgres's
+ * default `LIKE` escape character is the backslash.
+ */
+export function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, (character) => `\\${character}`);
+}

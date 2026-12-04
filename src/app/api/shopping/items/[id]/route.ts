@@ -21,7 +21,7 @@ const notFound = () =>
  * and answers the item as it is. Unticking clears only your own tick. An
  * item a trip has taken is off the list: 409, also when the trip took it
  * between the check and the write, so a phone sending a late tick drops it
- * (shopping spec, "Working without signal").
+ * (shopping spec, "Working without signal"); one deleted meanwhile is 404.
  */
 export async function PATCH(
   request: NextRequest,
@@ -69,7 +69,8 @@ export async function PATCH(
       where: { id, householdId },
       include: shoppingListItemInclude,
     });
-    if (!item || item.tripId) return alreadyBought();
+    if (!item) return notFound();
+    if (item.tripId) return alreadyBought();
 
     return NextResponse.json(toShoppingListItemJson(item), { status: 200 });
   } catch (error) {
@@ -107,7 +108,14 @@ export async function DELETE(
     const { count } = await db.shoppingListItem.deleteMany({
       where: { id, householdId, tripId: null },
     });
-    if (count === 0) return alreadyBought();
+    if (count === 0) {
+      // Between the check and the delete, a trip took it or it was deleted.
+      const after = await db.shoppingListItem.findFirst({
+        where: { id, householdId },
+        select: { tripId: true },
+      });
+      return after ? alreadyBought() : notFound();
+    }
 
     return new NextResponse(null, { status: 204 });
   } catch (error) {
