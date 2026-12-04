@@ -33,7 +33,7 @@ merges, so each plan argues from the code as it then is:
 ## Global Constraints
 
 - Migration is additive only: new tables, enums, indexes; no change to an
-  existing column (CLAUDE.md, "Migrations").
+  existing column (CLAUDE.md, the migration steps under "Two databases").
 - Every new table carries `householdId` (non-null) and every query filters on
   `session.user.householdId`; an id from a request that is not the
   household's answers 404.
@@ -54,6 +54,15 @@ merges, so each plan argues from the code as it then is:
   does.
 - Applying the migration to `nonprod` is announced to Vlad first; `prod`
   only by Vlad, by hand, before the merge (CLAUDE.md steps).
+- **No unique-violation recovery inside `db.$transaction`.** After a
+  unique violation (Prisma `P2002`) Postgres refuses every later statement
+  in the same transaction, and Prisma adds no savepoint; so every
+  "create, and on `P2002` re-read" path in this plan runs on `db`, outside
+  any interactive transaction. Mocked tests cannot show this; Task 1 Step 6
+  checks it against `nonprod`.
+- `clientId` is unique per household: `@@unique([householdId, clientId])`
+  (a refinement of the spec's `clientId String? @unique`, so another
+  household's id can never collide).
 
 ## Review Focus
 
@@ -87,15 +96,30 @@ unique violation`.
   `Shop`, `ShoppingListItem`, `ShoppingTrip`, `PurchaseLine`, enum
   `QuantityUnit`, with the fields of the spec's "Data model" (including
   `checkedById`, `PurchaseLine.householdId` and both `clientId` columns).
-  Relations: back-relations on `Household`, `User` (`addedBy`,
-  `checkedBy`, `createdBy` with named relations) and
-  `Transaction.shoppingTrip`.
+  Relation fields, by these exact names (Task 4 includes them):
+
+  - `ShoppingListItem`: `household`, `kind`, `product`,
+    `addedBy User @relation("ListItemAddedBy", …)`,
+    `checkedBy User? @relation("ListItemCheckedBy", …)`, `trip`,
+    `purchaseLine PurchaseLine?` (one-to-one through `listItemId @unique`).
+  - `ShoppingTrip`: `household`, `shop`, `transaction`,
+    `createdBy User @relation("TripCreatedBy", …)`, `items`, `lines`.
+  - `PurchaseLine`: `household`, `trip`, `product`, `listItem`.
+  - `ProductCategory.kinds`, `ProductKind.category`/`products`/`listItems`,
+    `Product.kind`/`listItems`/`lines`, `Shop.trips`.
+  - Back-relation lists on `Household` (one per new table), on `User`
+    (`listItemsAdded`, `listItemsChecked`, `tripsCreated`) and
+    `Transaction.shoppingTrip ShoppingTrip?`. Run `yarn prisma format`
+    after editing; it must exit 0.
 
 - [ ] **Step 1: Write the failing test.** It reads the migration file as text
       and pins the parts Prisma cannot express:
 
 ```ts
 // src/tests/lib/shopping/migration.test.ts
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+
 const sql = readFileSync(
   'prisma/migrations/20261204120000_shopping_list/migration.sql',
   'utf8'
@@ -128,22 +152,31 @@ it('seeds the nine categories for every household', () => {
 it('only adds', () => {
   expect(sql).not.toMatch(/\bDROP\b|ALTER COLUMN|RENAME/i);
 });
+it('holds only SQL', () => {
+  expect(sql.trimStart()).toMatch(/^(--|CREATE)/);
+  expect(sql).not.toMatch(/yarn run|Environment variables loaded/);
+});
 ```
 
 - [ ] **Step 2: Run it:** `yarn test src/tests/lib/shopping/migration.test.ts`
-      → FAIL (file not found).
+      → FAIL (ENOENT: the migration file does not exist yet).
 - [ ] **Step 3: Edit the schema.** Models as in the spec. Do **not** add
       Prisma `@@unique` on names (the indexes are expression indexes in SQL);
       add `@@index([householdId])` on each household table,
       `@@index([householdId, tripId])` on `ShoppingListItem`,
-      `@@index([productId])` on `PurchaseLine`. `onDelete`: trip →
+      `@@index([productId])` on `PurchaseLine`,
+      `@@unique([householdId, clientId])` on `ShoppingListItem` and
+      `ShoppingTrip`. Above each model with a SQL-only name index, a comment
+      naming the index and saying it lives only in the migration's SQL.
+      `onDelete`: trip →
       transaction `SetNull`; list item → trip `SetNull`; line → trip
       `Cascade`; line → list item `SetNull`; everything else default
       (`Restrict`), so deleting an in-use kind, product, shop or category fails.
 - [ ] **Step 4: Generate the SQL without a database:**
-      `git show origin/master:prisma/schema.prisma > /tmp/claude-1000/s/220347385914/scratchpad/schema-before.prisma`, then
-      `yarn prisma migrate diff --from-schema-datamodel <that file> --to-schema-datamodel prisma/schema.prisma --script`
-      into the migration file. Append by hand, with a header comment naming the
+      `git show origin/master:prisma/schema.prisma > <session scratchpad>/schema-before.prisma`, then
+      `yarn prisma migrate diff --from-schema-datamodel <that file> --to-schema-datamodel prisma/schema.prisma --script -o prisma/migrations/20261204120000_shopping_list/migration.sql`
+      (Prisma's own `-o`: redirecting stdout would write yarn's banner into
+      the SQL). Append by hand, with a header comment naming the
       spec: the four case-insensitive unique indexes of Step 1, and
 
 ```sql
@@ -160,6 +193,11 @@ CROSS JOIN (VALUES ('Fruit & veg',0),('Meat & fish',1),('Dairy & eggs',2),('Bake
       `yarn prisma migrate deploy`; `yarn prisma migrate status` → "Database
       schema is up to date". Check: 9 rows in `ProductCategory` per household
       (a `node --env-file=.env` count script in the scratchpad, not committed).
+      The same script checks the race path: `db.productKind.create` of
+      `'CHICKEN WINGS'` where `'Chicken wings'` exists must reject with
+      `P2002` (the expression index reported as Prisma's unique error), and
+      the row it made, if any, is deleted. If it is not `P2002`, stop and
+      tell Vlad: Tasks 3 and 5 rely on it.
 - [ ] **Step 7: Commit** schema, migration, test:
       `feat(shopping): add shopping list and price tables`.
 
@@ -186,7 +224,12 @@ CROSS JOIN (VALUES ('Fruit & veg',0),('Meat & fish',1),('Dairy & eggs',2),('Bake
     after normalising; `quantity` positive, max 100000, at most 3 decimals;
     `unit` required when `quantity` is given and refused without it
     (`'Quantity and unit go together'`); `note` ≤ 200 chars, `''` → absent;
-    `clientId` 1–64 chars; `categoryId` only with `kindName`.
+    `clientId` 1–64 chars (`'Client id must be 1 to 64 characters'`);
+    `categoryId` only with `kindName` (`'A category goes with a new kind
+name'`); more than 3 decimals → `'At most 3 decimals'`, checked as
+    `Math.abs(Math.round(x * 1000) - x * 1000) < 1e-9` (so `1.005` passes
+    and `0.0001` fails); `kindName` length → `'Kind name must be 1 to 60
+characters'`; `note` length → `'Note must be at most 200 characters'`.
   - `kindSearchValidator`: `q` normalised, 1–60 chars.
 - [ ] **Step 2: Run** `yarn test src/tests/lib/shopping src/tests/lib/validators/shopping.validator.test.ts` → FAIL.
 - [ ] **Step 3: Implement** both files (`z.enum(QuantityUnit)` from
@@ -207,7 +250,9 @@ CROSS JOIN (VALUES ('Fruit & veg',0),('Meat & fish',1),('Dairy & eggs',2),('Bake
 - Produces:
   `findOrCreateKind(client: Pick<PrismaClient, 'productKind' | 'productCategory'>, householdId: string, name: string, categoryId?: string): Promise<ProductKind>`
   — throws `new ShoppingNotFoundError('Category not found')` for a
-  `categoryId` outside the household. `ShoppingNotFoundError` (class
+  `categoryId` outside the household; the category is checked first,
+  before the kind lookup, whenever one is given. Called with `db`, never
+  with a transaction client (Global Constraints). `ShoppingNotFoundError` (class
   extending `Error`) is exported from `src/lib/shopping/errors.ts`
   (create it here).
 
@@ -223,6 +268,7 @@ CROSS JOIN (VALUES ('Fruit & veg',0),('Meat & fish',1),('Dairy & eggs',2),('Bake
   - `re-reads the kind after a unique violation`: `create` rejects with a
     `Prisma.PrismaClientKnownRequestError` code `P2002`; the second
     `findFirst` returns the row; result is that row.
+  - any other create error is rethrown unchanged.
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
 - [ ] **Step 5: Commit** `feat(shopping): find or create a product kind`.
 
@@ -235,9 +281,13 @@ CROSS JOIN (VALUES ('Fruit & veg',0),('Meat & fish',1),('Dairy & eggs',2),('Bake
 
 **Interfaces:**
 
-- Produces: `getShoppingList(householdId: string): Promise<ShoppingListItemJson[]>`
-  (uses `db`), `toShoppingListItemJson(row): ShoppingListItemJson` (pure),
-  and the type
+- Produces: `shoppingListItemInclude` (the `include` object, `as const`:
+  `kind: { include: { category: true } }`, `product: true`,
+  `addedBy: authorSelect`, `checkedBy: authorSelect`);
+  `ShoppingListItemRow = Prisma.ShoppingListItemGetPayload<{ include: typeof shoppingListItemInclude }>`;
+  `getShoppingList(householdId: string): Promise<ShoppingListItemJson[]>`
+  (uses `db`); `toShoppingListItemJson(row: ShoppingListItemRow): ShoppingListItemJson`
+  (pure); and the type
 
 ```ts
 export interface ShoppingListItemJson {
@@ -262,9 +312,7 @@ export interface ShoppingListItemJson {
 
 - [ ] **Step 1: Failing tests** (`vi.mock('@/lib/db', …)` with
       `shoppingListItem.findMany`):
-  - query: `where: { householdId, tripId: null }`, includes kind with
-    category, product, `addedBy: authorSelect`, `checkedBy: authorSelect`;
-    `orderBy: [{ createdAt: 'asc' }]`.
+  - query: `findMany({ where: { householdId, tripId: null }, include: shoppingListItemInclude, orderBy: [{ createdAt: 'asc' }] })`.
   - result sorted by category `sortOrder`, items without a category last,
     then by `createdAt`.
   - `keeps three decimals of a quantity`: a `new Prisma.Decimal('0.125')`
@@ -284,7 +332,11 @@ export interface ShoppingListItemJson {
 **Interfaces:**
 
 - Consumes: `getShoppingList`, `toShoppingListItemJson`,
-  `createListItemValidator`, `findOrCreateKind`, `ShoppingNotFoundError`.
+  `shoppingListItemInclude`, `createListItemValidator`, `findOrCreateKind`,
+  `ShoppingNotFoundError`.
+- No `db.$transaction` in this route: every step runs on `db` (Global
+  Constraints). A kind created for an item whose create then fails stays;
+  that is harmless.
 - Produces: `GET` → `200 ShoppingListItemJson[]`; `POST` body
   `CreateListItemData` → `201 ShoppingListItemJson` (or `200` for a known
   `clientId`).
@@ -293,19 +345,22 @@ export interface ShoppingListItemJson {
   - both methods: 401 without `session.user`.
   - POST 400 `'Invalid JSON in request body'`; 400 `'Invalid data provided'`
     with `z.flattenError` details.
-  - POST with `kindName` runs `findOrCreateKind` inside
-    `db.$transaction` and creates the item with `householdId`,
-    `addedById: session.user.id`, `kindId`, the optional fields, and
-    `clientId`.
+  - POST with `kindName` calls `findOrCreateKind(db, householdId, name,
+categoryId)` and then `db.shoppingListItem.create({ data: { householdId,
+addedById: session.user.id, kindId, …optional fields, clientId },
+include: shoppingListItemInclude })` → 201.
+  - POST 404 `'Category not found'` when `findOrCreateKind` throws
+    `ShoppingNotFoundError`.
   - POST with `kindId`/`productId` of another household → 404
     `'Kind not found'` / `'Product not found'` (lookups by
     `{ id, householdId }`); a `productId` whose kind differs from the
     item's kind → 400 `'Product is not of this kind'`.
   - `answers 200 with the stored item for a known clientId`:
-    `shoppingListItem.findFirst({ where: { clientId, householdId } })`
+    `shoppingListItem.findFirst({ where: { householdId, clientId }, include: shoppingListItemInclude })`
     returns a row ⇒ 200 with it, no create.
-  - a `P2002` on `clientId` during create (a concurrent resend) ⇒ re-read
-    and 200.
+  - a `P2002` on create (a concurrent resend) ⇒ the same `findFirst` on
+    `db` and 200; if that re-read finds nothing, the error is rethrown
+    (500).
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement**, shaped like
       `src/app/api/accounts/route.ts`. **Step 4: Run** → PASS.
 - [ ] **Step 5: Commit** `feat(shopping): add and list shopping items`.
@@ -319,17 +374,24 @@ export interface ShoppingListItemJson {
 
 **Interfaces:**
 
-- Consumes: `tickListItemValidator`, `toShoppingListItemJson`.
+- Consumes: `tickListItemValidator`, `toShoppingListItemJson`,
+  `shoppingListItemInclude` (on the re-read).
 - Produces: `PATCH { checked }` → `200 ShoppingListItemJson`;
   `DELETE` → `204`.
 
 - [ ] **Step 1: Failing tests:**
+  - PATCH 400 `'Invalid JSON in request body'`; PATCH 400
+    `'Invalid data provided'` for `{ checked: 'yes' }`.
   - 401; `answers 404 for another household's item` (`findFirst` by
     `{ id, householdId }` → null), no `updateMany` call.
   - 409 `'Already bought'` for an item with a `tripId` (PATCH and DELETE).
   - tick: `updateMany({ where: { id, householdId, tripId: null, checkedAt: null }, data: { checkedAt: <Date>, checkedById: me } })`,
-    then the row is re-read and returned — so a tick on an item the other
-    partner ticked returns their tick unchanged (200, no error).
+    then the row is re-read (with `shoppingListItemInclude`) and returned —
+    so a tick on an item the other partner ticked returns their tick
+    unchanged (200, no error).
+  - `answers 409 when a trip took the item meanwhile`: `updateMany` counts
+    0 and the re-read row has a `tripId` (or is gone) ⇒ 409
+    `'Already bought'`; the same for untick.
   - untick: `updateMany({ where: { id, householdId, tripId: null, checkedById: me }, data: { checkedAt: null, checkedById: null } })`;
     another user's tick stays.
   - DELETE: `deleteMany({ where: { id, householdId, tripId: null } })`;
@@ -356,7 +418,9 @@ export interface ShoppingListItemJson {
   case-insensitively (`startsWith`, `mode: 'insensitive'`), ordered by name.
 
 - [ ] **Step 1: Failing tests:** 401 for both; household filter in both
-      queries; 400 for a missing or empty `q`; `take: 10`.
+      queries; 400 `'Invalid query params'` with `z.flattenError` details
+      for a missing or empty `q` (as `src/app/api/transactions/route.ts`);
+      `take: 10`.
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
 - [ ] **Step 5: Commit** `feat(shopping): list categories and suggest kinds`.
 
@@ -370,8 +434,11 @@ export interface ShoppingListItemJson {
       item (kinds created stay; note which in the PR).
 - [ ] **Step 3: Docs sweep:** CLAUDE.md code map gains a "Shopping" block
       (tables, `src/lib/shopping/`, routes, the quantity-not-money rule); a
-      dated decision record for the schema (`docs/decisions/`, path checked
-      with `check-record.mjs`).
+      dated decision record for the schema, its path checked first with
+      `node ~/.claude/workflows/workflow/hooks/check-record.mjs --root /home/dev/repos/money-manager docs/decisions/2026-12-04-shopping-schema.md`
+      and written only to the path it prints. Conventions to record in the
+      code map: the SQL-only name indexes (a schema-to-database diff would
+      drop them) and the no-`P2002`-recovery-in-transactions rule.
 - [ ] **Step 4:** whole-branch review (`task-reviewer-capable`) with the
       tamper check; draft the PR (`Family M2: trial` milestone, assigned to
       Vlad, no `Closes`) for Vlad's approval; remind Vlad that `prod` needs

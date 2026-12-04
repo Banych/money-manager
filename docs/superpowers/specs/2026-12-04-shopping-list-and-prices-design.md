@@ -141,7 +141,7 @@ model Shop {
 
 model ShoppingListItem {
   id          String   @id @default(cuid())
-  clientId    String?  @unique   // set by a phone that added it offline; a resend is a no-op
+  clientId    String?            // set by a phone that added it offline; unique per household, so a resend is a no-op
   householdId String
   kindId      String
   productId   String?            // a specific product, when it matters
@@ -158,7 +158,7 @@ model ShoppingListItem {
 
 model ShoppingTrip {
   id            String   @id @default(cuid())
-  clientId      String?  @unique   // set by a phone that finished offline; a resend is a no-op
+  clientId      String?            // set by a phone that finished offline; unique per household, so a resend is a no-op
   householdId   String
   shopId        String
   transactionId String?  @unique   // the expense that paid for it
