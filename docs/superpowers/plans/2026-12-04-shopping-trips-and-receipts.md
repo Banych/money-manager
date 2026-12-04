@@ -129,8 +129,8 @@ enter"); `GET /api/shopping/trips/[id]` → the receipt; `DELETE` → undo.
       `recomputeAccountBalance`; attach mode locks with
       `lockTransactionForWrite`, refuses income (400) and an expense with a
       trip (409); the move is `updateMany` guarded by `checkedById`,
-      `tripId: null`, `checkedAt: { not: null }`; `rolls back when nothing
-  is ticked` (409, throws inside the transaction); lines get the item's
+      `tripId: null`, `checkedAt: { not: null }`; the test named "rolls
+      back when nothing is ticked" (409, thrown inside the transaction); lines get the item's
       product or the kind's unspecified one and copy quantity and unit; a
       clientId replay answers the stored trip; undo refuses a priced trip
       (409) and otherwise unticks items, clears `tripId`, deletes the trip.
