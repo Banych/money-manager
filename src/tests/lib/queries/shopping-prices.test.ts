@@ -134,6 +134,19 @@ describe('getKindComparison', () => {
     ]);
     expect(result!.groups[0].rows[1].date).toBe('2026-12-01T10:00:00.000Z');
   });
+
+  it('lists a tag once whatever its case', async () => {
+    db.productKind.findFirst.mockResolvedValue({ id: 'k1', name: 'Wings' });
+    db.purchaseLine.findMany.mockResolvedValue([
+      line({ product: { ...line().product, tags: ['Premium'] } }),
+      line({
+        id: 'l2',
+        product: { ...line().product, id: 'p2', tags: ['premium'] },
+      }),
+    ]);
+
+    expect((await getKindComparison('h', 'k1'))!.tags).toEqual(['Premium']);
+  });
 });
 
 describe('getProductHistory', () => {

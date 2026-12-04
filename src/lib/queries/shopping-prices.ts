@@ -130,7 +130,12 @@ export async function getKindComparison(
     select: lineSelect,
   });
   const rows = rowsOf(lines);
-  const tags = [...new Set(rows.flatMap((row) => row.tags))].sort((a, b) =>
+  // One chip per tag whatever its case (the filter ignores case too).
+  const byKey = new Map<string, string>();
+  for (const tag of rows.flatMap((row) => row.tags)) {
+    if (!byKey.has(tag.toLowerCase())) byKey.set(tag.toLowerCase(), tag);
+  }
+  const tags = [...byKey.values()].sort((a, b) =>
     a.localeCompare(b, undefined, { sensitivity: 'base' })
   );
   return { kind, groups: rankLatestPrices(rows), tags };

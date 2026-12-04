@@ -90,6 +90,14 @@ describe('rankLatestPrices', () => {
     expect(groups[0].rows[0].shopName).toBe('A|B shop');
   });
 
+  it('keeps the cheaper of two same-day purchases at one shop, in any order', () => {
+    const a = row({ productId: 'p1', unitPrice: { value: 9, per: 'kg' } });
+    const b = row({ productId: 'p1', unitPrice: { value: 5, per: 'kg' } });
+
+    expect(rankLatestPrices([a, b])[0].rows[0].unitPrice.value).toBe(5);
+    expect(rankLatestPrices([b, a])[0].rows[0].unitPrice.value).toBe(5);
+  });
+
   it('breaks a tie on price by the newer date', () => {
     const groups = rankLatestPrices([
       row({ productId: 'p1', date: '2026-11-01T00:00:00.000Z' }),

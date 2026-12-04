@@ -24,6 +24,7 @@ import { formatMoney } from '@/lib/format-money';
 import type { TripReceiptJson } from '@/lib/queries/shopping-trips';
 import { cn } from '@/lib/utils';
 import { AlertTriangle } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { planReceiptExit } from '@/lib/shopping/receipt-form';
 import type { UpdateLineInput } from '@/lib/validators/shopping.validator';
@@ -132,6 +133,14 @@ export default function ReceiptPageClient({
           ? `${formatDateTime(receipt.payment.date)} · paid ${money(receipt.payment.amount)} from ${receipt.payment.account.name}`
           : 'Payment deleted: prices are kept but not compared.'}
       </p>
+      {receipt.payment && (
+        <Link
+          href={`/transactions/${receipt.payment.transactionId}`}
+          className="text-sm text-gray-700 underline underline-offset-4"
+        >
+          Open the expense
+        </Link>
+      )}
 
       <ul className="mt-4 divide-y rounded-lg border bg-white">
         {receipt.lines.map((line) => (

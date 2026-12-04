@@ -72,13 +72,15 @@ export default function ShoppingPageClient({
   return (
     <div className="container mx-auto max-w-2xl px-4 py-6">
       <div className="mb-4 flex items-baseline justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">Shopping list</h1>
-        <Link
-          href="/shopping/prices"
-          className="text-sm font-medium text-gray-700 underline underline-offset-4"
-        >
-          Prices
-        </Link>
+        <div className="flex items-baseline gap-3">
+          <h1 className="text-2xl font-bold text-gray-900">Shopping list</h1>
+          <Link
+            href="/shopping/prices"
+            className="text-sm font-medium text-gray-700 underline underline-offset-4"
+          >
+            Prices
+          </Link>
+        </div>
         {items.length > 0 && (
           <p className="text-sm text-gray-500">
             {ticked} of {items.length} ticked

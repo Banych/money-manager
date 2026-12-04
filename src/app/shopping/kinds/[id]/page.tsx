@@ -2,6 +2,7 @@ import { getAuthSession } from '@/lib/auth';
 import { formatShort } from '@/lib/date';
 import { getKindComparison } from '@/lib/queries/shopping-prices';
 import { filterByTag } from '@/lib/shopping/compare';
+import { firstParam } from '@/lib/shopping/search-params';
 import { formatUnitPrice } from '@/lib/shopping/prices';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
@@ -19,11 +20,12 @@ export default async function KindPricesPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tag?: string }>;
+  searchParams: Promise<{ tag?: string | string[] }>;
 }) {
   const session = await getAuthSession();
   if (!session?.user) redirect('/auth/signin');
-  const [{ id }, { tag = '' }] = await Promise.all([params, searchParams]);
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const tag = firstParam(query.tag);
   const comparison = await getKindComparison(session.user.householdId, id);
   if (!comparison) notFound();
   const groups = filterByTag(comparison.groups, tag);

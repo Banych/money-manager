@@ -39,7 +39,14 @@ export function rankLatestPrices(rows: PriceRow[]): PriceGroup[] {
     }
     const key = JSON.stringify([groupKey, row.productId, row.shopName]);
     const kept = newest.get(key);
-    if (!kept || row.date > kept.row.date) {
+    // Newest wins; on the same date (two packs on one receipt) the cheaper
+    // does, so the result never depends on the order rows arrive in.
+    if (
+      !kept ||
+      row.date > kept.row.date ||
+      (row.date === kept.row.date &&
+        row.unitPrice.value < kept.row.unitPrice.value)
+    ) {
       newest.set(key, { group: groups.get(groupKey)!, row });
     }
   }

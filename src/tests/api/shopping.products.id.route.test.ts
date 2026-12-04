@@ -36,6 +36,17 @@ describe('productTagsValidator', () => {
     });
   });
 
+  it('counts tags after dropping blanks and trimming', () => {
+    expect(
+      productTagsValidator.parse({
+        tags: ['a', '', '', '', '', '', '', '', '', '', '', '', 'b'],
+      })
+    ).toEqual({ tags: ['a', 'b'] });
+    expect(
+      productTagsValidator.parse({ tags: [' ' + 'x'.repeat(29) + ' '] }).tags
+    ).toEqual(['x'.repeat(29)]);
+  });
+
   it('refuses too many or too long tags', () => {
     expect(
       productTagsValidator.safeParse({

@@ -214,18 +214,25 @@ export const addLineValidator = z
 export type AddLineData = z.infer<typeof addLineValidator>;
 export type AddLineInput = z.input<typeof addLineValidator>;
 
-/** A product's tags, replacing the old ones: normalised, each once (any case). */
+/**
+ * A product's tags, replacing the old ones: normalised, blanks dropped, each
+ * once (any case); the limits count what is left.
+ */
 export const productTagsValidator = z.object({
-  tags: tags.transform((list) => {
-    const seen = new Set<string>();
-    const result: string[] = [];
-    for (const raw of list) {
-      const tag = normalizeName(raw);
-      const key = tag.toLowerCase();
-      if (tag === '' || seen.has(key)) continue;
-      seen.add(key);
-      result.push(tag);
-    }
-    return result;
-  }),
+  tags: z
+    .array(z.string())
+    .max(50, 'Too many tags')
+    .transform((list) => {
+      const seen = new Set<string>();
+      const result: string[] = [];
+      for (const raw of list) {
+        const tag = normalizeName(raw);
+        const key = tag.toLowerCase();
+        if (tag === '' || seen.has(key)) continue;
+        seen.add(key);
+        result.push(tag);
+      }
+      return result;
+    })
+    .pipe(tags),
 });
