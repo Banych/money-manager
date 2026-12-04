@@ -36,6 +36,11 @@ async function ensureOk(response: Response): Promise<Response> {
   try {
     const body = await response.json();
     if (typeof body?.error === 'string') message = body.error;
+    // A validation error says why in its details (z.flattenError's shape).
+    const detail =
+      body?.details?.formErrors?.[0] ??
+      Object.values(body?.details?.fieldErrors ?? {}).flat()[0];
+    if (typeof detail === 'string') message = detail;
   } catch {
     // Not JSON (a proxy's error page): keep the generic message.
   }

@@ -47,14 +47,19 @@ export default function AddListItemForm({ categories }: AddListItemFormProps) {
   const { mutate: addItem, isPending } = useAddListItem();
   // One suggestion request per pause in typing, not per key.
   const [typed] = useDebouncedValue(name, 200);
-  const { data: suggestions = [] } = useKindSuggestions(picked ? '' : typed);
+  const { data: suggestions = [], isFetching } = useKindSuggestions(
+    picked ? '' : typed
+  );
 
   const normalized = normalizeName(name);
   const exactMatch = suggestions.find(
     (kind) => kind.name.toLowerCase() === normalized.toLowerCase()
   );
   const kind = picked ?? exactMatch ?? null;
-  const isNewKind = normalized !== '' && !kind;
+  // Only once the suggestions for exactly this text are in: before that an
+  // existing kind would briefly look new and offer a category it ignores.
+  const suggestionsSettled = picked !== null || (typed === name && !isFetching);
+  const isNewKind = normalized !== '' && !kind && suggestionsSettled;
   const quantity = parseQuantityInput(quantityText);
   const quantityInvalid = quantity !== undefined && Number.isNaN(quantity);
   const canSubmit = normalized !== '' && !quantityInvalid && !isPending;
@@ -188,6 +193,13 @@ export default function AddListItemForm({ categories }: AddListItemFormProps) {
         Quantity and note
       </button>
 
+      {quantityInvalid && (
+        <p className="text-destructive text-sm">
+          Quantity must be a number above zero, up to 100,000, with at most 3
+          decimals.
+        </p>
+      )}
+
       {showMore && (
         <div className="space-y-3">
           <div className="flex gap-2">
@@ -222,11 +234,6 @@ export default function AddListItemForm({ categories }: AddListItemFormProps) {
               </SelectContent>
             </Select>
           </div>
-          {quantityInvalid && (
-            <p className="text-destructive text-sm">
-              Quantity must be a number above zero with at most 3 decimals.
-            </p>
-          )}
           <Input
             value={note}
             onChange={(event) => setNote(event.target.value)}

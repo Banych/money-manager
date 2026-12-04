@@ -106,6 +106,39 @@ describe('fetch wrappers', () => {
     expect(error.status).toBe(409);
   });
 
+  it('shows the first validation message instead of "Invalid data provided"', async () => {
+    fetchMock.mockResolvedValue(
+      answer(400, {
+        error: 'Invalid data provided',
+        details: {
+          formErrors: [],
+          fieldErrors: { quantity: ['Quantity cannot exceed 100,000'] },
+        },
+      })
+    );
+
+    const error = await addListItem({ kindName: 'Milk' }).catch((e) => e);
+
+    expect(error.message).toBe('Quantity cannot exceed 100,000');
+    expect(error.status).toBe(400);
+  });
+
+  it('prefers a form-level validation message', async () => {
+    fetchMock.mockResolvedValue(
+      answer(400, {
+        error: 'Invalid data provided',
+        details: {
+          formErrors: ['Quantity and unit go together'],
+          fieldErrors: {},
+        },
+      })
+    );
+
+    const error = await addListItem({ kindName: 'Milk' }).catch((e) => e);
+
+    expect(error.message).toBe('Quantity and unit go together');
+  });
+
   it('throws a generic message when the error body is not JSON', async () => {
     fetchMock.mockResolvedValue(new Response('oops', { status: 502 }));
 

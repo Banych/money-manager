@@ -22,13 +22,21 @@ import { toast } from 'sonner';
  */
 export const SHOPPING_LIST_REFRESH_MS = 15_000;
 
-/** The household's list, refreshed while the page is open. */
+/**
+ * The household's list, refreshed while the page is open. The refresh pauses
+ * while a shopping change is on its way, so a poll that started before the
+ * server applied it cannot briefly undo what the screen already shows.
+ */
 export function useShoppingList(initialData?: ShoppingListItemJson[]) {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: shoppingKeys.list(),
     queryFn: fetchShoppingList,
     initialData,
-    refetchInterval: SHOPPING_LIST_REFRESH_MS,
+    refetchInterval: () =>
+      queryClient.isMutating({ mutationKey: shoppingKeys.all }) > 0
+        ? false
+        : SHOPPING_LIST_REFRESH_MS,
   });
 }
 
@@ -55,6 +63,7 @@ export function useKindSuggestions(q: string) {
 export function useAddListItem() {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: [...shoppingKeys.all, 'add'],
     mutationFn: (data: CreateListItemInput) => addListItem(data),
     onSuccess: (item) => {
       queryClient.setQueryData<ShoppingListItemJson[]>(
@@ -72,12 +81,16 @@ export function useAddListItem() {
 }
 
 /**
- * Ticks or unticks an item, showing the change at once and undoing it if the
- * server refuses (for instance 409 once a trip took the item).
+ * Ticks or unticks one item, showing the change at once and undoing it if the
+ * server refuses (for instance 409 once a trip took the item). Requests for
+ * the same item run one after another (`scope`), so a quick tick and untick
+ * reach the server in the order they were tapped.
  */
-export function useSetItemChecked(userId: string) {
+export function useSetItemChecked(userId: string, itemId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: [...shoppingKeys.all, 'tick', itemId],
+    scope: { id: `shopping-item-${itemId}` },
     mutationFn: ({ id, checked }: { id: string; checked: boolean }) =>
       setItemChecked(id, checked),
     onMutate: async ({ id, checked }) => {
@@ -112,12 +125,26 @@ export function useSetItemChecked(userId: string) {
   });
 }
 
-/** Removes an item at once, putting it back if the server refuses. */
+/** What an "Undo" after a delete sends to add the item back. */
+const readdInput = (item: ShoppingListItemJson): CreateListItemInput => ({
+  kindId: item.kind.id,
+  ...(item.product ? { productId: item.product.id } : {}),
+  ...(item.quantity !== null && item.unit !== null
+    ? { quantity: item.quantity, unit: item.unit }
+    : {}),
+  ...(item.note ? { note: item.note } : {}),
+});
+
+/**
+ * Removes an item at once, putting it back if the server refuses; the toast
+ * offers "Undo", which adds it again (a mis-tap on a phone is easy).
+ */
 export function useDeleteListItem() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => deleteListItem(id),
-    onMutate: async (id) => {
+    mutationKey: [...shoppingKeys.all, 'delete'],
+    mutationFn: (item: ShoppingListItemJson) => deleteListItem(item.id),
+    onMutate: async ({ id }) => {
       await queryClient.cancelQueries({ queryKey: shoppingKeys.list() });
       const previous = queryClient.getQueryData<ShoppingListItemJson[]>(
         shoppingKeys.list()
@@ -128,7 +155,20 @@ export function useDeleteListItem() {
       );
       return { previous };
     },
-    onError: (error, _id, context) => {
+    onSuccess: (_result, item) => {
+      toast(`Removed ${item.kind.name}`, {
+        action: {
+          label: 'Undo',
+          onClick: () =>
+            addListItem(readdInput(item))
+              .then(() =>
+                queryClient.invalidateQueries({ queryKey: shoppingKeys.list() })
+              )
+              .catch((error: Error) => toast.error(error.message)),
+        },
+      });
+    },
+    onError: (error, _item, context) => {
       if (context?.previous) {
         queryClient.setQueryData(shoppingKeys.list(), context.previous);
       }

@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { useSetItemChecked } from '@/hooks/useShoppingList';
 import type { ShoppingListItemJson } from '@/lib/queries/shopping';
 import { canUntick, formatQuantity } from '@/lib/shopping/list-view';
 import { cn } from '@/lib/utils';
@@ -9,7 +10,6 @@ import { Check, Trash2 } from 'lucide-react';
 interface ShoppingListRowProps {
   item: ShoppingListItemJson;
   userId: string;
-  onCheckedChange: (checked: boolean) => void;
   onDelete: () => void;
 }
 
@@ -24,9 +24,9 @@ const productLabel = (product: ShoppingListItemJson['product']) =>
 export default function ShoppingListRow({
   item,
   userId,
-  onCheckedChange,
   onDelete,
 }: ShoppingListRowProps) {
+  const { mutate: setChecked } = useSetItemChecked(userId, item.id);
   const checked = item.checkedAt !== null;
   const mine = canUntick(item, userId);
   const locked = checked && !mine;
@@ -47,7 +47,7 @@ export default function ShoppingListRow({
               : `Tick ${item.kind.name}`
         }
         disabled={locked}
-        onClick={() => onCheckedChange(!checked)}
+        onClick={() => setChecked({ id: item.id, checked: !checked })}
         className={cn(
           'flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
           checked

@@ -1,6 +1,9 @@
 import type { QuantityUnit } from '@/generated/prisma';
 import type { ShoppingListItemJson } from '@/lib/queries/shopping';
 
+/** The largest quantity the server takes (`createListItemValidator`). */
+export const MAX_QUANTITY = 100_000;
+
 /** A section of the list: one category, or the items without one. */
 export interface ShoppingListGroup {
   key: string;
@@ -38,7 +41,7 @@ export function groupShoppingList(
 
 /**
  * A quantity as typed: undefined while empty, NaN unless it is a positive
- * number with at most 3 decimals. A decimal comma counts as a point (a
+ * number of at most 100,000 (the server's limit) with at most 3 decimals. A decimal comma counts as a point (a
  * phone's decimal keypad shows a comma in many locales).
  */
 export function parseQuantityInput(text: string): number | undefined {
@@ -46,7 +49,7 @@ export function parseQuantityInput(text: string): number | undefined {
   if (normalized === '') return undefined;
   if (!/^(\d+(\.\d{0,3})?|\.\d{1,3})$/.test(normalized)) return Number.NaN;
   const value = Number(normalized);
-  return value > 0 ? value : Number.NaN;
+  return value > 0 && value <= MAX_QUANTITY ? value : Number.NaN;
 }
 
 const UNIT_LABELS: Record<QuantityUnit, string> = {

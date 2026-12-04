@@ -6,7 +6,6 @@ import EmptyState from '@/components/ui/empty-state';
 import {
   useDeleteListItem,
   useProductCategories,
-  useSetItemChecked,
   useShoppingList,
 } from '@/hooks/useShoppingList';
 import type {
@@ -30,7 +29,6 @@ export default function ShoppingPageClient({
 }: ShoppingPageClientProps) {
   const { data: items = [] } = useShoppingList(initialItems);
   const { data: categories = [] } = useProductCategories(initialCategories);
-  const { mutate: setChecked } = useSetItemChecked(userId);
   const { mutate: deleteItem } = useDeleteListItem();
 
   const groups = groupShoppingList(items);
@@ -74,10 +72,7 @@ export default function ShoppingPageClient({
                     key={item.id}
                     item={item}
                     userId={userId}
-                    onCheckedChange={(checked) =>
-                      setChecked({ id: item.id, checked })
-                    }
-                    onDelete={() => deleteItem(item.id)}
+                    onDelete={() => deleteItem(item)}
                   />
                 ))}
               </ul>

@@ -80,6 +80,11 @@ describe('parseQuantityInput', () => {
     expect(parseQuantityInput('-1')).toBeNaN();
     expect(parseQuantityInput('1,5,0')).toBeNaN();
   });
+
+  it('is NaN above 100,000, the server limit', () => {
+    expect(parseQuantityInput('100000')).toBe(100000);
+    expect(parseQuantityInput('150000')).toBeNaN();
+  });
 });
 
 describe('formatQuantity', () => {
