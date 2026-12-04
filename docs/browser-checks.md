@@ -230,7 +230,7 @@ stays open for the iPhone.
 - [x] Every amount in the app (cards, dashboard, list, report) shows cents
       with the same symbol style (`€1,234.50`).
 
-## Shopping list page (branch `feat/shopping-list-page`, not merged)
+## Shopping list page (PR #118, merged 2026-12-04)
 
 API and server render checked on `nonprod` from the phone with a minted
 cookie (2026-12-04); these need a real browser and two phones.
@@ -255,7 +255,7 @@ cookie (2026-12-04); these need a real browser and two phones.
       refresh keeps running after a tick).
 - [ ] An empty list shows "Nothing on the list".
 
-## Shopping trips and receipts (branch `feat/shopping-trips`, not merged)
+## Shopping trips and receipts (PR #119, merged 2026-12-04)
 
 The API (log and attach, undo, prices, extra lines, the last price
 elsewhere) and the server render were checked on `nonprod` from the phone
@@ -279,7 +279,7 @@ elsewhere) and the server render were checked on `nonprod` from the phone
 - [ ] "Receipts to enter" on the list links each pending trip.
 - [ ] Landing page and sign-in page list the shopping list.
 
-## Shopping prices (branch `feat/shopping-prices`, not merged)
+## Shopping prices (PR #122, merged 2026-12-04)
 
 Server renders and the tags API checked on `nonprod` (2026-12-04, also
 under `next start`); these need a browser.
@@ -292,7 +292,7 @@ under `next start`); these need a browser.
       the kind's page.
 - [ ] On a receipt, a line's kind name opens that kind's prices.
 
-## Shopping without signal (branch `feat/shopping-offline`, not merged)
+## Shopping without signal (PR #120, merged 2026-12-04)
 
 The queue was run against `nonprod` from the phone through the real
 modules (2026-12-04: send in order, resend without duplicates); these need
@@ -310,7 +310,7 @@ a phone in airplane mode.
 - [ ] Delete an item added offline before the signal is back: it never
       reaches the other phone.
 
-## Shopping audit fixes (branches `feat/shopping-entry-fixes` and `feat/shopping-browse-fixes`, not merged)
+## Shopping audit fixes (PRs #123 and #124, merged 2026-12-04)
 
 Checked from the phone against `nonprod` on 2026-12-04, through the API and
 with headless Chromium: the receipt's add-line form, a new brand on the
@@ -339,7 +339,7 @@ two signed-in phones:
 
 ## Not page checks (do when convenient)
 
-- [ ] Open the purchases CSV export (shopping branch) beside the other two:
+- [ ] Open the purchases CSV export (PR #121) beside the other two:
       quantities keep 3 decimals, tags in one cell, a brand starting with
       `=` stays text.
 - [ ] Open both CSV exports in LibreOffice or Excel: columns intact, accented
