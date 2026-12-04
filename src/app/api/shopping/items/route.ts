@@ -8,19 +8,12 @@ import {
 import {
   isUniqueViolation,
   ShoppingNotFoundError,
+  internalError,
 } from '@/lib/shopping/errors';
 import { findOrCreateKind } from '@/lib/shopping/kinds';
 import { createListItemValidator } from '@/lib/validators/shopping.validator';
 import { NextResponse } from 'next/server';
 import { z, ZodError } from 'zod';
-
-const internalError = (error: unknown, what: string) => {
-  if (process.env.NODE_ENV !== 'production') {
-    // eslint-disable-next-line no-console
-    console.error(`Error ${what}:`, error);
-  }
-  return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
-};
 
 /** The household's shopping list: the items no trip has taken. */
 export async function GET() {

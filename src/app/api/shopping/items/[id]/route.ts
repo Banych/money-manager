@@ -1,5 +1,7 @@
+import { Prisma } from '@/generated/prisma';
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { internalError } from '@/lib/shopping/errors';
 import {
   shoppingListItemInclude,
   toShoppingListItemJson,
@@ -12,14 +14,6 @@ const alreadyBought = () =>
   NextResponse.json({ error: 'Already bought' }, { status: 409 });
 const notFound = () =>
   NextResponse.json({ error: 'Item not found' }, { status: 404 });
-
-const internalError = (error: unknown, what: string) => {
-  if (process.env.NODE_ENV !== 'production') {
-    // eslint-disable-next-line no-console
-    console.error(`Error ${what}:`, error);
-  }
-  return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
-};
 
 /**
  * Ticks (`{ checked: true }`) or unticks an item on the list. A tick never
@@ -60,17 +54,16 @@ export async function PATCH(
     if (!existing) return notFound();
     if (existing.tripId) return alreadyBought();
 
-    await db.shoppingListItem.updateMany(
-      checked
-        ? {
-            where: { id, householdId, tripId: null, checkedAt: null },
-            data: { checkedAt: new Date(), checkedById: userId },
-          }
-        : {
-            where: { id, householdId, tripId: null, checkedById: userId },
-            data: { checkedAt: null, checkedById: null },
-          }
-    );
+    const write: Prisma.ShoppingListItemUpdateManyArgs = checked
+      ? {
+          where: { id, householdId, tripId: null, checkedAt: null },
+          data: { checkedAt: new Date(), checkedById: userId },
+        }
+      : {
+          where: { id, householdId, tripId: null, checkedById: userId },
+          data: { checkedAt: null, checkedById: null },
+        };
+    await db.shoppingListItem.updateMany(write);
 
     const item = await db.shoppingListItem.findFirst({
       where: { id, householdId },
