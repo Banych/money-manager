@@ -230,6 +230,31 @@ stays open for the iPhone.
 - [x] Every amount in the app (cards, dashboard, list, report) shows cents
       with the same symbol style (`€1,234.50`).
 
+## Shopping list page (branch `feat/shopping-list-page`, not merged)
+
+API and server render checked on `nonprod` from the phone with a minted
+cookie (2026-12-04); these need a real browser and two phones.
+
+- [ ] "Shopping" in the top bar (desktop) and the bottom bar (phone; six
+      items at 375px, labels not clipped).
+- [ ] Add "milk": typing "mi" shows suggestions after a short pause; picking
+      one adds it under its section; a new name shows the category select.
+- [ ] "Quantity and note": the quantity field opens the decimal keypad;
+      "1,5" kg is accepted and shows as "1.5 kg"; "1.2345" shows the error
+      and Add stays disabled.
+- [ ] Tick and untick your own item (the row strikes through and back).
+      Your partner's tick shows "✓ <their name>" and its button does nothing.
+- [ ] Two phones: an item added on one appears on the other within about
+      15 seconds with the page open, and at once on returning to the app.
+- [ ] Delete an item: it disappears at once and the toast offers Undo,
+      which brings it back (ticked again if it was your tick); with the
+      network off, the delete fails and the item comes back with an error
+      toast.
+- [ ] Two phones: tick an item on phone A, then add an item on phone B;
+      it appears on A within about 15 seconds without leaving the app (the
+      refresh keeps running after a tick).
+- [ ] An empty list shows "Nothing on the list".
+
 ## Cleanup
 
 - [ ] Delete the `Smoke` transactions, then set each `Smoke` account's

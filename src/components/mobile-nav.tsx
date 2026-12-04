@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Plus,
   Receipt,
+  ShoppingCart,
 } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
@@ -17,10 +18,11 @@ const tabs = [
   { href: '/accounts', label: 'Accounts', icon: CreditCard },
   { href: '/transactions', label: 'Transactions', icon: Receipt },
   { href: '/reports', label: 'Report', icon: ChartPie },
+  { href: '/shopping', label: 'Shopping', icon: ShoppingCart },
 ] as const;
 
 /**
- * The phone's navigation: a bar fixed to the bottom with the four sections
+ * The phone's navigation: a bar fixed to the bottom with the five sections
  * and a "+" that opens the add-transaction form from any page. Below `md`
  * only; the top bar's links take over from there. Shown only when signed in
  * (`session?.user`, as everywhere on the client).
@@ -47,7 +49,7 @@ export default function MobileNav() {
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-40 border-t bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
       >
-        <div className="mx-auto grid max-w-md grid-cols-5 items-center">
+        <div className="mx-auto grid max-w-md grid-cols-6 items-center">
           {tabs.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}

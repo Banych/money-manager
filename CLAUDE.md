@@ -293,6 +293,13 @@ Paths are relative to the repository root.
   only your own, 409 once a trip took the item; DELETE),
   `/api/shopping/categories`, `/api/shopping/kinds?q=`. Their 500 is
   `internalError()` from `src/lib/shopping/errors.ts`.
+- The page: `/shopping` (`src/app/shopping/page.tsx`) →
+  `src/components/shopping/` (the page client, the add form with kind
+  suggestions, the row). Hooks and their 15 s refresh in
+  `src/hooks/useShoppingList.ts`, fetch wrappers and `shoppingKeys` in
+  `src/lib/shopping/client.ts`, grouping and quantity input in
+  `src/lib/shopping/list-view.ts`. Only your own tick can be unticked
+  (`canUntick()`): the partner's tick means it is in their basket.
 
 **Modals**
 
@@ -316,7 +323,7 @@ Paths are relative to the repository root.
   `src/components/profile/profile-dropdown.tsx` (the avatar menu: the user's
   name and email as a label, the CSV downloads, sign out; there is no profile
   page). Below `md`, `src/components/mobile-nav.tsx` is a bottom bar with the
-  four sections and a "+" to `/transactions/new` (the modal), with a spacer
+  five sections (Shopping the fifth) and a "+" to `/transactions/new` (the modal), with a spacer
   so pages end above it; the toaster sits above it on phones.
 - The add-transaction form (`create-transaction-form.tsx`) is tuned for
   phones: the amount is a text input with `inputMode="decimal"` that starts

@@ -8,6 +8,7 @@ import {
   CreditCard,
   LayoutDashboard,
   Receipt,
+  ShoppingCart,
   User,
 } from 'lucide-react';
 import { useSession } from 'next-auth/react';
@@ -85,6 +86,18 @@ export default function Navigation() {
                 >
                   <ChartPie className="mr-1 inline h-4 w-4" />
                   Report
+                </Link>
+                <Link
+                  href="/shopping"
+                  className={cn(
+                    'rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                    pathname.startsWith('/shopping')
+                      ? 'bg-gray-100 text-gray-900'
+                      : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                  )}
+                >
+                  <ShoppingCart className="mr-1 inline h-4 w-4" />
+                  Shopping
                 </Link>
               </nav>
             )}

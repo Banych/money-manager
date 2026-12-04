@@ -76,6 +76,8 @@ export const createListItemValidator = z
   });
 
 export type CreateListItemData = z.infer<typeof createListItemValidator>;
+/** What a client sends to add an item, before the validator normalises it. */
+export type CreateListItemInput = z.input<typeof createListItemValidator>;
 
 /** Tick (`true`) or untick (`false`) a list item. */
 export const tickListItemValidator = z.object({ checked: z.boolean() });
