@@ -10,6 +10,7 @@ import {
   fetchShoppingList,
   setItemChecked,
   shoppingKeys,
+  ShoppingRequestError,
 } from '@/lib/shopping/client';
 import {
   refreshListAfterChange,
@@ -124,9 +125,11 @@ export function useSetItemChecked(userId: string, itemId: string) {
         const previous = context.previous;
         queryClient.setQueryData<ShoppingListItemJson[]>(
           shoppingKeys.list(),
-          (list) => restoreItem(list, previous, id)
+          (list) => restoreItem(list, previous, id, { reinsert: false })
         );
       }
+      // 404: deleted meanwhile (perhaps by this phone); nothing to tell.
+      if (error instanceof ShoppingRequestError && error.status === 404) return;
       toast.error(error.message);
     },
     onSettled: () => refreshListAfterChange(queryClient),

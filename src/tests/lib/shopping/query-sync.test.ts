@@ -105,6 +105,13 @@ describe('restoreItem', () => {
     expect(restoreItem([a, c], [a, b, c], 'b')).toEqual([a, b, c]);
   });
 
+  it('does not re-insert a removed item when asked not to (a failed tick)', () => {
+    const current = [a, c];
+    expect(restoreItem(current, [a, b, c], 'b', { reinsert: false })).toBe(
+      current
+    );
+  });
+
   it('leaves the list alone when the item was not there before', () => {
     const current = [a];
     expect(restoreItem(current, [a], 'x')).toBe(current);

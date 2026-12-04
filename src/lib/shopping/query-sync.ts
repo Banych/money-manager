@@ -50,12 +50,14 @@ export function retryShoppingChange(
 /**
  * The list with one item put back as it was before a failed change, leaving
  * every other optimistic change in place (restoring the whole earlier list
- * would undo a second change still on its way).
+ * would undo a second change still on its way). A missing item is re-inserted
+ * only when `reinsert` is true (a failed delete).
  */
 export function restoreItem<T extends { id: string }>(
   current: T[] | undefined,
   previous: T[],
-  id: string
+  id: string,
+  { reinsert = true }: { reinsert?: boolean } = {}
 ): T[] | undefined {
   if (!current) return current;
   const index = previous.findIndex((item) => item.id === id);
@@ -64,7 +66,9 @@ export function restoreItem<T extends { id: string }>(
   if (current.some((item) => item.id === id)) {
     return current.map((item) => (item.id === id ? before : item));
   }
-  // Removed optimistically: back after the item that preceded it.
+  // Gone from the list: a failed delete puts it back after the item that
+  // preceded it; a failed tick does not (a delete removed it meanwhile).
+  if (!reinsert) return current;
   const anchor = previous[index - 1];
   const at = anchor
     ? current.findIndex((item) => item.id === anchor.id) + 1
