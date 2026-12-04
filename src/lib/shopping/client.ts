@@ -81,12 +81,17 @@ export async function setItemChecked(
   return (await ensureOk(response)).json();
 }
 
+/**
+ * Deletes an item. A 404 counts as done: the item is gone either way (a
+ * retry after a lost answer, or the partner deleted it first).
+ */
 export async function deleteListItem(id: string): Promise<void> {
-  await ensureOk(
-    await fetch(`/api/shopping/items/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    })
+  const response = await fetch(
+    `/api/shopping/items/${encodeURIComponent(id)}`,
+    { method: 'DELETE' }
   );
+  if (response.status === 404) return;
+  await ensureOk(response);
 }
 
 export async function fetchCategories(): Promise<ProductCategoryJson[]> {

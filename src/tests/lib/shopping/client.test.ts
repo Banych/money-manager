@@ -78,6 +78,18 @@ describe('fetch wrappers', () => {
     });
   });
 
+  it('treats a 404 on delete as done (already gone)', async () => {
+    fetchMock.mockResolvedValue(answer(404, { error: 'Item not found' }));
+
+    await expect(deleteListItem('item-1')).resolves.toBeUndefined();
+  });
+
+  it('still throws a 409 on delete', async () => {
+    fetchMock.mockResolvedValue(answer(409, { error: 'Already bought' }));
+
+    await expect(deleteListItem('item-1')).rejects.toThrow('Already bought');
+  });
+
   it('reads the categories', async () => {
     fetchMock.mockResolvedValue(answer(200, []));
 

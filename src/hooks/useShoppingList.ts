@@ -177,10 +177,14 @@ export function useDeleteListItem(userId: string) {
                   ? setItemChecked(readded.id, true)
                   : undefined
               )
-              .then(() =>
-                queryClient.invalidateQueries({ queryKey: shoppingKeys.list() })
-              )
-              .catch((error: Error) => toast.error(error.message)),
+              .catch((error: Error) => toast.error(error.message))
+              // Refresh whatever got through, even when the re-tick failed.
+              .finally(
+                () =>
+                  void queryClient.invalidateQueries({
+                    queryKey: shoppingKeys.list(),
+                  })
+              ),
         },
       });
     },
