@@ -41,15 +41,18 @@ status,conclusion` and watch again. A push to a branch
 without a PR runs no CI, and neither does retargeting a PR to `master`: push a
 commit, or close and reopen it, to get a run. Stacked PRs (GitHub's stacks, a
 preview; the shopping list went in as one, PRs 117–124 on 2026-12-04) behave
-differently. `quality` runs on every PR in the stack, even those whose base
-is another branch. `gh pr merge` refuses them ("must be merged using the
-asynchronous merge REST API"): merge from the bottom with `gh api -X PUT
-repos/Banych/money-manager/pulls/<n>/merge-async -f merge_method=merge -f
-sha=<head sha>`, then poll `…/merge-async/<uuid>` until `merged`. It still
-makes a merge commit. GitHub then rebases the next PR onto `master` and runs
-`quality` on it; wait for `CLEAN` before merging that one. `gh` appends a
-"hint:" block to some outputs, which breaks `--json` parsing; send stderr to
-`/dev/null`. Vercel (project
+differently: `quality` ran on every PR in the stack, despite the workflow's
+`branches: [master]` filter, and `gh pr merge` refuses them ("must be
+merged using the asynchronous merge REST API"). Merge from the bottom, each
+with `gh api -X PUT repos/Banych/money-manager/pulls/<n>/merge-async -H
+'X-GitHub-Api-Version: 2026-03-10' -f merge_method=merge -f sha=<sha>`, where
+`<sha>` is the PR's current `headRefOid`, read once its `quality` run on
+that head is green. Then poll `…/merge-async/<uuid>` (same header) until
+`merged`; it still makes a merge commit. GitHub then rebases the next PR
+onto `master`, which pushes new commits, so `quality` runs again; wait for
+`CLEAN` before merging that one. Only the commands with the header were run.
+`gh` appends a "hint:" block to some output when stderr is merged in, which
+breaks parsing it as JSON; send stderr to `/dev/null`. Vercel (project
 `money-manager`) deploys a preview for each PR and comments on it.
 Dependabot (`.github/dependabot.yml`) opens grouped npm minor and patch updates
 weekly and GitHub Actions updates monthly, each held back by a cooldown after

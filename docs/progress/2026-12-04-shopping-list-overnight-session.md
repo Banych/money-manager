@@ -2,7 +2,8 @@
 
 Vlad asked (00:30-ish): keep working on the shopping list until the morning,
 by the plan; no merge and no PR; review with agents and repeat until the
-reviewers find no issues. Everything below is on local branches, not pushed.
+reviewers find no issues. Everything below is on local branches, not pushed
+(superseded: shipped the same day, see "Shipped" at the end).
 
 ## What is built
 
@@ -21,7 +22,7 @@ complete as five stacked branches, each cut from the one before:
 Merge them in order (each PR's base is the previous branch, or rebase each
 onto `master` after the previous merges).
 
-**Before PR 1 merges:** the migration `20261204120000_shopping_list` must
+**Before PR 1 merges** (done, see "Shipped"): the migration `20261204120000_shopping_list` must
 reach `prod` by hand (CLAUDE.md steps). It is already applied to
 `nonprod` (2026-12-04, with Vlad's go-ahead).
 
@@ -110,7 +111,7 @@ Cut from `feat/shopping-export`, so it is PR 6 in the stack. Plan
 - Slice 3 (recipes link), slice 4 (spending by product category): not
   started.
 - GitHub issues for the shopping list do not exist yet; draft them for
-  approval before the PRs.
+  approval before the PRs (superseded: see "Shipped").
 
 ## Shipped (2026-12-04, later the same day)
 
@@ -120,7 +121,7 @@ Cut from `feat/shopping-export`, so it is PR 6 in the stack. Plan
 - Vlad ran both shopping migrations on `prod`, `20261204120000_shopping_list`
   and `20261204130000_purchase_line_household_index`, with a one-off script
   that refused anything but those two pending. `migrate status` afterwards
-  said "up to date".
+  said "up to date" (his terminal, shared as a screenshot).
 - PRs #117–#124 went in as a GitHub stack, merged bottom-up through the
   async merge API (CLAUDE.md, CI). `master` at `db1f2be` has exactly the
   reviewed tree of `feat/shopping-browse-fixes`; `quality` passed, and
