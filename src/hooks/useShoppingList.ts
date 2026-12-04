@@ -94,9 +94,14 @@ export function useAddListItem(userId: string) {
     mutationKey: [...shoppingKeys.all, 'add'],
     networkMode: 'always',
     retry: retryShoppingChange,
-    mutationFn: async (
-      data: CreateListItemInput & { clientId: string }
-    ): Promise<ShoppingListItemJson | null> => {
+    mutationFn: async ({
+      previewName,
+      ...data
+    }: CreateListItemInput & {
+      clientId: string;
+      /** The kind's name as the list shows it while the add waits. */
+      previewName: string;
+    }): Promise<ShoppingListItemJson | null> => {
       const queue = () => {
         queueStore.update(userId, (state) =>
           enqueue(state, {
@@ -104,7 +109,7 @@ export function useAddListItem(userId: string) {
             at: new Date().toISOString(),
             type: 'add',
             input: data,
-            preview: { kindName: data.kindName ?? 'Item' },
+            preview: { kindName: previewName },
           })
         );
         return null;

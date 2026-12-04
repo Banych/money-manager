@@ -110,6 +110,7 @@ export default function AddListItemForm({
         // One id per submit: a retry after a lost answer is then recognised
         // by the server instead of adding the item twice.
         clientId: crypto.randomUUID(),
+        previewName: kind?.name ?? normalized,
         ...(kind
           ? {
               kindId: kind.id,

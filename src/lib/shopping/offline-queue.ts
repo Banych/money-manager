@@ -132,16 +132,21 @@ export function loadQueue(
   }
 }
 
-/** Saves the queue; a storage that refuses (private mode, full) is ignored. */
+/**
+ * Saves the queue; answers whether it was saved (false without storage, or
+ * when it refuses: private mode, full). The caller keeps it in memory then.
+ */
 export function saveQueue(
   storage: WritableStorage | null,
   userId: string,
   state: QueueState
-): void {
+): boolean {
+  if (!storage) return false;
   try {
-    storage?.setItem(queueKey(userId), JSON.stringify(state));
+    storage.setItem(queueKey(userId), JSON.stringify(state));
+    return true;
   } catch {
-    // The change stays in memory for this visit.
+    return false;
   }
 }
 
@@ -201,27 +206,24 @@ export function settleChange(
       },
     ];
   }
-  return { changes, resolved: pruneResolved(resolved, changes), failed };
+  return { changes, resolved: pruneResolved(resolved), failed };
 }
 
-/** Only the ids a queued change still names are kept. */
+/** How many sent adds' server ids are remembered. */
+const RESOLVED_LIMIT = 100;
+
+/**
+ * The newest ids only. They are not dropped as soon as no queued change
+ * names them: a tick can be queued a moment after its add was sent (the
+ * tap landed while the send was settling), and it must still find the id.
+ */
 function pruneResolved(
-  resolved: Record<string, string>,
-  changes: QueuedChange[]
+  resolved: Record<string, string>
 ): Record<string, string> {
-  const named = new Set(
-    changes.flatMap((c) =>
-      c.type === 'tick' && c.itemId.startsWith(LOCAL_PREFIX)
-        ? [c.itemId.slice(LOCAL_PREFIX.length)]
-        : []
-    )
-  );
-  const kept = Object.entries(resolved).filter(([clientId]) =>
-    named.has(clientId)
-  );
-  return kept.length === Object.keys(resolved).length
+  const entries = Object.entries(resolved);
+  return entries.length <= RESOLVED_LIMIT
     ? resolved
-    : Object.fromEntries(kept);
+    : Object.fromEntries(entries.slice(-RESOLVED_LIMIT));
 }
 
 /** The change after one more server error (5xx). */

@@ -62,6 +62,48 @@ describe('createQueueStore', () => {
     expect(store.snapshot('u1').changes).toEqual([change]);
   });
 
+  it('reads storage itself for a send, not a stale copy', () => {
+    const storage = memoryStorage();
+    const store = createQueueStore(() => storage);
+    store.snapshot('u1');
+    storage.setItem(
+      queueKey('u1'),
+      JSON.stringify(enqueue(EMPTY_QUEUE, change))
+    );
+
+    expect(store.read('u1').changes).toEqual([change]);
+  });
+
+  it("updates from storage, so another tab's changes are kept", () => {
+    const storage = memoryStorage();
+    const store = createQueueStore(() => storage);
+    store.snapshot('u1');
+    storage.setItem(
+      queueKey('u1'),
+      JSON.stringify(enqueue(EMPTY_QUEUE, change))
+    );
+
+    store.update('u1', (state) => enqueue(state, { ...change, id: 'q2' }));
+
+    expect(store.snapshot('u1').changes.map((c) => c.id)).toEqual(['q1', 'q2']);
+  });
+
+  it('keeps changes in memory when storage refuses to save', () => {
+    const data = new Map<string, string>();
+    const refusing = {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: () => {
+        throw new Error('full');
+      },
+    };
+    const store = createQueueStore(() => refusing);
+
+    store.update('u1', (state) => enqueue(state, change));
+    store.update('u1', (state) => enqueue(state, { ...change, id: 'q2' }));
+
+    expect(store.read('u1').changes.map((c) => c.id)).toEqual(['q1', 'q2']);
+  });
+
   it('works with no storage at all (server render)', () => {
     const store = createQueueStore(() => null);
     store.update('u1', (state) => enqueue(state, change));

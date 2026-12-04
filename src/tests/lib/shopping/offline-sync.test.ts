@@ -96,7 +96,7 @@ describe('sendChange', () => {
   });
 
   it('sends a tick with the resolved id, and waits while its add is unsent', async () => {
-    const waiting: QueueState = { ...EMPTY_QUEUE, changes: [tick] };
+    const waiting: QueueState = { ...EMPTY_QUEUE, changes: [add, tick] };
     expect(await sendChange(tick, waiting)).toBe('network');
     expect(m.setItemChecked).not.toHaveBeenCalled();
 
@@ -130,6 +130,11 @@ describe('sendChange', () => {
     expect(
       await sendChange({ ...tick, itemId: 'item-3' }, EMPTY_QUEUE)
     ).toEqual({ kind: 'refused', message: 'Invalid data provided' });
+  });
+
+  it('drops a tick whose local id has no add left and no resolved id', async () => {
+    expect(await sendChange(tick, EMPTY_QUEUE)).toEqual({ kind: 'sent' });
+    expect(m.setItemChecked).not.toHaveBeenCalled();
   });
 
   it('sends a finish', async () => {

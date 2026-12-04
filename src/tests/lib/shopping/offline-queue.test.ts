@@ -250,13 +250,30 @@ describe('settling an add that is refused', () => {
 });
 
 describe('the resolved map', () => {
-  it('forgets an id once no queued change names it', () => {
-    let state = enqueue(enqueue(EMPTY_QUEUE, add), tickLocal);
+  it("keeps a sent add's id for a tick queued a moment later", () => {
+    let state = enqueue(EMPTY_QUEUE, add);
     state = settleChange(state, 'q1', { kind: 'sent', itemId: 'item-9' });
-    expect(state.resolved).toEqual({ c1: 'item-9' });
 
-    state = settleChange(state, 'q2', { kind: 'sent' });
-    expect(state.resolved).toEqual({});
+    expect(resolveItemId(state, localItemId('c1'))).toBe('item-9');
+  });
+
+  it('keeps only the 100 newest ids', () => {
+    let state: QueueState = EMPTY_QUEUE;
+    for (let i = 0; i < 105; i++) {
+      state = enqueue(state, {
+        ...add,
+        id: 'a' + i,
+        input: { clientId: 'c' + i, kindName: 'x' },
+      });
+      state = settleChange(state, 'a' + i, {
+        kind: 'sent',
+        itemId: 'item-' + i,
+      });
+    }
+
+    expect(Object.keys(state.resolved)).toHaveLength(100);
+    expect(resolveItemId(state, localItemId('c104'))).toBe('item-104');
+    expect(resolveItemId(state, localItemId('c0'))).toBeNull();
   });
 });
 

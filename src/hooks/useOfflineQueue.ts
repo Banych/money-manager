@@ -22,7 +22,7 @@ export async function flushShoppingQueue(
   userId: string
 ) {
   const result = await flushQueue({
-    load: () => queueStore.snapshot(userId),
+    load: () => queueStore.read(userId),
     save: (next) => queueStore.update(userId, () => next),
   });
   for (const message of new Set(result.refused)) {

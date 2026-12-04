@@ -7,16 +7,36 @@ import {
 
 type QueueStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
+const isEmpty = (state: QueueState) =>
+  state.changes.length === 0 && state.failed.length === 0;
+
 /**
- * The offline queue as an external store for `useSyncExternalStore`: one
- * cached snapshot per user (the same object until it changes), updates that
- * save to storage and notify, and `reload()` for another tab's writes.
+ * The offline queue as an external store for `useSyncExternalStore`.
+ *
+ * Storage is the truth while it accepts writes: `read()` (used by a send)
+ * and `update()` start from it, so another tab's changes are neither lost
+ * nor sent twice. A storage that refuses writes (private mode, full) leaves
+ * the queue in memory for this visit. `snapshot()` is the cached copy React
+ * renders from: the same object until it changes.
  */
 export function createQueueStore(getStorage: () => QueueStorage | null) {
   const listeners = new Set<() => void>();
   const cache = new Map<string, QueueState>();
+  // Users whose last save was refused: memory is the truth for them.
+  const unsaved = new Set<string>();
 
   const notify = () => listeners.forEach((listener) => listener());
+
+  const fromStorage = (userId: string): QueueState => {
+    const state = loadQueue(getStorage(), userId);
+    return isEmpty(state) ? EMPTY_QUEUE : state;
+  };
+
+  /** The current queue: storage when it works, else memory. */
+  const current = (userId: string): QueueState =>
+    unsaved.has(userId)
+      ? (cache.get(userId) ?? EMPTY_QUEUE)
+      : fromStorage(userId);
 
   return {
     subscribe(listener: () => void) {
@@ -26,24 +46,29 @@ export function createQueueStore(getStorage: () => QueueStorage | null) {
     snapshot(userId: string): QueueState {
       let state = cache.get(userId);
       if (!state) {
-        state = loadQueue(getStorage(), userId);
-        // An empty queue is always the one shared object.
-        if (state.changes.length === 0 && state.failed.length === 0) {
-          state = EMPTY_QUEUE;
-        }
+        state = current(userId);
         cache.set(userId, state);
       }
       return state;
     },
+    /** The queue as stored now (for a send), refreshing the cached copy. */
+    read(userId: string): QueueState {
+      const state = current(userId);
+      const cached = cache.get(userId);
+      if (!cached || JSON.stringify(cached) !== JSON.stringify(state)) {
+        cache.set(userId, state);
+        notify();
+      }
+      return state;
+    },
     update(userId: string, change: (state: QueueState) => QueueState) {
-      // From the cache when there is one: a storage that refuses writes
-      // (private mode, full) must not lose the earlier changes.
-      const next = change(cache.get(userId) ?? loadQueue(getStorage(), userId));
+      const next = change(current(userId));
       cache.set(userId, next);
-      saveQueue(getStorage(), userId, next);
+      if (saveQueue(getStorage(), userId, next)) unsaved.delete(userId);
+      else unsaved.add(userId);
       notify();
     },
-    /** Forget the cache (another tab wrote the queue) and notify. */
+    /** Forget the cached copies (another tab wrote the queue) and notify. */
     reload() {
       cache.clear();
       notify();

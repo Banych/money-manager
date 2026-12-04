@@ -58,7 +58,15 @@ export async function sendChange(
     }
     if (change.type === 'tick') {
       const itemId = resolveItemId(state, change.itemId);
-      if (itemId === null) return 'network';
+      if (itemId === null) {
+        // Wait only while its add is still ahead in the queue; with no add
+        // left (refused, cancelled) and no id, the tick has nothing to do.
+        const clientId = change.itemId.slice('local:'.length);
+        const addWaits = state.changes.some(
+          (c) => c.type === 'add' && c.input.clientId === clientId
+        );
+        return addWaits ? 'network' : { kind: 'sent' };
+      }
       try {
         await setItemChecked(itemId, change.checked);
       } catch (error) {
