@@ -2,7 +2,17 @@ import type {
   ProductCategoryJson,
   ShoppingListItemJson,
 } from '@/lib/queries/shopping';
-import type { CreateListItemInput } from '@/lib/validators/shopping.validator';
+import type {
+  AttachableExpenseJson,
+  PendingTripJson,
+  TripReceiptJson,
+} from '@/lib/queries/shopping-trips';
+import type {
+  AddLineInput,
+  CreateListItemInput,
+  FinishTripInput,
+  UpdateLineInput,
+} from '@/lib/validators/shopping.validator';
 
 /** React Query keys for the shopping list; everything sits under 'shopping'. */
 export const shoppingKeys = {
@@ -11,6 +21,13 @@ export const shoppingKeys = {
   categories: () => [...shoppingKeys.all, 'categories'] as const,
   allKinds: () => [...shoppingKeys.all, 'kinds'] as const,
   kinds: (q: string) => [...shoppingKeys.allKinds(), q] as const,
+  pendingTrips: () => [...shoppingKeys.all, 'pending-trips'] as const,
+  receipt: (tripId: string) =>
+    [...shoppingKeys.all, 'receipt', tripId] as const,
+  shops: () => [...shoppingKeys.all, 'shops'] as const,
+  products: (kindId: string) =>
+    [...shoppingKeys.all, 'products', kindId] as const,
+  expenses: () => [...shoppingKeys.all, 'expenses'] as const,
 };
 
 /** A kind suggestion as `GET /api/shopping/kinds` sends it. */
@@ -105,4 +122,93 @@ export async function fetchKindSuggestions(
     `/api/shopping/kinds?q=${encodeURIComponent(q)}`
   );
   return (await ensureOk(response)).json();
+}
+
+const path = (id: string) => encodeURIComponent(id);
+
+/** A product of a kind, as `GET /api/shopping/products` sends it. */
+export interface ProductJson {
+  id: string;
+  brand: string | null;
+  name: string | null;
+  tags: string[];
+}
+
+export async function finishTripRequest(
+  input: FinishTripInput
+): Promise<{ id: string }> {
+  const response = await fetch('/api/shopping/trips', {
+    method: 'POST',
+    ...json(input),
+  });
+  return (await ensureOk(response)).json();
+}
+
+export async function fetchPendingTrips(): Promise<PendingTripJson[]> {
+  return (await ensureOk(await fetch('/api/shopping/trips'))).json();
+}
+
+export async function fetchReceipt(tripId: string): Promise<TripReceiptJson> {
+  return (
+    await ensureOk(await fetch(`/api/shopping/trips/${path(tripId)}`))
+  ).json();
+}
+
+/** Undoes a trip; a 404 counts as done (a retry after a lost answer). */
+export async function undoTripRequest(tripId: string): Promise<void> {
+  const response = await fetch(`/api/shopping/trips/${path(tripId)}`, {
+    method: 'DELETE',
+  });
+  if (response.status === 404) return;
+  await ensureOk(response);
+}
+
+export async function updateReceiptLine(
+  lineId: string,
+  data: UpdateLineInput
+): Promise<void> {
+  await ensureOk(
+    await fetch(`/api/shopping/lines/${path(lineId)}`, {
+      method: 'PATCH',
+      ...json(data),
+    })
+  );
+}
+
+/** Removes a receipt line; a 404 counts as done (already gone). */
+export async function deleteReceiptLine(lineId: string): Promise<void> {
+  const response = await fetch(`/api/shopping/lines/${path(lineId)}`, {
+    method: 'DELETE',
+  });
+  if (response.status === 404) return;
+  await ensureOk(response);
+}
+
+export async function addReceiptLine(
+  tripId: string,
+  data: AddLineInput
+): Promise<{ id: string }> {
+  const response = await fetch(`/api/shopping/trips/${path(tripId)}/lines`, {
+    method: 'POST',
+    ...json(data),
+  });
+  return (await ensureOk(response)).json();
+}
+
+export async function fetchShops(): Promise<{ id: string; name: string }[]> {
+  return (await ensureOk(await fetch('/api/shopping/shops'))).json();
+}
+
+export async function fetchProducts(kindId: string): Promise<ProductJson[]> {
+  return (
+    await ensureOk(
+      await fetch(`/api/shopping/products?kindId=${encodeURIComponent(kindId)}`)
+    )
+  ).json();
+}
+
+export async function fetchAttachableExpenses(): Promise<
+  AttachableExpenseJson[]
+> {
+  return (await ensureOk(await fetch('/api/shopping/expenses'))).json();
 }

@@ -300,6 +300,25 @@ Paths are relative to the repository root.
   `src/lib/shopping/client.ts`, grouping and quantity input in
   `src/lib/shopping/list-view.ts`. Only your own tick can be unticked
   (`canUntick()`): the partner's tick means it is in their basket.
+- Trips (`src/lib/shopping/trips.ts`): `finishTrip()` logs the expense as
+  `POST /api/transactions` does (category `Food & Groceries`, the balance
+  recompute) or locks an existing one with `lockTransactionForWrite()`,
+  then moves the finisher's own ticks onto the trip and makes one line
+  each, all in one `db.$transaction`; no tick → 409 and nothing is logged.
+  The kind's "unspecified" product is inserted there with `createMany({
+skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
+  transaction; seen on `nonprod`). `undoTrip()` and every receipt-line
+  write (`src/lib/shopping/lines.ts`) take `lockTripForWrite()` first.
+  Undo keeps the expense (no column says whether the trip logged it).
+- Receipts: `src/lib/queries/shopping-trips.ts` (`getTripReceipt()` with
+  unit prices and the last unit price at another shop in the same
+  currency, `getPendingTrips()`, `getAttachableExpenses()`: 2 days),
+  `src/lib/shopping/prices.ts` (per kg, L or piece; totals in cents),
+  `src/lib/shopping/receipt-form.ts`. Pages `/shopping/trips/[id]` and the
+  finish dialog in `src/components/shopping/`; hooks in
+  `src/hooks/useShoppingTrips.ts`. Routes under `/api/shopping/trips`,
+  `/api/shopping/lines/[id]`, `/shops`, `/products?kindId=`, `/expenses`;
+  their errors go through `handleShoppingError()`.
 
 **Modals**
 

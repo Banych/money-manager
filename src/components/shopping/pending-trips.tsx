@@ -1,0 +1,59 @@
+'use client';
+
+import { usePendingTrips } from '@/hooks/useShoppingTrips';
+import { formatShort } from '@/lib/date';
+import { formatMoney } from '@/lib/format-money';
+import type { PendingTripJson } from '@/lib/queries/shopping-trips';
+import { ChevronRight, ReceiptText } from 'lucide-react';
+import Link from 'next/link';
+
+/** "Receipts to enter": trips with at least one unpriced line. */
+export default function PendingTrips({
+  initialTrips,
+}: {
+  initialTrips: PendingTripJson[];
+}) {
+  const { data: trips = [] } = usePendingTrips(initialTrips);
+  if (trips.length === 0) return null;
+
+  return (
+    <section
+      aria-labelledby="pending-trips"
+      className="mt-6"
+    >
+      <h2
+        id="pending-trips"
+        className="mb-2 text-sm font-semibold tracking-wide text-gray-500 uppercase"
+      >
+        Receipts to enter
+      </h2>
+      <ul className="divide-y rounded-lg border bg-white">
+        {trips.map((trip) => (
+          <li key={trip.id}>
+            <Link
+              href={`/shopping/trips/${trip.id}`}
+              className="flex min-h-14 items-center gap-3 px-3 py-2"
+            >
+              <ReceiptText className="h-5 w-5 shrink-0 text-gray-400" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium text-gray-900">
+                  {trip.shopName}
+                </span>
+                <span className="text-sm text-gray-500">
+                  {formatShort(trip.createdAt)} · {trip.lineCount}{' '}
+                  {trip.lineCount === 1 ? 'item' : 'items'}
+                </span>
+              </span>
+              <span className="text-sm text-gray-700">
+                {trip.amount !== null && trip.currency
+                  ? formatMoney(trip.amount, trip.currency)
+                  : 'payment deleted'}
+              </span>
+              <ChevronRight className="h-4 w-4 text-gray-400" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

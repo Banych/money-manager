@@ -1,5 +1,8 @@
 import {
+  addLineValidator,
   createListItemValidator,
+  finishTripValidator,
+  updateLineValidator,
   kindSearchValidator,
   tickListItemValidator,
 } from '@/lib/validators/shopping.validator';
@@ -135,6 +138,157 @@ describe('kindSearchValidator', () => {
     expect(kindSearchValidator.safeParse({}).success).toBe(false);
     expect(kindSearchValidator.safeParse({ q: 'a'.repeat(61) }).success).toBe(
       false
+    );
+  });
+});
+
+const issues = (
+  schema: {
+    safeParse: (v: unknown) => {
+      success: boolean;
+      error?: { issues: { message: string }[] };
+    };
+  },
+  input: unknown
+) => {
+  const result = schema.safeParse(input);
+  return result.success ? [] : result.error!.issues.map((i) => i.message);
+};
+
+describe('finishTripValidator', () => {
+  const now = new Date().toISOString();
+
+  it('takes a shop name and a payment to log', () => {
+    expect(
+      finishTripValidator.parse({
+        shopName: '  Lidl ',
+        payment: { mode: 'log', accountId: 'acc-1', amount: 847.5, date: now },
+      })
+    ).toEqual({
+      shopName: 'Lidl',
+      payment: { mode: 'log', accountId: 'acc-1', amount: 847.5, date: now },
+    });
+  });
+
+  it('takes a shop id and an expense to attach', () => {
+    expect(
+      finishTripValidator.parse({
+        shopId: 'shop-1',
+        clientId: 'c-1',
+        payment: { mode: 'attach', transactionId: 'tx-1' },
+      })
+    ).toEqual({
+      shopId: 'shop-1',
+      clientId: 'c-1',
+      payment: { mode: 'attach', transactionId: 'tx-1' },
+    });
+  });
+
+  it('needs exactly one of shop id and shop name', () => {
+    const payment = { mode: 'attach', transactionId: 'tx-1' };
+    expect(issues(finishTripValidator, { payment })).toContain(
+      'Give a shop id or a shop name'
+    );
+    expect(
+      issues(finishTripValidator, { shopId: 's', shopName: 'Lidl', payment })
+    ).toContain('Give a shop id or a shop name');
+  });
+
+  it('applies the add-transaction rules to a logged payment', () => {
+    const future = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    expect(
+      issues(finishTripValidator, {
+        shopName: 'Lidl',
+        payment: { mode: 'log', accountId: 'acc-1', amount: 0, date: now },
+      })
+    ).toContain('Amount must be greater than zero');
+    expect(
+      issues(finishTripValidator, {
+        shopName: 'Lidl',
+        payment: { mode: 'log', accountId: 'acc-1', amount: 5, date: future },
+      })
+    ).toContain('Date cannot be in the future');
+  });
+
+  it('refuses an unknown payment mode', () => {
+    expect(
+      finishTripValidator.safeParse({
+        shopName: 'Lidl',
+        payment: { mode: 'cash' },
+      }).success
+    ).toBe(false);
+  });
+});
+
+describe('updateLineValidator', () => {
+  it('takes a product, quantity, unit and price', () => {
+    expect(
+      updateLineValidator.parse({
+        brand: ' Brand A ',
+        name: '',
+        tags: ['marinated'],
+        quantity: 0.6,
+        unit: 'KG',
+        price: 94.98,
+      })
+    ).toEqual({
+      brand: 'Brand A',
+      name: null,
+      tags: ['marinated'],
+      quantity: 0.6,
+      unit: 'KG',
+      price: 94.98,
+    });
+  });
+
+  it('clears a price or a quantity with null', () => {
+    expect(updateLineValidator.parse({ price: null })).toEqual({ price: null });
+    expect(updateLineValidator.parse({ quantity: null, unit: null })).toEqual({
+      quantity: null,
+      unit: null,
+    });
+  });
+
+  it('keeps brand and name together, and quantity and unit together', () => {
+    expect(issues(updateLineValidator, { brand: 'A' })).toContain(
+      'Brand and name go together'
+    );
+    expect(issues(updateLineValidator, { quantity: 1 })).toContain(
+      'Quantity and unit go together'
+    );
+    expect(issues(updateLineValidator, { quantity: 1, unit: null })).toContain(
+      'Quantity and unit go together'
+    );
+  });
+
+  it('refuses a negative or huge price and an empty change', () => {
+    expect(issues(updateLineValidator, { price: -1 }).length).toBeGreaterThan(
+      0
+    );
+    expect(
+      issues(updateLineValidator, { price: 1000001 }).length
+    ).toBeGreaterThan(0);
+    expect(issues(updateLineValidator, {})).toContain('Nothing to change');
+  });
+});
+
+describe('addLineValidator', () => {
+  it('takes a kind by name or id, with optional product, quantity and price', () => {
+    expect(
+      addLineValidator.parse({
+        kindName: ' Chocolate ',
+        brand: 'C',
+        name: null,
+        price: 65,
+      })
+    ).toEqual({
+      kindName: 'Chocolate',
+      brand: 'C',
+      name: null,
+      price: 65,
+    });
+    expect(issues(addLineValidator, { price: 1 })).toContain(
+      'Give a kind id or a kind name'
     );
   });
 });

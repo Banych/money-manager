@@ -1,0 +1,20 @@
+import ReceiptPageClient from '@/components/shopping/receipt-page-client';
+import { getAuthSession } from '@/lib/auth';
+import { getTripReceipt } from '@/lib/queries/shopping-trips';
+import { notFound, redirect } from 'next/navigation';
+
+export default async function TripReceiptPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const session = await getAuthSession();
+  if (!session?.user) {
+    redirect('/auth/signin');
+  }
+  const { id } = await params;
+  const receipt = await getTripReceipt(session.user.householdId, id);
+  if (!receipt) notFound();
+
+  return <ReceiptPageClient initialReceipt={receipt} />;
+}
