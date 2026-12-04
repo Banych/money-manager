@@ -56,7 +56,19 @@ export async function sendChange(
     if (change.type === 'tick') {
       const itemId = resolveItemId(state, change.itemId);
       if (itemId === null) return 'network';
-      await setItemChecked(itemId, change.checked);
+      try {
+        await setItemChecked(itemId, change.checked);
+      } catch (error) {
+        // Gone (404) or taken by a trip (409): the tick has nothing left to
+        // do, and the item was most likely bought; no message.
+        if (
+          error instanceof ShoppingRequestError &&
+          (error.status === 404 || error.status === 409)
+        ) {
+          return { kind: 'sent' };
+        }
+        throw error;
+      }
       return { kind: 'sent' };
     }
     await finishTripRequest(change.input);

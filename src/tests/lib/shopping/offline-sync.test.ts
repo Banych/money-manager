@@ -98,14 +98,30 @@ describe('sendChange', () => {
     expect(m.setItemChecked).toHaveBeenCalledWith('item-9', true);
   });
 
-  it('drops a tick on an item that is gone', async () => {
-    m.setItemChecked.mockRejectedValue(
+  it('counts a tick on an item that is gone or bought as done, quietly', async () => {
+    m.setItemChecked.mockRejectedValueOnce(
       new ShoppingRequestError('Item not found', 404)
+    );
+    m.setItemChecked.mockRejectedValueOnce(
+      new ShoppingRequestError('Already bought', 409)
     );
 
     expect(
       await sendChange({ ...tick, itemId: 'item-3' }, EMPTY_QUEUE)
-    ).toEqual({ kind: 'refused', message: 'Item not found' });
+    ).toEqual({ kind: 'sent' });
+    expect(
+      await sendChange({ ...tick, itemId: 'item-3' }, EMPTY_QUEUE)
+    ).toEqual({ kind: 'sent' });
+  });
+
+  it('still reports another refusal of a tick', async () => {
+    m.setItemChecked.mockRejectedValue(
+      new ShoppingRequestError('Invalid data provided', 400)
+    );
+
+    expect(
+      await sendChange({ ...tick, itemId: 'item-3' }, EMPTY_QUEUE)
+    ).toEqual({ kind: 'refused', message: 'Invalid data provided' });
   });
 
   it('sends a finish', async () => {
@@ -155,17 +171,15 @@ describe('flushQueue', () => {
   });
 
   it('drops a refused change and goes on', async () => {
-    const s = store(
-      enqueue(enqueue(EMPTY_QUEUE, { ...tick, itemId: 'item-3' }), finish)
-    );
-    m.setItemChecked.mockRejectedValue(
-      new ShoppingRequestError('Already bought', 409)
+    const s = store(enqueue(enqueue(EMPTY_QUEUE, add), finish));
+    m.addListItem.mockRejectedValue(
+      new ShoppingRequestError('Invalid data provided', 400)
     );
     m.finishTripRequest.mockResolvedValue({ id: 'trip-1' });
 
     const result = await flushQueue(s);
 
-    expect(result).toEqual({ sent: 1, refused: ['Already bought'] });
+    expect(result).toEqual({ sent: 1, refused: ['Invalid data provided'] });
     expect(s.get().changes).toEqual([]);
   });
 
