@@ -255,6 +255,30 @@ cookie (2026-12-04); these need a real browser and two phones.
       refresh keeps running after a tick).
 - [ ] An empty list shows "Nothing on the list".
 
+## Shopping trips and receipts (branch `feat/shopping-trips`, not merged)
+
+The API (log and attach, undo, prices, extra lines, the last price
+elsewhere) and the server render were checked on `nonprod` from the phone
+(2026-12-04); these need a browser.
+
+- [ ] Tick two items, "Finish trip (2)": the dialog offers known shops as
+      you type; "Log it now" with an account and the decimal keypad; Finish
+      opens the receipt, the items are off the list, the account's balance
+      dropped by the amount, the expense shows in Transactions as Food &
+      Groceries with the shop as description.
+- [ ] Log an expense with "+", then Finish trip → "Already logged" lists it;
+      attaching it opens the receipt and logs nothing new.
+- [ ] Receipt: brand, variant, quantity with unit, price; Save appears only
+      after a change; the unit price and "last … at …" show; the footer's
+      difference turns amber and "Done" asks to confirm.
+- [ ] A known product of a kind shows as a chip on the receipt and, once
+      the kind is picked, on the list's add form ("Any" or that product).
+- [ ] "Not on the list" adds a line; deleting a line removes it.
+- [ ] "Undo trip" (only before any price): items back on the list,
+      unticked; the toast says the expense stays.
+- [ ] "Receipts to enter" on the list links each pending trip.
+- [ ] Landing page and sign-in page list the shopping list.
+
 ## Cleanup
 
 - [ ] Delete the `Smoke` transactions, then set each `Smoke` account's
