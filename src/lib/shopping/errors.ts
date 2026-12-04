@@ -21,6 +21,39 @@ export class ShoppingNotFoundError extends Error {
   }
 }
 
+/** A shopping request that conflicts with the data's state: a 409. */
+export class ShoppingConflictError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ShoppingConflictError';
+  }
+}
+
+/** A shopping request that is well-formed but not allowed: a 400. */
+export class ShoppingInvalidError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ShoppingInvalidError';
+  }
+}
+
+/**
+ * The response for a shopping error thrown by a helper, or null when the
+ * error is not one of them (the route then answers 500).
+ */
+export function shoppingErrorResponse(error: unknown): NextResponse | null {
+  if (error instanceof ShoppingNotFoundError) {
+    return NextResponse.json({ error: error.message }, { status: 404 });
+  }
+  if (error instanceof ShoppingConflictError) {
+    return NextResponse.json({ error: error.message }, { status: 409 });
+  }
+  if (error instanceof ShoppingInvalidError) {
+    return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+  return null;
+}
+
 /**
  * Whether a write failed on a unique index (Prisma P2002), including the
  * case-insensitive name indexes that live only in the migration's SQL
