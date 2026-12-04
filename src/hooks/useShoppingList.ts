@@ -138,8 +138,12 @@ export function useAddListItem(userId: string) {
             ? [...list, item]
             : list
       );
-      // A new kind may have been created: refresh the suggestions.
+      // A new kind may have been created: refresh the suggestions; and a new
+      // product (a typed brand): refresh the kind's "Which one" choices.
       void queryClient.invalidateQueries({ queryKey: shoppingKeys.allKinds() });
+      void queryClient.invalidateQueries({
+        queryKey: shoppingKeys.products(item.kind.id),
+      });
     },
     onSettled: () => refreshListAfterChange(queryClient),
     onError: (error) => toast.error(error.message),

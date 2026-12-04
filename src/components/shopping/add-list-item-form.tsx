@@ -19,8 +19,8 @@ import type {
 import type { KindSuggestion } from '@/lib/shopping/client';
 import {
   clearSubmitted,
-  listCategoryOf,
   parseQuantityInput,
+  previewCategory,
   UNIT_OPTIONS,
 } from '@/lib/shopping/list-view';
 import { normalizeName } from '@/lib/shopping/names';
@@ -87,8 +87,6 @@ export default function AddListItemForm({
   const typedBrand = normalizeName(brandText);
   const typedVariant = normalizeName(variantText);
   const typedProduct = typedBrand !== '' || typedVariant !== '';
-  const categoryOf = (id: string | null | undefined) =>
-    categories.find((category) => category.id === id) ?? null;
   const quantity = parseQuantityInput(quantityText);
   const quantityInvalid = quantity !== undefined && Number.isNaN(quantity);
   const canSubmit = normalized !== '' && !quantityInvalid && !isPending;
@@ -132,9 +130,13 @@ export default function AddListItemForm({
         preview: {
           kindName: kind?.name ?? normalized,
           // So an add waiting without signal sits in its section.
-          category: kind
-            ? categoryOf(kind.categoryId)
-            : (categoryOf(categoryId) ?? listCategoryOf(normalized, items)),
+          category: previewCategory({
+            kindCategoryId: kind ? kind.categoryId : undefined,
+            chosenCategoryId: categoryId === NO_CATEGORY ? null : categoryId,
+            name: normalized,
+            items,
+            categories,
+          }),
           product: typedProduct
             ? { brand: typedBrand || null, name: typedVariant || null }
             : chosenProduct
@@ -178,6 +180,9 @@ export default function AddListItemForm({
             setName(event.target.value);
             setPicked(null);
             setProductId(null);
+            // A brand typed for one item is not another item's.
+            setBrandText('');
+            setVariantText('');
           }}
           placeholder="Add an item, e.g. milk"
           aria-label="Item"
@@ -214,6 +219,8 @@ export default function AddListItemForm({
                 onClick={() => {
                   setPicked(suggestion);
                   setName(suggestion.name);
+                  setBrandText('');
+                  setVariantText('');
                   nameRef.current?.focus();
                 }}
               >

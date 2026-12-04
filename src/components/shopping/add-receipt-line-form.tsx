@@ -124,6 +124,9 @@ export default function AddReceiptLineForm({
         onChange={(event) => {
           setKindText(event.target.value);
           setPicked(null);
+          // A brand typed for one item is not another item's.
+          setBrand('');
+          setVariant('');
         }}
         placeholder="Item, e.g. chocolate"
         aria-label="Item not on the list"
@@ -145,6 +148,8 @@ export default function AddReceiptLineForm({
                 onClick={() => {
                   setPicked(suggestion);
                   setKindText(suggestion.name);
+                  setBrand('');
+                  setVariant('');
                 }}
               >
                 {suggestion.name}

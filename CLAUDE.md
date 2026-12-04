@@ -294,9 +294,11 @@ Paths are relative to the repository root.
   `toShoppingListItemJson()` (`src/lib/queries/shopping.ts`, with the shared
   `shoppingListItemInclude`), never `toJsonMoney()`, which rounds to cents.
 - Routes: `/api/shopping/items` (GET the open list, POST an item; a known
-  `clientId` answers 200 with the stored item), `/api/shopping/items/[id]`
+  `clientId` answers 200 with the stored item; a typed `brand`/`name`
+  finds or creates the kind's product), `/api/shopping/items/[id]`
   (PATCH `{ checked }`: a tick never replaces the partner's, untick clears
-  only your own, 409 once a trip took the item; DELETE),
+  only your own, 409 once a trip took the item; DELETE, 409 too for the
+  partner's tick: it is in their basket),
   `/api/shopping/categories`, `/api/shopping/kinds?q=`. Their 500 is
   `internalError()` from `src/lib/shopping/errors.ts`.
 - The page: `/shopping` (`src/app/shopping/page.tsx`) →
@@ -323,8 +325,11 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `src/lib/shopping/receipt-form.ts`. Pages `/shopping/trips/[id]` and the
   finish dialog in `src/components/shopping/`; hooks in
   `src/hooks/useShoppingTrips.ts`. Routes under `/api/shopping/trips`,
-  `/api/shopping/lines/[id]`, `/shops`, `/products?kindId=`, `/expenses`;
-  their errors go through `handleShoppingError()`.
+  `/api/shopping/lines/[id]`, `/shops` (most recently used first: the
+  finish dialog offers six before typing), `/products?kindId=`,
+  `/expenses`; their errors go through `handleShoppingError()`. The
+  receipt's "Not on the list" form picks kinds like the list's add form (a
+  new one asks its category; `addLine` takes `categoryId`).
 - Prices (spec flow 5): `/shopping/prices`, `/shopping/kinds/[id]` (ranked
   per currency and unit base, `?tag=` filter) and `/shopping/products/[id]`
   (history, tags editor; `PATCH /api/shopping/products/[id]`), reading
@@ -337,7 +342,10 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   changes still wait (so nothing overtakes them), and are sent in order on
   load, `online`, refocus and every 30 s by `ShoppingQueueSync` in the root
   layout (any signed-in page: the installed app opens on `/dashboard`). A queued add shows under the id
-  `local:<clientId>`; a tick of it waits for the add's real id. A 5xx is
+  `local:<clientId>`, in its kind's section (`previewCategory()` in
+  `list-view.ts`: offline, the kind suggestions cannot load, so a
+  same-named kind on the list gives it); a tick of it waits for the add's
+  real id. A 5xx is
   retried, then given up after 5; a 4xx drops the change (a tick's 404/409
   quietly, a finish's kept as a failed draft). Covers a list opened before
   the signal dropped; opening the app with no signal is parked.

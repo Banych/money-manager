@@ -189,6 +189,36 @@ describe('POST /api/shopping/items', () => {
     );
   });
 
+  it('checks a kind id against the household before making a product under it', async () => {
+    db.productKind.findFirst.mockResolvedValue({ id: 'kind-1' });
+    findOrCreateProduct.mockResolvedValue({ id: 'prod-x' });
+    db.shoppingListItem.create.mockResolvedValue(storedRow);
+
+    expect((await post({ kindId: 'kind-1', brand: 'Brand X' })).status).toBe(
+      201
+    );
+    expect(db.productKind.findFirst.mock.calls[0][0].where).toEqual({
+      id: 'kind-1',
+      householdId: 'household-1',
+    });
+    expect(findOrCreateProduct).toHaveBeenCalledWith(
+      db,
+      'household-1',
+      'kind-1',
+      {
+        brand: 'Brand X',
+        name: null,
+      }
+    );
+
+    db.productKind.findFirst.mockResolvedValue(null);
+    findOrCreateProduct.mockClear();
+    expect((await post({ kindId: 'kind-x', brand: 'Brand X' })).status).toBe(
+      404
+    );
+    expect(findOrCreateProduct).not.toHaveBeenCalled();
+  });
+
   it('makes no product when the brand and variant are blank', async () => {
     findOrCreateKind.mockResolvedValue({ id: 'kind-1' });
     db.shoppingListItem.create.mockResolvedValue(storedRow);

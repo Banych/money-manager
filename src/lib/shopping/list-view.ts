@@ -58,6 +58,31 @@ export function listCategoryOf(
 }
 
 /**
+ * The category an add shows under while it waits to be sent: a known kind's
+ * own (`kindCategoryId`, null when it has none), else the one picked for a
+ * new kind, else a same-named kind's on the list (`listCategoryOf`).
+ */
+export function previewCategory({
+  kindCategoryId,
+  chosenCategoryId,
+  name,
+  items,
+  categories,
+}: {
+  /** Undefined when no known kind was recognised. */
+  kindCategoryId?: string | null;
+  chosenCategoryId?: string | null;
+  name: string;
+  items: ShoppingListItemJson[];
+  categories: NonNullable<ShoppingListItemJson['kind']['category']>[];
+}): ShoppingListItemJson['kind']['category'] {
+  const byId = (id: string | null | undefined) =>
+    categories.find((category) => category.id === id) ?? null;
+  if (kindCategoryId !== undefined) return byId(kindCategoryId);
+  return byId(chosenCategoryId) ?? listCategoryOf(name, items);
+}
+
+/**
  * A quantity as typed: undefined while empty, NaN unless it is a positive
  * number of at most 100,000 (the server's limit) with at most 3 decimals. A decimal comma counts as a point (a
  * phone's decimal keypad shows a comma in many locales).

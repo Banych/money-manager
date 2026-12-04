@@ -6,6 +6,7 @@ import {
   groupShoppingList,
   listCategoryOf,
   parseQuantityInput,
+  previewCategory,
   UNIT_OPTIONS,
 } from '@/lib/shopping/list-view';
 import { describe, expect, it } from 'vitest';
@@ -80,6 +81,47 @@ describe('listCategoryOf', () => {
     expect(listCategoryOf(' milk ', items)).toEqual(dairy);
     expect(listCategoryOf('Foil', items)).toBeNull();
     expect(listCategoryOf('Bread', items)).toBeNull();
+  });
+});
+
+describe('previewCategory', () => {
+  const categories = [meat, dairy];
+  const list = [item('Milk', dairy)];
+
+  it("uses a known kind's own category first", () => {
+    expect(
+      previewCategory({
+        kindCategoryId: 'cat-meat',
+        name: 'Milk',
+        items: list,
+        categories,
+      })
+    ).toEqual(meat);
+    expect(
+      previewCategory({
+        kindCategoryId: null,
+        name: 'Milk',
+        items: list,
+        categories,
+      })
+    ).toBeNull();
+  });
+
+  it('uses the category picked for a new kind, then a same-named kind on the list', () => {
+    expect(
+      previewCategory({
+        chosenCategoryId: 'cat-meat',
+        name: 'Milk',
+        items: list,
+        categories,
+      })
+    ).toEqual(meat);
+    expect(
+      previewCategory({ name: ' milk ', items: list, categories })
+    ).toEqual(dairy);
+    expect(
+      previewCategory({ name: 'Bread', items: list, categories })
+    ).toBeNull();
   });
 });
 

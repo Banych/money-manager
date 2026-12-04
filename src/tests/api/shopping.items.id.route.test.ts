@@ -281,6 +281,18 @@ describe('DELETE /api/shopping/items/[id]', () => {
     expect(db.shoppingListItem.deleteMany).not.toHaveBeenCalled();
   });
 
+  it('answers "Already bought" when the partner ticked it and a trip took it before the delete', async () => {
+    db.shoppingListItem.findFirst
+      .mockResolvedValueOnce({ tripId: null, checkedById: null })
+      .mockResolvedValueOnce({ tripId: 'trip-1', checkedById: 'user-2' });
+    db.shoppingListItem.deleteMany.mockResolvedValue({ count: 0 });
+
+    const response = await del();
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toBe('Already bought');
+  });
+
   it('answers 409 when the partner ticked it just before the delete', async () => {
     db.shoppingListItem.findFirst
       .mockResolvedValueOnce({ tripId: null, checkedById: null })
