@@ -17,8 +17,8 @@ ships"). Builds on `feat/shopping-offline`.
 
 ## Global Constraints
 
-- Columns: `id, date, shop, kind, category, brand, product, tags,
-quantity, unit, price, currency, tripId, transactionId`.
+- Columns, in order: id, date, shop, kind, category, brand, product,
+  tags, quantity, unit, price, currency, tripId, transactionId.
 - `date` is the expense's date, else the trip's creation (payment
   deleted); `currency` is empty without a payment.
 - `price` is a `Decimal` cell (two decimals); `quantity` is written with
