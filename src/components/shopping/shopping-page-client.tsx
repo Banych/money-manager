@@ -26,6 +26,7 @@ import type {
 import type { PendingTripJson } from '@/lib/queries/shopping-trips';
 import { groupShoppingList } from '@/lib/shopping/list-view';
 import { ShoppingCart } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 
 interface ShoppingPageClientProps {
@@ -72,6 +73,12 @@ export default function ShoppingPageClient({
     <div className="container mx-auto max-w-2xl px-4 py-6">
       <div className="mb-4 flex items-baseline justify-between">
         <h1 className="text-2xl font-bold text-gray-900">Shopping list</h1>
+        <Link
+          href="/shopping/prices"
+          className="text-sm font-medium text-gray-700 underline underline-offset-4"
+        >
+          Prices
+        </Link>
         {items.length > 0 && (
           <p className="text-sm text-gray-500">
             {ticked} of {items.length} ticked

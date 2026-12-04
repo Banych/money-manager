@@ -22,6 +22,7 @@ import {
 } from '@/lib/shopping/receipt-form';
 import type { UpdateLineInput } from '@/lib/validators/shopping.validator';
 import { Loader2, Trash2 } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 interface ReceiptLineRowProps {
@@ -70,7 +71,12 @@ export default function ReceiptLineRow({
     <li className="space-y-2 px-3 py-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-medium text-gray-900">{line.kind.name}</p>
+          <Link
+            href={`/shopping/kinds/${line.kind.id}`}
+            className="font-medium text-gray-900 underline-offset-4 hover:underline"
+          >
+            {line.kind.name}
+          </Link>
           <p className="text-xs text-gray-500">
             {line.unitPrice && currency
               ? formatUnitPrice(line.unitPrice, currency)
