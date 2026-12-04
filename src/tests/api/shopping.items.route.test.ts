@@ -2,23 +2,26 @@ import { Prisma } from '@/generated/prisma';
 import { ShoppingNotFoundError } from '@/lib/shopping/errors';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { db, getAuthSession, findOrCreateKind } = vi.hoisted(() => ({
-  db: {
-    shoppingListItem: {
-      findMany: vi.fn(),
-      findFirst: vi.fn(),
-      create: vi.fn(),
+const { db, getAuthSession, findOrCreateKind, findOrCreateProduct } =
+  vi.hoisted(() => ({
+    db: {
+      shoppingListItem: {
+        findMany: vi.fn(),
+        findFirst: vi.fn(),
+        create: vi.fn(),
+      },
+      productKind: { findFirst: vi.fn() },
+      product: { findFirst: vi.fn() },
     },
-    productKind: { findFirst: vi.fn() },
-    product: { findFirst: vi.fn() },
-  },
-  getAuthSession: vi.fn(),
-  findOrCreateKind: vi.fn(),
-}));
+    getAuthSession: vi.fn(),
+    findOrCreateKind: vi.fn(),
+    findOrCreateProduct: vi.fn(),
+  }));
 
 vi.mock('@/lib/auth', () => ({ getAuthSession }));
 vi.mock('@/lib/db', () => ({ db }));
 vi.mock('@/lib/shopping/kinds', () => ({ findOrCreateKind }));
+vi.mock('@/lib/shopping/products', () => ({ findOrCreateProduct }));
 
 import { GET, POST } from '@/app/api/shopping/items/route';
 import { shoppingListItemInclude } from '@/lib/queries/shopping';
@@ -68,6 +71,7 @@ beforeEach(() => {
     for (const fn of Object.values(model)) fn.mockReset();
   }
   findOrCreateKind.mockReset();
+  findOrCreateProduct.mockReset();
   getAuthSession.mockResolvedValue({
     user: { id: 'user-1', householdId: 'household-1' },
   });
@@ -160,6 +164,71 @@ describe('POST /api/shopping/items', () => {
       include: shoppingListItemInclude,
     });
     expect((await response.json()).id).toBe('item-1');
+  });
+
+  it('finds or creates the product for a typed brand and variant', async () => {
+    findOrCreateKind.mockResolvedValue({ id: 'kind-1' });
+    findOrCreateProduct.mockResolvedValue({ id: 'prod-x' });
+    db.shoppingListItem.create.mockResolvedValue(storedRow);
+
+    const response = await post({
+      kindName: 'Chicken wings',
+      brand: ' Brand X ',
+      name: 'marinated',
+    });
+
+    expect(response.status).toBe(201);
+    expect(findOrCreateProduct).toHaveBeenCalledWith(
+      db,
+      'household-1',
+      'kind-1',
+      { brand: 'Brand X', name: 'marinated' }
+    );
+    expect(db.shoppingListItem.create.mock.calls[0][0].data.productId).toBe(
+      'prod-x'
+    );
+  });
+
+  it('checks a kind id against the household before making a product under it', async () => {
+    db.productKind.findFirst.mockResolvedValue({ id: 'kind-1' });
+    findOrCreateProduct.mockResolvedValue({ id: 'prod-x' });
+    db.shoppingListItem.create.mockResolvedValue(storedRow);
+
+    expect((await post({ kindId: 'kind-1', brand: 'Brand X' })).status).toBe(
+      201
+    );
+    expect(db.productKind.findFirst.mock.calls[0][0].where).toEqual({
+      id: 'kind-1',
+      householdId: 'household-1',
+    });
+    expect(findOrCreateProduct).toHaveBeenCalledWith(
+      db,
+      'household-1',
+      'kind-1',
+      {
+        brand: 'Brand X',
+        name: null,
+      }
+    );
+
+    db.productKind.findFirst.mockResolvedValue(null);
+    findOrCreateProduct.mockClear();
+    expect((await post({ kindId: 'kind-x', brand: 'Brand X' })).status).toBe(
+      404
+    );
+    expect(findOrCreateProduct).not.toHaveBeenCalled();
+  });
+
+  it('makes no product when the brand and variant are blank', async () => {
+    findOrCreateKind.mockResolvedValue({ id: 'kind-1' });
+    db.shoppingListItem.create.mockResolvedValue(storedRow);
+
+    await post({ kindName: 'Milk', brand: ' ', name: '' });
+
+    expect(findOrCreateProduct).not.toHaveBeenCalled();
+    expect(
+      db.shoppingListItem.create.mock.calls[0][0].data.productId
+    ).toBeUndefined();
   });
 
   it("answers 404 when the category is not the household's", async () => {

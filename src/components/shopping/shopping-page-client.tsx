@@ -76,7 +76,7 @@ export default function ShoppingPageClient({
           <h1 className="text-2xl font-bold text-gray-900">Shopping list</h1>
           <Link
             href="/shopping/prices"
-            className="text-sm font-medium text-gray-700 underline underline-offset-4"
+            className="inline-flex min-h-11 items-center text-sm font-medium text-gray-700 underline underline-offset-4"
           >
             Prices
           </Link>
@@ -184,6 +184,7 @@ export default function ShoppingPageClient({
       <AddListItemForm
         categories={categories}
         userId={userId}
+        items={items}
       />
 
       {myTicked > 0 && (

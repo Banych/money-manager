@@ -11,6 +11,7 @@ import {
   internalError,
 } from '@/lib/shopping/errors';
 import { findOrCreateKind } from '@/lib/shopping/kinds';
+import { findOrCreateProduct } from '@/lib/shopping/products';
 import { createListItemValidator } from '@/lib/validators/shopping.validator';
 import { NextResponse } from 'next/server';
 import { z, ZodError } from 'zod';
@@ -32,7 +33,8 @@ export async function GET() {
 
 /**
  * Adds an item. A kind given by name is found or created; one given by id,
- * and a product, must be the household's. An item carrying a `clientId`
+ * and a product, must be the household's. A typed brand or variant picks
+ * the kind's product with that name, created when it is new. An item carrying a `clientId`
  * the household already has is answered with that item (200), so a phone
  * resending an offline add creates nothing twice.
  *
@@ -91,7 +93,15 @@ export async function POST(request: Request) {
       kindId = kind.id;
     }
 
-    if (item.productId !== undefined) {
+    let productId = item.productId;
+    if (item.brand || item.name) {
+      productId = (
+        await findOrCreateProduct(db, householdId, kindId, {
+          brand: item.brand ?? null,
+          name: item.name ?? null,
+        })
+      ).id;
+    } else if (item.productId !== undefined) {
       const product = await db.product.findFirst({
         where: { id: item.productId, householdId },
         select: { kindId: true },
@@ -116,7 +126,7 @@ export async function POST(request: Request) {
           householdId,
           addedById: userId,
           kindId,
-          productId: item.productId,
+          productId,
           quantity: item.quantity,
           unit: item.unit,
           note: item.note,

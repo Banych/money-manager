@@ -14,6 +14,8 @@ const alreadyBought = () =>
   NextResponse.json({ error: 'Already bought' }, { status: 409 });
 const notFound = () =>
   NextResponse.json({ error: 'Item not found' }, { status: 404 });
+const partnerTicked = () =>
+  NextResponse.json({ error: 'Ticked by your partner' }, { status: 409 });
 
 /**
  * Ticks (`{ checked: true }`) or unticks an item on the list. A tick never
@@ -84,7 +86,11 @@ export async function PATCH(
   }
 }
 
-/** Removes an item from the list; an item a trip has taken stays (409). */
+/**
+ * Removes an item from the list. An item a trip has taken stays (409), and
+ * so does one the partner ticked: it is in their basket, and their finish
+ * would miss it (409, as for an untick).
+ */
 export async function DELETE(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
@@ -96,25 +102,37 @@ export async function DELETE(
     if (!session?.user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    const { householdId } = session.user;
+    const { householdId, id: userId } = session.user;
+    const byPartner = (item: { checkedById: string | null }) =>
+      item.checkedById !== null && item.checkedById !== userId;
 
     const existing = await db.shoppingListItem.findFirst({
       where: { id, householdId },
-      select: { tripId: true },
+      select: { tripId: true, checkedById: true },
     });
     if (!existing) return notFound();
     if (existing.tripId) return alreadyBought();
+    if (byPartner(existing)) return partnerTicked();
 
     const { count } = await db.shoppingListItem.deleteMany({
-      where: { id, householdId, tripId: null },
+      where: {
+        id,
+        householdId,
+        tripId: null,
+        OR: [{ checkedById: null }, { checkedById: userId }],
+      },
     });
     if (count === 0) {
-      // Between the check and the delete, a trip took it or it was deleted.
+      // Between the check and the delete, a trip took it, the partner
+      // ticked it, or it was deleted.
       const after = await db.shoppingListItem.findFirst({
         where: { id, householdId },
-        select: { tripId: true },
+        select: { tripId: true, checkedById: true },
       });
-      return after ? alreadyBought() : notFound();
+      if (!after) return notFound();
+      return byPartner(after) && !after.tripId
+        ? partnerTicked()
+        : alreadyBought();
     }
 
     return new NextResponse(null, { status: 204 });

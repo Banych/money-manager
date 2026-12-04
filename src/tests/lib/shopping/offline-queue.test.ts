@@ -182,6 +182,41 @@ describe('applyQueueToList', () => {
     expect(list[1].checkedAt).not.toBeNull();
   });
 
+  it("shows a pending add in its kind's category, with its product", () => {
+    const dairy = { id: 'cat-d', name: 'Dairy & eggs', sortOrder: 3 };
+    const state = enqueue(EMPTY_QUEUE, {
+      ...add,
+      input: { clientId: 'c1', kindName: 'Milk', brand: 'Pilos' },
+      preview: {
+        kindName: 'Milk',
+        category: dairy,
+        product: { brand: 'Pilos', name: null },
+      },
+    });
+
+    const [pending] = applyQueueToList([], state, user);
+
+    expect(pending.kind.category).toEqual(dairy);
+    expect(pending.product).toEqual({
+      id: 'local:c1',
+      brand: 'Pilos',
+      name: null,
+    });
+  });
+
+  it('still loads an add saved before the preview had a category', () => {
+    const storage = memoryStorage();
+    storage.setItem(
+      queueKey('me'),
+      JSON.stringify({ ...EMPTY_QUEUE, changes: [add] })
+    );
+
+    const [pending] = applyQueueToList([], loadQueue(storage, 'me'), user);
+
+    expect(pending.kind.category).toBeNull();
+    expect(pending.product).toBeNull();
+  });
+
   it('applies a pending untick and leaves other items alone', () => {
     const state = enqueue(EMPTY_QUEUE, {
       id: 'q',

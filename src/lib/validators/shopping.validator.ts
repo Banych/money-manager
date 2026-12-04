@@ -32,6 +32,17 @@ const quantity = z
   .max(100000, 'Quantity cannot exceed 100,000')
   .refine(hasAtMostThreeDecimals, 'At most 3 decimals');
 
+/** A brand or product name: normalised, '' or blank is none (null). */
+const productText = (label: string) =>
+  z
+    .string()
+    .max(60, `${label} must be at most 60 characters`)
+    .nullable()
+    .transform((value) => {
+      const normalized = value === null ? '' : normalizeName(value);
+      return normalized === '' ? null : normalized;
+    });
+
 /**
  * A new shopping-list item: a kind (an existing one by id, or a name that is
  * found or created), and optionally a product, a quantity with its unit, and
@@ -49,6 +60,9 @@ export const createListItemValidator = z
     kindName: kindName.optional(),
     categoryId: z.string().min(1).optional(),
     productId: z.string().min(1).optional(),
+    // A product not known yet: found or created under the kind.
+    brand: productText('Brand').optional(),
+    name: productText('Name').optional(),
     quantity: quantity.optional(),
     unit: z.enum(QuantityUnit).optional(),
     note: z
@@ -76,6 +90,12 @@ export const createListItemValidator = z
         message: 'A category goes with a new kind name',
       });
     }
+    if (item.productId !== undefined && (item.brand || item.name)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Pick a product or type a brand, not both',
+      });
+    }
   });
 
 export type CreateListItemData = z.infer<typeof createListItemValidator>;
@@ -89,17 +109,6 @@ export const tickListItemValidator = z.object({ checked: z.boolean() });
 export const kindSearchValidator = z.object({ q: kindName });
 
 const SHOP_NAME_MESSAGE = 'Shop name must be 1 to 60 characters';
-
-/** A brand or product name: normalised, '' or blank is none (null). */
-const productText = (label: string) =>
-  z
-    .string()
-    .max(60, `${label} must be at most 60 characters`)
-    .nullable()
-    .transform((value) => {
-      const normalized = value === null ? '' : normalizeName(value);
-      return normalized === '' ? null : normalized;
-    });
 
 const tags = z
   .array(z.string().max(30, 'A tag must be at most 30 characters'))
@@ -189,6 +198,7 @@ export const addLineValidator = z
   .object({
     kindId: z.string().min(1).optional(),
     kindName: kindName.optional(),
+    categoryId: z.string().min(1).optional(),
     brand: productText('Brand').optional(),
     name: productText('Name').optional(),
     tags: tags.optional(),
@@ -201,6 +211,12 @@ export const addLineValidator = z
       ctx.addIssue({
         code: 'custom',
         message: 'Give a kind id or a kind name',
+      });
+    }
+    if (line.categoryId !== undefined && line.kindName === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'A category goes with a new kind name',
       });
     }
     if ((line.quantity === undefined) !== (line.unit === undefined)) {

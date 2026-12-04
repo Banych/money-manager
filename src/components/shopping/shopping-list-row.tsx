@@ -91,7 +91,13 @@ export default function ShoppingListRow({
         variant="ghost"
         size="icon"
         className="h-11 w-11 shrink-0 text-gray-400 hover:text-red-600"
-        aria-label={`Delete ${item.kind.name}`}
+        aria-label={
+          locked
+            ? `${item.kind.name} is in ${tickedBy ?? 'your partner'}'s basket`
+            : `Delete ${item.kind.name}`
+        }
+        // The partner's tick: it is in their basket (the server says 409).
+        disabled={locked}
         onClick={onDelete}
       >
         <Trash2 className="h-5 w-5" />

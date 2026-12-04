@@ -234,21 +234,80 @@ describe('DELETE /api/shopping/items/[id]', () => {
     expect(db.shoppingListItem.deleteMany).not.toHaveBeenCalled();
   });
 
+  const notPartnerTicked = {
+    OR: [{ checkedById: null }, { checkedById: 'user-1' }],
+  };
+
   it('deletes an open item', async () => {
-    db.shoppingListItem.findFirst.mockResolvedValue({ tripId: null });
+    db.shoppingListItem.findFirst.mockResolvedValue({
+      tripId: null,
+      checkedById: null,
+    });
     db.shoppingListItem.deleteMany.mockResolvedValue({ count: 1 });
 
     const response = await del();
 
     expect(response.status).toBe(204);
     expect(db.shoppingListItem.deleteMany).toHaveBeenCalledWith({
-      where: { id: 'item-1', householdId: 'household-1', tripId: null },
+      where: {
+        id: 'item-1',
+        householdId: 'household-1',
+        tripId: null,
+        ...notPartnerTicked,
+      },
     });
+  });
+
+  it('deletes an item you ticked yourself', async () => {
+    db.shoppingListItem.findFirst.mockResolvedValue({
+      tripId: null,
+      checkedById: 'user-1',
+    });
+    db.shoppingListItem.deleteMany.mockResolvedValue({ count: 1 });
+
+    expect((await del()).status).toBe(204);
+  });
+
+  it('answers 409 for an item the partner ticked: it is in their basket', async () => {
+    db.shoppingListItem.findFirst.mockResolvedValue({
+      tripId: null,
+      checkedById: 'user-2',
+    });
+
+    const response = await del();
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toBe('Ticked by your partner');
+    expect(db.shoppingListItem.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('answers "Already bought" when the partner ticked it and a trip took it before the delete', async () => {
+    db.shoppingListItem.findFirst
+      .mockResolvedValueOnce({ tripId: null, checkedById: null })
+      .mockResolvedValueOnce({ tripId: 'trip-1', checkedById: 'user-2' });
+    db.shoppingListItem.deleteMany.mockResolvedValue({ count: 0 });
+
+    const response = await del();
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toBe('Already bought');
+  });
+
+  it('answers 409 when the partner ticked it just before the delete', async () => {
+    db.shoppingListItem.findFirst
+      .mockResolvedValueOnce({ tripId: null, checkedById: null })
+      .mockResolvedValueOnce({ tripId: null, checkedById: 'user-2' });
+    db.shoppingListItem.deleteMany.mockResolvedValue({ count: 0 });
+
+    const response = await del();
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toBe('Ticked by your partner');
   });
 
   it('answers 404 when the item was deleted before the delete', async () => {
     db.shoppingListItem.findFirst
-      .mockResolvedValueOnce({ tripId: null })
+      .mockResolvedValueOnce({ tripId: null, checkedById: null })
       .mockResolvedValueOnce(null);
     db.shoppingListItem.deleteMany.mockResolvedValue({ count: 0 });
 
@@ -257,8 +316,8 @@ describe('DELETE /api/shopping/items/[id]', () => {
 
   it('answers 409 when a trip took the item before the delete', async () => {
     db.shoppingListItem.findFirst
-      .mockResolvedValueOnce({ tripId: null })
-      .mockResolvedValueOnce({ tripId: 'trip-1' });
+      .mockResolvedValueOnce({ tripId: null, checkedById: null })
+      .mockResolvedValueOnce({ tripId: 'trip-1', checkedById: null });
     db.shoppingListItem.deleteMany.mockResolvedValue({ count: 0 });
 
     const response = await del();

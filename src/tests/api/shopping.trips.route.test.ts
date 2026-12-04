@@ -258,6 +258,32 @@ describe('lookups', () => {
     ).toBe(400);
   });
 
+  it('lists shops used most recently first, then the unused ones by name', async () => {
+    m.db.shop.findMany.mockResolvedValue([
+      { id: 's1', name: 'Aldi', trips: [] },
+      {
+        id: 's2',
+        name: 'Kaufland',
+        trips: [{ createdAt: new Date('2026-11-20') }],
+      },
+      {
+        id: 's3',
+        name: 'Lidl',
+        trips: [{ createdAt: new Date('2026-12-01') }],
+      },
+      { id: 's4', name: 'Billa', trips: [] },
+    ]);
+
+    const response = await shopsRoute.GET();
+
+    expect(await response.json()).toEqual([
+      { id: 's3', name: 'Lidl' },
+      { id: 's2', name: 'Kaufland' },
+      { id: 's1', name: 'Aldi' },
+      { id: 's4', name: 'Billa' },
+    ]);
+  });
+
   it('lists attachable expenses for the household', async () => {
     m.getAttachableExpenses.mockResolvedValue([]);
 
