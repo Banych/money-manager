@@ -13,7 +13,11 @@ import type { QuantityUnit } from '@/generated/prisma';
 import { useAddListItem, useKindSuggestions } from '@/hooks/useShoppingList';
 import type { ProductCategoryJson } from '@/lib/queries/shopping';
 import type { KindSuggestion } from '@/lib/shopping/client';
-import { parseQuantityInput, UNIT_OPTIONS } from '@/lib/shopping/list-view';
+import {
+  clearSubmitted,
+  parseQuantityInput,
+  UNIT_OPTIONS,
+} from '@/lib/shopping/list-view';
 import { normalizeName } from '@/lib/shopping/names';
 import { cn } from '@/lib/utils';
 import { ChevronDown, Loader2, Plus } from 'lucide-react';
@@ -64,18 +68,32 @@ export default function AddListItemForm({ categories }: AddListItemFormProps) {
   const quantityInvalid = quantity !== undefined && Number.isNaN(quantity);
   const canSubmit = normalized !== '' && !quantityInvalid && !isPending;
 
-  const reset = () => {
-    setName('');
-    setPicked(null);
-    setCategoryId(NO_CATEGORY);
-    setQuantityText('');
-    setNote('');
+  // The fields as they are now, for clearing after an add that may answer
+  // after the user has started typing the next item.
+  const latest = useRef({ name, quantityText, note });
+  latest.current = { name, quantityText, note };
+
+  /** After an add: clears what was sent, keeping anything typed since. */
+  const clearAfterAdd = (sent: {
+    name: string;
+    quantityText: string;
+    note: string;
+  }) => {
+    const next = clearSubmitted(latest.current, sent);
+    setName(next.name);
+    setQuantityText(next.quantityText);
+    setNote(next.note);
+    if (next.name === '') {
+      setPicked(null);
+      setCategoryId(NO_CATEGORY);
+    }
     nameRef.current?.focus();
   };
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (!canSubmit) return;
+    const sent = { name, quantityText, note };
     addItem(
       {
         // One id per submit: a retry after a lost answer is then recognised
@@ -90,7 +108,7 @@ export default function AddListItemForm({ categories }: AddListItemFormProps) {
         ...(quantity !== undefined ? { quantity, unit } : {}),
         ...(note.trim() ? { note: note.trim() } : {}),
       },
-      { onSuccess: reset }
+      { onSuccess: () => clearAfterAdd(sent) }
     );
   };
 

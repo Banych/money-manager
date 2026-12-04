@@ -1,6 +1,7 @@
 import type { ShoppingListItemJson } from '@/lib/queries/shopping';
 import {
   canUntick,
+  clearSubmitted,
   formatQuantity,
   groupShoppingList,
   parseQuantityInput,
@@ -111,6 +112,24 @@ describe('UNIT_OPTIONS', () => {
       'ML',
       'PCS',
     ]);
+  });
+});
+
+describe('clearSubmitted', () => {
+  const sent = { name: 'milk', quantityText: '2', note: 'big' };
+
+  it('clears every field that still holds what was sent', () => {
+    expect(clearSubmitted(sent, sent)).toEqual({
+      name: '',
+      quantityText: '',
+      note: '',
+    });
+  });
+
+  it('keeps what was typed after sending', () => {
+    expect(
+      clearSubmitted({ name: 'bre', quantityText: '2', note: 'big' }, sent)
+    ).toEqual({ name: 'bre', quantityText: '', note: '' });
   });
 });
 

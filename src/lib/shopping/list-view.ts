@@ -85,3 +85,20 @@ export function canUntick(
 ): boolean {
   return item.checkedAt !== null && item.checkedById === userId;
 }
+
+/**
+ * The add form's text fields after an add succeeds: each one that still holds
+ * what was sent is cleared, and anything typed while the request was on its
+ * way (the next item, on a slow shop connection) is kept.
+ */
+export function clearSubmitted<T extends Record<string, string>>(
+  current: T,
+  sent: T
+): T {
+  return Object.fromEntries(
+    Object.entries(current).map(([key, value]) => [
+      key,
+      value === sent[key] ? '' : value,
+    ])
+  ) as T;
+}
