@@ -70,15 +70,40 @@ export const localItemId = (clientId: string) => LOCAL_PREFIX + clientId;
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
+/** A finish's payment as the server takes it: logged, or an expense id. */
+const isFinishPayment = (value: unknown): boolean => {
+  if (!isObject(value)) return false;
+  if (value.mode === 'attach') return typeof value.transactionId === 'string';
+  return (
+    value.mode === 'log' &&
+    typeof value.accountId === 'string' &&
+    typeof value.amount === 'number' &&
+    typeof value.date === 'string'
+  );
+};
+
+/**
+ * Whether stored data is a change this code can send and settle. Anything
+ * else (old, corrupt or hand-edited) is dropped on load: one unreadable
+ * change at the head of the queue would otherwise block it for good.
+ */
 const isChange = (value: unknown): value is QueuedChange => {
   if (!isObject(value)) return false;
   if (typeof value.id !== 'string' || typeof value.at !== 'string')
     return false;
+  if (
+    value.serverErrors !== undefined &&
+    typeof value.serverErrors !== 'number'
+  ) {
+    return false;
+  }
   switch (value.type) {
     case 'add':
       return (
         isObject(value.input) &&
         typeof value.input.clientId === 'string' &&
+        (typeof value.input.kindId === 'string' ||
+          typeof value.input.kindName === 'string') &&
         isObject(value.preview) &&
         typeof value.preview.kindName === 'string'
       );
@@ -92,6 +117,7 @@ const isChange = (value: unknown): value is QueuedChange => {
       return (
         isObject(value.input) &&
         typeof value.input.clientId === 'string' &&
+        isFinishPayment(value.input.payment) &&
         typeof value.shopName === 'string'
       );
     default:

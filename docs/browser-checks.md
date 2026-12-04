@@ -292,8 +292,8 @@ a phone in airplane mode.
       list.
 - [ ] Close the app, switch airplane mode off, open it again: the badge
       empties within a few seconds, the trip appears under "Receipts to
-      enter" with the time it was finished, and the other phone shows the
-      changes.
+      enter" (listed by the day it was sent), its expense in Transactions is
+      dated when it was finished, and the other phone shows the changes.
 - [ ] Delete an item added offline before the signal is back: it never
       reaches the other phone.
 

@@ -412,3 +412,63 @@ describe('a failed finish draft from storage', () => {
     ]);
   });
 });
+
+describe('loading malformed changes', () => {
+  it('drops a finish without a readable payment, and a non-number serverErrors', () => {
+    const storage = memoryStorage();
+    storage.setItem(
+      queueKey('u1'),
+      JSON.stringify({
+        changes: [
+          {
+            id: 'f1',
+            at: 'x',
+            type: 'finish',
+            input: { clientId: 'c' },
+            shopName: 'S',
+          },
+          {
+            id: 'f2',
+            at: 'x',
+            type: 'finish',
+            input: { clientId: 'c', payment: { mode: 'log', accountId: 'a' } },
+            shopName: 'S',
+          },
+          {
+            id: 'f3',
+            at: 'x',
+            type: 'finish',
+            input: {
+              clientId: 'c',
+              payment: { mode: 'attach', transactionId: 't' },
+            },
+            shopName: 'S',
+          },
+          {
+            id: 't1',
+            at: 'x',
+            type: 'tick',
+            itemId: 'i',
+            checked: true,
+            serverErrors: 'two',
+          },
+          {
+            id: 'a1',
+            at: 'x',
+            type: 'add',
+            input: { clientId: 'c2' },
+            preview: { kindName: 'K' },
+          },
+          finish,
+        ],
+        resolved: {},
+        failed: [],
+      })
+    );
+
+    expect(loadQueue(storage, 'u1').changes.map((c) => c.id)).toEqual([
+      'f3',
+      'q3',
+    ]);
+  });
+});
