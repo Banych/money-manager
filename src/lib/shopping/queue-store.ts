@@ -7,8 +7,11 @@ import {
 
 type QueueStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
+/** Nothing waiting, failed or remembered (sent ids stay for late ticks). */
 const isEmpty = (state: QueueState) =>
-  state.changes.length === 0 && state.failed.length === 0;
+  state.changes.length === 0 &&
+  state.failed.length === 0 &&
+  Object.keys(state.resolved).length === 0;
 
 /**
  * The offline queue as an external store for `useSyncExternalStore`.

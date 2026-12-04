@@ -26,6 +26,7 @@ import {
   shoppingListRefetchInterval,
 } from '@/lib/shopping/query-sync';
 import type { CreateListItemInput } from '@/lib/validators/shopping.validator';
+import { flushShoppingQueue } from '@/hooks/useOfflineQueue';
 import {
   useIsMutating,
   useMutation,
@@ -123,7 +124,12 @@ export function useAddListItem(userId: string) {
       }
     },
     onSuccess: (item) => {
-      if (!item) return; // Queued: shown from the queue until it is sent.
+      if (!item) {
+        // Queued: shown from the queue until it is sent. With signal it
+        // waited only behind earlier changes: send them all now.
+        if (isOnline()) void flushShoppingQueue(queryClient, userId);
+        return;
+      }
       queryClient.setQueryData<ShoppingListItemJson[]>(
         shoppingKeys.list(),
         (list) =>
@@ -207,6 +213,12 @@ export function useSetItemChecked(userId: string, itemId: string) {
       // 404: deleted meanwhile (perhaps by this phone); nothing to tell.
       if (error instanceof ShoppingRequestError && error.status === 404) return;
       toast.error(error.message);
+    },
+    onSuccess: (result) => {
+      // Queued while online (behind earlier changes): send them all now.
+      if (result === null && isOnline()) {
+        void flushShoppingQueue(queryClient, userId);
+      }
     },
     onSettled: () => refreshListAfterChange(queryClient),
   });

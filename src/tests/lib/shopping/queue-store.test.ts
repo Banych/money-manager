@@ -1,7 +1,10 @@
 import {
   EMPTY_QUEUE,
   enqueue,
+  localItemId,
   queueKey,
+  resolveItemId,
+  settleChange,
   type QueuedChange,
 } from '@/lib/shopping/offline-queue';
 import { shouldQueue } from '@/lib/shopping/offline-sync';
@@ -117,6 +120,24 @@ describe('createQueueStore', () => {
     store.reload();
 
     expect(store.snapshot('u1').changes).toEqual([change]);
+  });
+
+  it("keeps a sent add's id through the store once the queue is otherwise empty", () => {
+    const storage = memoryStorage();
+    const store = createQueueStore(() => storage);
+    const add: QueuedChange = {
+      id: 'a1',
+      at: 'x',
+      type: 'add',
+      input: { clientId: 'c1', kindName: 'Bread' },
+      preview: { kindName: 'Bread' },
+    };
+    store.update('u1', (state) => enqueue(state, add));
+    store.update('u1', (state) =>
+      settleChange(state, 'a1', { kind: 'sent', itemId: 'srv-1' })
+    );
+
+    expect(resolveItemId(store.read('u1'), localItemId('c1'))).toBe('srv-1');
   });
 
   it('works with no storage at all (server render)', () => {
