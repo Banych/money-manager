@@ -61,6 +61,15 @@ const ProfileDropdown: FC<Props> = ({ user }) => {
             Download transactions (CSV)
           </a>
         </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <a
+            href="/api/export/purchases"
+            download
+            className="cursor-pointer"
+          >
+            Download purchases (CSV)
+          </a>
+        </DropdownMenuItem>
 
         <DropdownMenuSeparator />
 

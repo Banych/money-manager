@@ -255,9 +255,11 @@ Paths are relative to the repository root.
   request, which works but adds a query) works as `next-auth.session-token` against `yarn dev`, for
   API routes and server pages alike; an account's transactions for cleanup
   come from `GET /api/accounts/[id]/transactions`.
-- Data export: `GET /api/export/accounts` and `GET /api/export/transactions`
-  (linked from the profile menu, `src/components/profile/profile-dropdown.tsx`)
-  build CSV with `src/lib/csv.ts`: RFC 4180 quoting (`;` quoted too, for
+- Data export: `GET /api/export/accounts`, `GET /api/export/transactions`
+  and `GET /api/export/purchases` (receipt lines, the price history). All
+  three are linked from the profile menu
+  (`src/components/profile/profile-dropdown.tsx`) and build CSV with
+  `src/lib/csv.ts`: RFC 4180 quoting (`;` quoted too, for
   Excel in `;` locales), a UTF-8 BOM, and a leading `'` on text that starts
   with `=`, `+`, `-` or `@`. Add a column there when the schema gains a field
   the family would want back.

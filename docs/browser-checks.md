@@ -305,6 +305,9 @@ a phone in airplane mode.
 
 ## Not page checks (do when convenient)
 
+- [ ] Open the purchases CSV export (shopping branch) beside the other two:
+      quantities keep 3 decimals, tags in one cell, a brand starting with
+      `=` stays text.
 - [ ] Open both CSV exports in LibreOffice or Excel: columns intact, accented
       text readable, a description starting with `=` shows as text
       (`docs/progress/2026-11-15-csv-export-session.md`).
