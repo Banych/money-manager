@@ -257,6 +257,38 @@ describe('flushQueue', () => {
     expect(settled.mock.calls.map((c) => c[0].id)).toEqual(['q1', 'q3']);
   });
 
+  it('sends again after a run on an empty queue (no Web Locks: the run ends at once)', async () => {
+    const s = store(EMPTY_QUEUE);
+    expect(await flushQueue(s)).toEqual({ sent: 0, refused: [] });
+
+    s.save(enqueue(s.get(), add));
+    m.addListItem.mockResolvedValue({ id: 'item-9' });
+
+    expect(await flushQueue(s)).toEqual({ sent: 1, refused: [] });
+  });
+
+  it('queues the delete again when deleting a cancelled add gets no answer', async () => {
+    const s = store(enqueue(EMPTY_QUEUE, add));
+    m.addListItem.mockImplementation(async () => {
+      s.save({ ...s.get(), changes: [] });
+      return { id: 'item-9' };
+    });
+    // No answer for the rest of this run (the queued delete is tried again
+    // at once and gets none either).
+    m.deleteListItem.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    await flushQueue(s);
+
+    expect(s.get().changes).toMatchObject([
+      { type: 'delete', itemId: 'item-9' },
+    ]);
+
+    m.deleteListItem.mockResolvedValue(undefined);
+    await flushQueue(s);
+    expect(m.deleteListItem).toHaveBeenLastCalledWith('item-9');
+    expect(s.get().changes).toEqual([]);
+  });
+
   it('runs inside the lock it is given (one run across tabs)', async () => {
     const s = store(enqueue(EMPTY_QUEUE, add));
     m.addListItem.mockResolvedValue({ id: 'item-9' });

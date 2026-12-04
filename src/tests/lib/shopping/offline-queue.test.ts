@@ -326,3 +326,41 @@ describe('a queued finish on the list', () => {
     expect(list[1].checkedById).toBe('me');
   });
 });
+
+describe('a queued delete', () => {
+  it('loads from storage and hides its item on the list', () => {
+    const storage = memoryStorage();
+    const del: QueuedChange = {
+      id: 'd1',
+      at: 'x',
+      type: 'delete',
+      itemId: 'item-9',
+    };
+    saveQueue(storage, 'u1', enqueue(EMPTY_QUEUE, del));
+
+    const state = loadQueue(storage, 'u1');
+
+    expect(state.changes).toEqual([del]);
+    const list = applyQueueToList(
+      [
+        {
+          id: 'item-9',
+          clientId: null,
+          kind: { id: 'k', name: 'Bread', category: null },
+          product: null,
+          quantity: null,
+          unit: null,
+          note: null,
+          addedBy: null,
+          checkedAt: null,
+          checkedBy: null,
+          checkedById: null,
+          createdAt: 'x',
+        },
+      ],
+      state,
+      { id: 'me', name: 'Vlad' }
+    );
+    expect(list).toEqual([]);
+  });
+});

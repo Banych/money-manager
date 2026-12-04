@@ -24,6 +24,8 @@ export type QueuedChange = {
       preview: { kindName: string };
     }
   | { type: 'tick'; itemId: string; checked: boolean }
+  /** A server item to delete (an add cancelled while it was being sent). */
+  | { type: 'delete'; itemId: string }
   | {
       type: 'finish';
       input: FinishTripInput & { clientId: string };
@@ -82,6 +84,8 @@ const isChange = (value: unknown): value is QueuedChange => {
       return (
         typeof value.itemId === 'string' && typeof value.checked === 'boolean'
       );
+    case 'delete':
+      return typeof value.itemId === 'string';
     case 'finish':
       return (
         isObject(value.input) &&
@@ -296,6 +300,8 @@ export function applyQueueToList(
           createdAt: change.at,
         },
       ];
+    } else if (change.type === 'delete') {
+      result = result.filter((item) => item.id !== change.itemId);
     } else if (change.type === 'finish') {
       result = result.filter(
         (item) => !(item.checkedAt !== null && item.checkedById === user.id)

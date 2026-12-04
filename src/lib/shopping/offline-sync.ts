@@ -7,6 +7,7 @@ import {
 } from '@/lib/shopping/client';
 import {
   countServerError,
+  enqueue,
   resolveItemId,
   settleChange,
   type QueuedChange,
@@ -82,6 +83,11 @@ export async function sendChange(
       }
       return { kind: 'sent' };
     }
+    if (change.type === 'delete') {
+      // A 404 counts as done in deleteListItem: it is gone either way.
+      await deleteListItem(change.itemId);
+      return { kind: 'sent' };
+    }
     await finishTripRequest(change.input);
     return { kind: 'sent' };
   } catch (error) {
@@ -115,10 +121,10 @@ const browserLock: Lock = (run) =>
 
 /**
  * Sends the queue in order until it is empty or a change gets no answer (or
- * a server error, counted; the fifth gives the change up).
- * The queue is re-read before each change (another tab, or a change made
- * meanwhile) and saved after each answer. One run at a time: a call while a
- * run is going shares that run.
+ * a server error, counted; the fifth gives the change up). The queue is
+ * read again before each change and right before each save (another tab, or
+ * a change made meanwhile), and saved after each answer. One run at a time:
+ * a call while a run is going shares that run.
  */
 export function flushQueue(
   store: QueueStore,
@@ -127,43 +133,58 @@ export function flushQueue(
   onSettled?: (change: QueuedChange, outcome: SendOutcome) => void
 ): Promise<{ sent: number; refused: string[] }> {
   if (running) return running;
-  running = lock(async () => {
+  const run = lock(async () => {
     let sent = 0;
     const refused: string[] = [];
-    try {
-      for (;;) {
-        const state = store.load();
-        const change = state.changes[0];
-        if (!change) break;
-        let outcome = await sendChange(change, state);
-        if (outcome === 'network') break;
-        if (outcome.kind === 'server') {
-          if ((change.serverErrors ?? 0) + 1 < MAX_SERVER_ERRORS) {
-            store.save(countServerError(store.load(), change.id));
-            break;
-          }
-          outcome = { kind: 'refused', message: outcome.message };
+    for (;;) {
+      const state = store.load();
+      const change = state.changes[0];
+      if (!change) break;
+      let outcome = await sendChange(change, state);
+      if (outcome === 'network') break;
+      if (outcome.kind === 'server') {
+        if ((change.serverErrors ?? 0) + 1 < MAX_SERVER_ERRORS) {
+          store.save(countServerError(store.load(), change.id));
+          break;
         }
-        if (
-          change.type === 'add' &&
-          outcome.kind === 'sent' &&
-          outcome.itemId &&
-          !store.load().changes.some((c) => c.id === change.id)
-        ) {
-          // Deleted on this phone while its add was on its way.
-          await deleteListItem(outcome.itemId).catch(() => undefined);
-        }
-        // Read again right before saving: changes queued during the awaits
-        // above must not be overwritten.
-        store.save(settleChange(store.load(), change.id, outcome));
-        onSettled?.(change, outcome);
-        if (outcome.kind === 'sent') sent += 1;
-        else refused.push(outcome.message);
+        outcome = { kind: 'refused', message: outcome.message };
       }
-    } finally {
-      running = null;
+      if (
+        change.type === 'add' &&
+        outcome.kind === 'sent' &&
+        outcome.itemId &&
+        !store.load().changes.some((c) => c.id === change.id)
+      ) {
+        // Deleted on this phone while its add was on its way. With no
+        // answer, the delete waits in the queue like any change.
+        const itemId = outcome.itemId;
+        await deleteListItem(itemId).catch(() =>
+          store.save(
+            enqueue(store.load(), {
+              id: `delete-${itemId}`,
+              at: new Date().toISOString(),
+              type: 'delete',
+              itemId,
+            })
+          )
+        );
+      }
+      // Read again right before saving: changes queued during the awaits
+      // above must not be overwritten.
+      store.save(settleChange(store.load(), change.id, outcome));
+      onSettled?.(change, outcome);
+      if (outcome.kind === 'sent') sent += 1;
+      else refused.push(outcome.message);
     }
     return { sent, refused };
   });
-  return running;
+  // Set after `lock()` returns: without Web Locks the run can already be
+  // over (an empty queue awaits nothing), and clearing inside it would come
+  // first and leave a finished run here for ever.
+  running = run;
+  const clear = () => {
+    if (running === run) running = null;
+  };
+  run.then(clear, clear);
+  return run;
 }

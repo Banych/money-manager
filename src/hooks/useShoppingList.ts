@@ -230,6 +230,9 @@ export function useDeleteListItem(userId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: [...shoppingKeys.all, 'delete'],
+    // Not paused offline: cancelling an item added offline needs no
+    // network, and a server delete then fails at once and is put back.
+    networkMode: 'always',
     retry: retryShoppingChange,
     // An item that exists only on this phone is cancelled in the queue.
     mutationFn: async (item: ShoppingListItemJson) => {
