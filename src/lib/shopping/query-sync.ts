@@ -1,4 +1,4 @@
-import { shoppingKeys } from '@/lib/shopping/client';
+import { ShoppingRequestError, shoppingKeys } from '@/lib/shopping/client';
 import type { QueryClient } from '@tanstack/react-query';
 
 /**
@@ -32,4 +32,42 @@ export function refreshListAfterChange(queryClient: QueryClient): void {
   if (queryClient.isMutating({ mutationKey: shoppingKeys.all }) <= 1) {
     void queryClient.invalidateQueries({ queryKey: shoppingKeys.list() });
   }
+}
+
+/**
+ * A shopping change's `retry`: once more after a network failure or a server
+ * error, never after a refusal (a 4xx answers the same the second time, and
+ * the user would wait a second longer for its message).
+ */
+export function retryShoppingChange(
+  failureCount: number,
+  error: Error
+): boolean {
+  if (error instanceof ShoppingRequestError && error.status < 500) return false;
+  return failureCount < 1;
+}
+
+/**
+ * The list with one item put back as it was before a failed change, leaving
+ * every other optimistic change in place (restoring the whole earlier list
+ * would undo a second change still on its way).
+ */
+export function restoreItem<T extends { id: string }>(
+  current: T[] | undefined,
+  previous: T[],
+  id: string
+): T[] | undefined {
+  if (!current) return current;
+  const index = previous.findIndex((item) => item.id === id);
+  if (index === -1) return current;
+  const before = previous[index];
+  if (current.some((item) => item.id === id)) {
+    return current.map((item) => (item.id === id ? before : item));
+  }
+  // Removed optimistically: back after the item that preceded it.
+  const anchor = previous[index - 1];
+  const at = anchor
+    ? current.findIndex((item) => item.id === anchor.id) + 1
+    : 0;
+  return [...current.slice(0, at), before, ...current.slice(at)];
 }

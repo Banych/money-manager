@@ -1,6 +1,8 @@
-import { shoppingKeys } from '@/lib/shopping/client';
+import { ShoppingRequestError, shoppingKeys } from '@/lib/shopping/client';
 import {
   refreshListAfterChange,
+  restoreItem,
+  retryShoppingChange,
   shoppingListRefetchInterval,
 } from '@/lib/shopping/query-sync';
 import { MutationObserver, QueryClient } from '@tanstack/react-query';
@@ -56,5 +58,56 @@ describe('refreshListAfterChange', () => {
     await secondDone;
     expect(invalidate).toHaveBeenCalledTimes(1);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: shoppingKeys.list() });
+  });
+});
+
+describe('retryShoppingChange', () => {
+  it('retries a network failure or a server error once', () => {
+    expect(retryShoppingChange(0, new TypeError('Failed to fetch'))).toBe(true);
+    expect(
+      retryShoppingChange(0, new ShoppingRequestError('Bad gateway', 502))
+    ).toBe(true);
+    expect(retryShoppingChange(1, new TypeError('Failed to fetch'))).toBe(
+      false
+    );
+  });
+
+  it('never retries a refusal', () => {
+    expect(
+      retryShoppingChange(0, new ShoppingRequestError('Already bought', 409))
+    ).toBe(false);
+    expect(
+      retryShoppingChange(0, new ShoppingRequestError('Item not found', 404))
+    ).toBe(false);
+  });
+});
+
+describe('restoreItem', () => {
+  type Row = { id: string; checkedAt: string | null };
+  const a: Row = { id: 'a', checkedAt: null };
+  const b: Row = { id: 'b', checkedAt: null };
+  const c: Row = { id: 'c', checkedAt: null };
+
+  it('puts back only that item, keeping other optimistic changes', () => {
+    const previous = [a, b];
+    const current: Row[] = [
+      { id: 'a', checkedAt: 'now' },
+      { id: 'b', checkedAt: 'now' },
+    ];
+
+    expect(restoreItem(current, previous, 'a')).toEqual([
+      a,
+      { id: 'b', checkedAt: 'now' },
+    ]);
+  });
+
+  it('re-inserts a removed item at its old place', () => {
+    expect(restoreItem([a, c], [a, b, c], 'b')).toEqual([a, b, c]);
+  });
+
+  it('leaves the list alone when the item was not there before', () => {
+    const current = [a];
+    expect(restoreItem(current, [a], 'x')).toBe(current);
+    expect(restoreItem(undefined, [a], 'a')).toBeUndefined();
   });
 });

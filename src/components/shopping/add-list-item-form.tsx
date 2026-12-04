@@ -78,6 +78,9 @@ export default function AddListItemForm({ categories }: AddListItemFormProps) {
     if (!canSubmit) return;
     addItem(
       {
+        // One id per submit: a retry after a lost answer is then recognised
+        // by the server instead of adding the item twice.
+        clientId: crypto.randomUUID(),
         ...(kind
           ? { kindId: kind.id }
           : {

@@ -13,6 +13,8 @@ import {
 } from '@/lib/shopping/client';
 import {
   refreshListAfterChange,
+  restoreItem,
+  retryShoppingChange,
   shoppingListRefetchInterval,
 } from '@/lib/shopping/query-sync';
 import type { CreateListItemInput } from '@/lib/validators/shopping.validator';
@@ -64,6 +66,7 @@ export function useAddListItem() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: [...shoppingKeys.all, 'add'],
+    retry: retryShoppingChange,
     mutationFn: (data: CreateListItemInput) => addListItem(data),
     onSuccess: (item) => {
       queryClient.setQueryData<ShoppingListItemJson[]>(
@@ -91,6 +94,7 @@ export function useSetItemChecked(userId: string, itemId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: [...shoppingKeys.all, 'tick', itemId],
+    retry: retryShoppingChange,
     scope: { id: `shopping-item-${itemId}` },
     mutationFn: ({ id, checked }: { id: string; checked: boolean }) =>
       setItemChecked(id, checked),
@@ -115,9 +119,13 @@ export function useSetItemChecked(userId: string, itemId: string) {
       );
       return { previous };
     },
-    onError: (error, _variables, context) => {
+    onError: (error, { id }, context) => {
       if (context?.previous) {
-        queryClient.setQueryData(shoppingKeys.list(), context.previous);
+        const previous = context.previous;
+        queryClient.setQueryData<ShoppingListItemJson[]>(
+          shoppingKeys.list(),
+          (list) => restoreItem(list, previous, id)
+        );
       }
       toast.error(error.message);
     },
@@ -143,6 +151,7 @@ export function useDeleteListItem(userId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: [...shoppingKeys.all, 'delete'],
+    retry: retryShoppingChange,
     mutationFn: (item: ShoppingListItemJson) => deleteListItem(item.id),
     onMutate: async ({ id }) => {
       await queryClient.cancelQueries({ queryKey: shoppingKeys.list() });
@@ -175,9 +184,13 @@ export function useDeleteListItem(userId: string) {
         },
       });
     },
-    onError: (error, _item, context) => {
+    onError: (error, item, context) => {
       if (context?.previous) {
-        queryClient.setQueryData(shoppingKeys.list(), context.previous);
+        const previous = context.previous;
+        queryClient.setQueryData<ShoppingListItemJson[]>(
+          shoppingKeys.list(),
+          (list) => restoreItem(list, previous, item.id)
+        );
       }
       toast.error(error.message);
     },
