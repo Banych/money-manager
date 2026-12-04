@@ -21,10 +21,16 @@ export async function flushShoppingQueue(
   queryClient: QueryClient,
   userId: string
 ) {
-  const result = await flushQueue({
-    load: () => queueStore.read(userId),
-    save: (next) => queueStore.update(userId, () => next),
-  });
+  const result = await flushQueue(
+    {
+      load: () => queueStore.read(userId),
+      save: (next) => queueStore.update(userId, () => next),
+    },
+    undefined,
+    // Each answered change leaves the queue's overlay: show the server's
+    // list at once instead of after the whole run.
+    () => void queryClient.invalidateQueries({ queryKey: shoppingKeys.list() })
+  );
   for (const message of new Set(result.refused)) {
     toast.error(`A change made without signal was not saved: ${message}`);
   }

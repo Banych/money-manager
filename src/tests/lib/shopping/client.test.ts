@@ -77,6 +77,7 @@ describe('fetch wrappers', () => {
     await expect(deleteListItem('item-1')).resolves.toBeUndefined();
     expect(fetchMock).toHaveBeenCalledWith('/api/shopping/items/item-1', {
       method: 'DELETE',
+      signal: expect.any(AbortSignal),
     });
   });
 

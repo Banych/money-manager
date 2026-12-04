@@ -132,7 +132,9 @@ export default function FinishTripDialog({
         onSuccess: ({ id }) => {
           if (id === null) {
             toast.success(
-              'Trip saved on this phone; it will be sent when the signal is back.'
+              online
+                ? 'Trip saved on this phone; it is sent right after the changes still waiting.'
+                : 'Trip saved on this phone; it will be sent when the signal is back.'
             );
             close(false);
             return;

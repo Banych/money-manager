@@ -68,9 +68,14 @@ export function createQueueStore(getStorage: () => QueueStorage | null) {
       else unsaved.add(userId);
       notify();
     },
-    /** Forget the cached copies (another tab wrote the queue) and notify. */
+    /**
+     * Forget the cached copies (another tab wrote the queue) and notify;
+     * a queue held only in memory (storage refused it) is kept.
+     */
     reload() {
-      cache.clear();
+      for (const userId of [...cache.keys()]) {
+        if (!unsaved.has(userId)) cache.delete(userId);
+      }
       notify();
     },
   };

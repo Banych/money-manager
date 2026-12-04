@@ -117,7 +117,7 @@ export async function setItemChecked(
 export async function deleteListItem(id: string): Promise<void> {
   const response = await fetch(
     `/api/shopping/items/${encodeURIComponent(id)}`,
-    { method: 'DELETE' }
+    { method: 'DELETE', ...timeLimit() }
   );
   if (response.status === 404) return;
   await ensureOk(response);

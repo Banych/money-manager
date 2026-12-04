@@ -228,6 +228,35 @@ describe('flushQueue', () => {
     expect(m.deleteListItem).toHaveBeenCalledWith('item-9');
   });
 
+  it('keeps a change queued while a cancelled add is being deleted', async () => {
+    const s = store(enqueue(EMPTY_QUEUE, add));
+    m.addListItem.mockImplementation(async () => {
+      s.save({ ...s.get(), changes: [] });
+      return { id: 'item-9' };
+    });
+    m.deleteListItem.mockImplementation(async () => {
+      // The user ticks something while the delete is on its way.
+      s.save(enqueue(s.get(), { ...tick, id: 'q-late', itemId: 'item-5' }));
+    });
+    m.setItemChecked.mockResolvedValue({});
+
+    await flushQueue(s);
+
+    expect(m.setItemChecked).toHaveBeenCalledWith('item-5', true);
+    expect(s.get().changes).toEqual([]);
+  });
+
+  it('reports each settled change as it goes', async () => {
+    const s = store(enqueue(enqueue(EMPTY_QUEUE, add), finish));
+    m.addListItem.mockResolvedValue({ id: 'item-9' });
+    m.finishTripRequest.mockResolvedValue({ id: 'trip-1' });
+    const settled = vi.fn();
+
+    await flushQueue(s, undefined, settled);
+
+    expect(settled.mock.calls.map((c) => c[0].id)).toEqual(['q1', 'q3']);
+  });
+
   it('runs inside the lock it is given (one run across tabs)', async () => {
     const s = store(enqueue(EMPTY_QUEUE, add));
     m.addListItem.mockResolvedValue({ id: 'item-9' });

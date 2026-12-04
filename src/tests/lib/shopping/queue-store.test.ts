@@ -104,6 +104,21 @@ describe('createQueueStore', () => {
     expect(store.read('u1').changes.map((c) => c.id)).toEqual(['q1', 'q2']);
   });
 
+  it('keeps an in-memory queue through a reload (another tab wrote storage)', () => {
+    const refusing = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('full');
+      },
+    };
+    const store = createQueueStore(() => refusing);
+    store.update('u1', (state) => enqueue(state, change));
+
+    store.reload();
+
+    expect(store.snapshot('u1').changes).toEqual([change]);
+  });
+
   it('works with no storage at all (server render)', () => {
     const store = createQueueStore(() => null);
     store.update('u1', (state) => enqueue(state, change));

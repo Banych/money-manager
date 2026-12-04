@@ -122,7 +122,9 @@ const browserLock: Lock = (run) =>
  */
 export function flushQueue(
   store: QueueStore,
-  lock: Lock = browserLock
+  lock: Lock = browserLock,
+  /** Called after each change is answered (to refresh the list at once). */
+  onSettled?: (change: QueuedChange, outcome: SendOutcome) => void
 ): Promise<{ sent: number; refused: string[] }> {
   if (running) return running;
   running = lock(async () => {
@@ -142,17 +144,19 @@ export function flushQueue(
           }
           outcome = { kind: 'refused', message: outcome.message };
         }
-        const current = store.load();
         if (
           change.type === 'add' &&
           outcome.kind === 'sent' &&
           outcome.itemId &&
-          !current.changes.some((c) => c.id === change.id)
+          !store.load().changes.some((c) => c.id === change.id)
         ) {
           // Deleted on this phone while its add was on its way.
           await deleteListItem(outcome.itemId).catch(() => undefined);
         }
-        store.save(settleChange(current, change.id, outcome));
+        // Read again right before saving: changes queued during the awaits
+        // above must not be overwritten.
+        store.save(settleChange(store.load(), change.id, outcome));
+        onSettled?.(change, outcome);
         if (outcome.kind === 'sent') sent += 1;
         else refused.push(outcome.message);
       }
