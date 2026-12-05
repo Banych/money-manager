@@ -338,11 +338,22 @@ Paths are relative to the repository root.
   `internalError()` from `src/lib/shopping/errors.ts`.
 - The page: `/shopping` (`src/app/shopping/page.tsx`) →
   `src/components/shopping/` (the page client, the add form with kind
-  suggestions, the row). Hooks and their 15 s refresh in
+  suggestions, `shopping-list-line.tsx`). Hooks and their 15 s refresh in
   `src/hooks/useShoppingList.ts`, fetch wrappers and `shoppingKeys` in
   `src/lib/shopping/client.ts`, grouping and quantity input in
   `src/lib/shopping/list-view.ts`. Only your own tick can be unticked
   (`canUntick()`): the partner's tick means it is in their basket.
+- The merged line (recipes spec, flow 3): `groupShoppingList()` makes
+  lines, not rows: the unticked rows of one kind together, ticked rows per
+  person who ticked them, kinds matched by name in any case (a queued add
+  carries a `local:` kind id). A line shows the total (`formatTotal()`
+  over `sumQuantities()`), the dishes (`recipe` on
+  `ShoppingListItemJson`) and the brand; ▾ lists `lineEntries()`. A
+  line tick or delete sends the list's own request once per row
+  (`sendLineTicks()`, `deleteLineRows()` in
+  `src/lib/shopping/line-actions.ts`, hooks `useSetLineChecked()`, scoped
+  per kind name, and `useDeleteListLine()`); a line of two or more rows
+  asks before deleting and has no Undo; one row keeps the delete with Undo.
 - Trips (`src/lib/shopping/trips.ts`): `finishTrip()` logs the expense as
   `POST /api/transactions` does (category `Food & Groceries`, the balance
   recompute) or locks an existing one with `lockTransactionForWrite()`,

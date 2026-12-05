@@ -294,6 +294,17 @@ for a real phone:
       the trip: the receipt shows one Milk line, 1.5 L.
 - [ ] Delete that receipt line: both rows come back on the list, unticked.
 
+## Merged line (PR for recipes slice 4b)
+
+- [ ] Add a dish that shares a kind with a hand-added row: one line with the
+      total and the dish name.
+- [ ] Open ▾ and delete one entry: Undo puts it back.
+- [ ] Tick the line on one phone: the partner sees it ticked by you, and a
+      dish added afterwards shows as a new unticked line.
+- [ ] Delete a line of several rows: the confirm appears, then the line is
+      gone.
+- [ ] Tick a line in airplane mode, then reconnect: every row arrives.
+
 ## Cleanup
 
 - [ ] Delete the `Smoke` transactions, then set each `Smoke` account's
