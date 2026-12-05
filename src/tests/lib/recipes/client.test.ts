@@ -1,6 +1,9 @@
 import {
+  addRecipeToListRequest,
   createRecipeRequest,
   deleteRecipeRequest,
+  undoMessage,
+  undoRecipeAdd,
   updateRecipeRequest,
 } from '@/lib/recipes/client';
 import { ShoppingRequestError } from '@/lib/shopping/client';
@@ -94,6 +97,103 @@ describe('recipe requests', () => {
 
     await expect(deleteRecipeRequest('r1')).rejects.toThrow(
       'Something went wrong'
+    );
+  });
+});
+
+describe('adding a recipe to the list', () => {
+  const addBody = {
+    items: [{ clientId: 'c1', kindId: 'k1', quantity: 1, unit: 'KG' as const }],
+  };
+
+  it('posts the rows without a time limit and answers the items', async () => {
+    fetchMock.mockResolvedValueOnce(answer(201, { items: [{ id: 'i1' }] }));
+    expect(await addRecipeToListRequest('a/b', addBody)).toEqual([
+      { id: 'i1' },
+    ]);
+    expect(fetchMock).toHaveBeenCalledWith('/api/recipes/a%2Fb/add-to-list', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(addBody),
+    });
+
+    fetchMock.mockResolvedValueOnce(answer(200, { items: [{ id: 'i1' }] }));
+    expect(await addRecipeToListRequest('r1', addBody)).toEqual([{ id: 'i1' }]);
+  });
+
+  it("passes on the server's message", async () => {
+    fetchMock.mockResolvedValue(answer(404, { error: 'Recipe not found' }));
+
+    const error = await addRecipeToListRequest('r1', addBody).catch((e) => e);
+    expect(error).toBeInstanceOf(ShoppingRequestError);
+    expect(error.message).toBe('Recipe not found');
+  });
+});
+
+describe('undoing a recipe add', () => {
+  const item = (id: string, name: string) => ({
+    id,
+    kind: { id: 'k-' + id, name, category: null },
+  });
+
+  it('deletes each row; gone already counts as removed', async () => {
+    fetchMock
+      .mockResolvedValueOnce(answer(204))
+      .mockResolvedValueOnce(answer(404, { error: 'Item not found' }));
+
+    expect(
+      await undoRecipeAdd([item('i1', 'Rice'), item('a/b', 'Oil')])
+    ).toEqual({ removed: 2, kept: [] });
+    const calls = fetchMock.mock.calls.map(([url, init]) => [url, init.method]);
+    expect(calls).toEqual([
+      ['/api/shopping/items/i1', 'DELETE'],
+      ['/api/shopping/items/a%2Fb', 'DELETE'],
+    ]);
+  });
+
+  it('keeps a row the partner ticked and goes on with the others', async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith('/i2')
+        ? answer(409, { error: 'Ticked by your partner' })
+        : url.endsWith('/i3')
+          ? answer(500, { error: 'Internal Server Error' })
+          : answer(204)
+    );
+
+    expect(
+      await undoRecipeAdd([
+        item('i1', 'Rice'),
+        item('i2', 'Onions'),
+        item('i3', 'Oil'),
+      ])
+    ).toEqual({
+      removed: 1,
+      kept: [
+        { name: 'Onions', reason: 'Ticked by your partner' },
+        { name: 'Oil', reason: 'Internal Server Error' },
+      ],
+    });
+  });
+
+  it('says what was removed and what stays', () => {
+    expect(undoMessage({ removed: 3, kept: [] })).toBe('Removed 3 items');
+    expect(undoMessage({ removed: 1, kept: [] })).toBe('Removed 1 item');
+    expect(
+      undoMessage({
+        removed: 2,
+        kept: [{ name: 'Onions', reason: 'Ticked by your partner' }],
+      })
+    ).toBe('Removed 2 items. Onions stays: Ticked by your partner');
+    expect(
+      undoMessage({
+        removed: 0,
+        kept: [
+          { name: 'Onions', reason: 'Ticked by your partner' },
+          { name: 'Oil', reason: 'Already bought' },
+        ],
+      })
+    ).toBe(
+      'Removed 0 items. Onions stays: Ticked by your partner; Oil stays: Already bought'
     );
   });
 });
