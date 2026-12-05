@@ -8,7 +8,6 @@ import { describe, expect, it } from 'vitest';
 
 const line: ReceiptLineJson = {
   id: 'l1',
-  listItemId: 'i1',
   kind: { id: 'k1', name: 'Chicken wings' },
   product: { id: 'p1', brand: 'Brand A', name: null, tags: [] },
   quantity: 1.5,

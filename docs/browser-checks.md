@@ -288,6 +288,12 @@ for a real phone:
 - [ ] Undo after the partner ticked one of the added rows (a second signed-in
       account): the toast names that row as staying, the others go.
 
+## Trip merge (PR for recipes slice 4a)
+
+- [ ] Tick two rows of one kind (say "Milk" 1 L and "Milk" 500 ml) and finish
+      the trip: the receipt shows one Milk line, 1.5 L.
+- [ ] Delete that receipt line: both rows come back on the list, unticked.
+
 ## Cleanup
 
 - [ ] Delete the `Smoke` transactions, then set each `Smoke` account's
