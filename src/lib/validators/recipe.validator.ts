@@ -1,6 +1,10 @@
 import { QuantityUnit } from '@/generated/prisma';
 import { normalizeName } from '@/lib/shopping/names';
-import { kindName, quantity } from '@/lib/validators/shopping.validator';
+import {
+  clientId,
+  kindName,
+  quantity,
+} from '@/lib/validators/shopping.validator';
 import { z } from 'zod';
 
 const RECIPE_NAME_MESSAGE = 'Recipe name must be 1 to 80 characters';
@@ -67,3 +71,51 @@ export type RecipeInput = z.output<typeof recipeValidator>;
 /** What a client sends to `POST /api/recipes` and `PUT /api/recipes/[id]`. */
 export type RecipeRequestBody = z.input<typeof recipeValidator>;
 export type RecipeIngredientInput = RecipeInput['ingredients'][number];
+
+/** One row the add-to-list screen sends: a kind and its amount, if any. */
+const addRow = z
+  .object({
+    clientId,
+    kindId: z.string().min(1),
+    quantity: quantity.optional(),
+    unit: z.enum(QuantityUnit).optional(),
+  })
+  .superRefine((row, ctx) => {
+    if ((row.quantity === undefined) !== (row.unit === undefined)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Give a quantity with its unit',
+      });
+    }
+  });
+
+const hasRepeats = (values: string[]) => new Set(values).size !== values.length;
+
+/**
+ * Adding a dish to the list (recipes spec, flow 2): the ticked
+ * ingredients, each with a `clientId` so a repeat adds nothing twice.
+ */
+export const addRecipeToListValidator = z.object({
+  items: z
+    .array(addRow)
+    .min(1, 'Tick at least one item')
+    .max(100, 'At most 100 items')
+    .superRefine((rows, ctx) => {
+      if (hasRepeats(rows.map((row) => row.kindId))) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Each kind can be added once',
+        });
+      }
+      if (hasRepeats(rows.map((row) => row.clientId))) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Each row needs its own client id',
+        });
+      }
+    }),
+});
+
+export type AddRecipeToListInput = z.output<typeof addRecipeToListValidator>;
+/** What a client sends to `POST /api/recipes/[id]/add-to-list`. */
+export type AddRecipeToListBody = z.input<typeof addRecipeToListValidator>;

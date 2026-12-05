@@ -6,6 +6,12 @@ import { z } from 'zod';
 const KIND_NAME_MESSAGE = 'Kind name must be 1 to 60 characters';
 const CLIENT_ID_MESSAGE = 'Client id must be 1 to 64 characters';
 
+/** An id a phone makes for a write, so a resend of it is recognised. */
+export const clientId = z
+  .string()
+  .min(1, CLIENT_ID_MESSAGE)
+  .max(64, CLIENT_ID_MESSAGE);
+
 /** A name, normalised first, then 1 to 60 characters. */
 export const kindName = z
   .string()
@@ -51,11 +57,7 @@ const productText = (label: string) =>
  */
 export const createListItemValidator = z
   .object({
-    clientId: z
-      .string()
-      .min(1, CLIENT_ID_MESSAGE)
-      .max(64, CLIENT_ID_MESSAGE)
-      .optional(),
+    clientId: clientId.optional(),
     kindId: z.string().min(1).optional(),
     kindName: kindName.optional(),
     categoryId: z.string().min(1).optional(),
@@ -135,11 +137,7 @@ const { accountId, amount, date } = createTransactionValidator.shape;
  */
 export const finishTripValidator = z
   .object({
-    clientId: z
-      .string()
-      .min(1, CLIENT_ID_MESSAGE)
-      .max(64, CLIENT_ID_MESSAGE)
-      .optional(),
+    clientId: clientId.optional(),
     shopId: z.string().min(1).optional(),
     shopName: z
       .string()

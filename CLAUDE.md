@@ -111,6 +111,19 @@ cannot be read back; locally both hold the same direct connection string.
 there from one branch changes the schema under the others. Resetting it is
 allowed but signs everyone out of it (see the token trap below); say so first.
 
+`nonprod` is kept seeded: `yarn seed:nonprod` (`scripts/seed-nonprod.cjs`
+over `src/lib/seed/`) writes three "(seed)" accounts with twelve
+transactions over the last two months, twelve kinds, six list items
+(`clientId` `seed:<key>`, one ticked by the second user) and two "(seed)"
+recipes into the one household. Safe to re-run: it resets its own rows (a
+list item a trip took is replaced) and touches nothing else. It reads the
+database from `.env` only, refuses an exported `DATABASE_URL`/`DIRECT_URL`
+that differs, and refuses a string whose sha256 prefix is not in
+`NONPROD_FINGERPRINTS` (`src/lib/seed/guard.ts`): after rotating the
+`nonprod` string, add the prefix its message prints. First run 2026-12-05
+from the phone (6 items and 2 recipes created; the second run created
+none).
+
 `yarn prisma migrate deploy` from a local run applies migrations to `nonprod`
 only. The build runs no migrations, so a migration reaches production only
 when Vlad runs it by hand, before merging the PR whose code needs it. Until
@@ -266,6 +279,8 @@ Paths are relative to the repository root.
   email before the `@`) on the list item and the details page. Every query
   feeding them includes `user: authorSelect`, including `GET` and `PUT`
   `/api/transactions/[id]`, whose responses replace the cached details.
+- Smoke checks start from the seed's rows (re-run `yarn seed:nonprod` to
+  reset them) and delete only what they add.
 - Smoke-test writes go through the API from a signed-in page:
   `POST /api/accounts` and `POST /api/transactions` take the bodies in
   `src/lib/validators/account.validator.ts` and `transaction.validator.ts`.
@@ -405,6 +420,17 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   kind picker's rules are `pickKind()` (`src/lib/shopping/kind-pick.ts`),
   shared with the list's add form. Requests in `src/lib/recipes/client.ts`
   (no offline queue, no time limit), mutations in `src/hooks/useRecipes.ts`.
+- Add to list (spec flow 2): `/shopping/recipes/[id]/add` (the "Add to
+  list" button on the recipe page) → `src/components/recipes/add-to-list-client.tsx`;
+  servings scaling, hand edits, ticks and the body are plain functions in
+  `src/lib/recipes/add-to-list-form.ts`. `POST /api/recipes/[id]/add-to-list`
+  (`addRecipeToList()`, `src/lib/recipes/add-to-list.ts`) takes
+  `{ items: [{ clientId, kindId, quantity?, unit? }] }` and writes the rows
+  with `recipeId` in one `createMany`; `clientId`s the household already has
+  are answered as stored (200, 201 when anything was added), and the screen
+  makes them once, so a second tap adds nothing. Undo
+  (`undoRecipeAdd()`) deletes each row through
+  `DELETE /api/shopping/items/[id]`, so the partner's tick stays (409).
 
 **Modals**
 
