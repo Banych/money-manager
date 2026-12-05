@@ -4,18 +4,14 @@ import Providers from '@/components/providers/';
 import ShoppingQueueSync from '@/components/shopping/shopping-queue-sync';
 import { APP_ICON_BACKGROUND } from '@/lib/app-icon';
 import type { Metadata, Viewport } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Archivo } from 'next/font/google';
 import { Toaster } from 'sonner';
 import './globals.css';
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
-  subsets: ['latin'],
-});
-
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
+const archivo = Archivo({
+  variable: '--font-archivo',
+  subsets: ['latin', 'latin-ext'],
+  axes: ['wdth'],
 });
 
 export const metadata: Metadata = {
@@ -91,7 +87,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${archivo.variable} font-sans antialiased`}
       >
         <Providers>
           <Navigation />
