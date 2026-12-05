@@ -48,7 +48,8 @@ export class ShoppingRequestError extends Error {
   }
 }
 
-async function ensureOk(response: Response): Promise<Response> {
+/** The response when it is OK, else a `ShoppingRequestError` with the server's message. */
+export async function ensureOk(response: Response): Promise<Response> {
   if (response.ok) return response;
   let message = 'Request failed';
   try {
@@ -75,7 +76,8 @@ export const WRITE_TIMEOUT_MS = 10_000;
 
 const timeLimit = () => ({ signal: AbortSignal.timeout(WRITE_TIMEOUT_MS) });
 
-const json = (body: unknown): RequestInit => ({
+/** A JSON request body with its content type. */
+export const json = (body: unknown): RequestInit => ({
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body),
 });
