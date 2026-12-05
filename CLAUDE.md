@@ -13,9 +13,10 @@ The checks are `yarn validate` (lint, Prettier, `tsc`), `yarn test` and
 `src/tests/**/*.test.ts`). Tests never touch a database:
 `src/tests/setup.ts` points `DATABASE_URL` and `DIRECT_URL` at an unresolvable
 host before anything loads (in case Prisma's generated client reads `.env` on
-import, which would hand it `nonprod`, the database every preview shares; the
-client generated here has no root `.env` path, and a plain `node` script using
-it did not read `.env`, 2026-12-02)
+import, which would hand it `nonprod`, the database every preview shares: the
+client generated here does carry `schemaEnvPath: "../../../.env"` in
+`src/generated/prisma/index.js`, seen 2026-12-05, though a plain `node` script
+using it did not read `.env`, 2026-12-02)
 and mocks `@/lib/db` with a client that throws; a test of a helper that takes the client as a parameter passes its
 own `vi.fn()` fake, as `src/tests/lib/transactions/balance.test.ts` does, and a
 test of code that imports `db` directly (`src/lib/queries/`, API routes) needs
@@ -346,7 +347,11 @@ Paths are relative to the repository root.
   `POST /api/transactions` does (category `Food & Groceries`, the balance
   recompute) or locks an existing one with `lockTransactionForWrite()`,
   then moves the finisher's own ticks onto the trip and makes one line
-  each, all in one `db.$transaction`; no tick → 409 and nothing is logged.
+  per kind and product (`mergeTripRows()` in `src/lib/shopping/trip-lines.ts`,
+  quantities summed within g/kg, ml/L or pcs by `sumQuantities()` in
+  `src/lib/shopping/quantities.ts`), each row linked to its line through
+  `purchaseLineId`, all in one `db.$transaction`; no tick → 409 and nothing
+  is logged. `deleteLine()` and `undoTrip()` put back every linked row.
   The kind's "unspecified" product is inserted there with `createMany({
 skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   transaction; seen on `nonprod`). `undoTrip()` and every receipt-line
@@ -400,9 +405,8 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
 - `ShoppingListItem` gained `recipeId` (the dish it was added for, cleared
   when the recipe is deleted) and `purchaseLineId` (the receipt line it
   went into, backfilled from `PurchaseLine.listItemId` and set by
-  `finishTrip()` for every new trip; several rows can share one line). Until the merged-line slice switches trips and receipts
-  over, the code still reads `PurchaseLine.listItemId` (relation
-  `lineFromItem` on the row); a later PR drops that column.
+  `finishTrip()` for every new trip; several rows can share one line). `PurchaseLine.listItemId` (relation `lineFromItem` on
+  the row) is no longer written or read; a later PR drops that column.
 - Writes in `src/lib/recipes/recipes.ts` (`createRecipe()`,
   `replaceRecipe()`, `deleteRecipe()`): the name check and kinds
   (`findOrCreateKind()`) run on `db` first, then one `db.$transaction`; a
