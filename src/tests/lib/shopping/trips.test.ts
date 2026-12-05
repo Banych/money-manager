@@ -29,7 +29,7 @@ const tx = {
   shoppingTrip: { create: fn(), findFirst: fn(), delete: fn() },
   shoppingListItem: { updateMany: fn(), findMany: fn() },
   product: { createMany: fn(), findMany: fn() },
-  purchaseLine: { createMany: fn(), count: fn() },
+  purchaseLine: { createManyAndReturn: fn(), count: fn() },
   $queryRaw: fn(),
   $executeRaw: fn(),
 };
@@ -97,6 +97,10 @@ beforeEach(() => {
     },
   ]);
   tx.product.findMany.mockResolvedValue([{ id: 'unspec-2', kindId: 'kind-2' }]);
+  tx.purchaseLine.createManyAndReturn.mockResolvedValue([
+    { id: 'line-1', productId: 'prod-1', unit: 'KG' },
+    { id: 'line-2', productId: 'unspec-2', unit: null },
+  ]);
 });
 
 describe('finishTrip, logging the payment', () => {
@@ -126,7 +130,7 @@ describe('finishTrip, logging the payment', () => {
     expect(recomputeAccountBalance).toHaveBeenCalledWith(tx, 'acc-1', 'h');
   });
 
-  it("moves only the finisher's ticked items and makes one line each", async () => {
+  it("moves only the finisher's ticked items onto the trip", async () => {
     await finishTrip(db, {
       ...base,
       input: { shopName: 'Lidl', payment: logPayment },
@@ -150,29 +154,50 @@ describe('finishTrip, logging the payment', () => {
       },
       data: { tripId: 'trip-1' },
     });
-    expect(tx.purchaseLine.createMany).toHaveBeenCalledWith({
-      data: [
-        {
-          householdId: 'h',
-          tripId: 'trip-1',
-          productId: 'prod-1',
-          listItemId: 'item-1',
-          quantity: new Prisma.Decimal('1.5'),
-          unit: 'KG',
-        },
-        {
-          householdId: 'h',
-          tripId: 'trip-1',
-          productId: 'unspec-2',
-          listItemId: 'item-2',
-          quantity: null,
-          unit: null,
-        },
-      ],
-    });
   });
 
-  it('links each moved row to its receipt line', async () => {
+  it('reads the moved rows oldest first', async () => {
+    await finishTrip(db, {
+      ...base,
+      input: { shopName: 'Lidl', payment: logPayment },
+    });
+
+    expect(tx.shoppingListItem.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tripId: 'trip-1' },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      })
+    );
+  });
+
+  it('makes one line per kind and product and links every row to it', async () => {
+    tx.shoppingListItem.findMany.mockResolvedValue([
+      {
+        id: 'item-1',
+        kindId: 'kind-1',
+        productId: 'prod-1',
+        quantity: new Prisma.Decimal('1'),
+        unit: 'KG',
+      },
+      {
+        id: 'item-3',
+        kindId: 'kind-1',
+        productId: 'prod-1',
+        quantity: new Prisma.Decimal('500'),
+        unit: 'G',
+      },
+      {
+        id: 'item-2',
+        kindId: 'kind-2',
+        productId: null,
+        quantity: null,
+        unit: null,
+      },
+    ]);
+    tx.purchaseLine.createManyAndReturn.mockResolvedValue([
+      { id: 'line-b', productId: 'unspec-2', unit: null },
+      { id: 'line-a', productId: 'prod-1', unit: 'KG' },
+    ]);
     tx.$executeRaw.mockClear();
 
     await finishTrip(db, {
@@ -180,14 +205,42 @@ describe('finishTrip, logging the payment', () => {
       input: { shopName: 'Lidl', payment: logPayment },
     });
 
+    expect(tx.purchaseLine.createManyAndReturn).toHaveBeenCalledWith({
+      data: [
+        {
+          householdId: 'h',
+          tripId: 'trip-1',
+          productId: 'prod-1',
+          quantity: 1.5,
+          unit: 'KG',
+        },
+        {
+          householdId: 'h',
+          tripId: 'trip-1',
+          productId: 'unspec-2',
+          quantity: null,
+          unit: null,
+        },
+      ],
+      select: { id: true, productId: true, unit: true },
+    });
     expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
     const [strings, ...values] = tx.$executeRaw.mock.calls[0];
-    expect((strings as string[]).join('?')).toMatch(
-      /UPDATE "ShoppingListItem"[\s\S]*SET "purchaseLineId" = pl\."id"[\s\S]*FROM "PurchaseLine" pl[\s\S]*pl\."tripId" = \?[\s\S]*pl\."listItemId" = li\."id"/
+    const sql = Prisma.sql(strings as string[], ...values);
+    expect(sql.strings.join('?')).toMatch(
+      /UPDATE "ShoppingListItem"[\s\S]*SET "purchaseLineId" = v\."lineId"[\s\S]*FROM \(VALUES[\s\S]*\) AS v\("itemId", "lineId"\)[\s\S]*li\."tripId" = /
     );
-    expect(values).toEqual(['trip-1']);
+    expect(sql.values).toEqual([
+      'item-1',
+      'line-a',
+      'item-3',
+      'line-a',
+      'item-2',
+      'line-b',
+      'trip-1',
+    ]);
     expect(tx.$executeRaw.mock.invocationCallOrder[0]).toBeGreaterThan(
-      tx.purchaseLine.createMany.mock.invocationCallOrder.at(-1)!
+      tx.purchaseLine.createManyAndReturn.mock.invocationCallOrder.at(-1)!
     );
   });
 
@@ -200,7 +253,7 @@ describe('finishTrip, logging the payment', () => {
         input: { shopName: 'Lidl', payment: logPayment },
       })
     ).rejects.toEqual(new ShoppingConflictError('Nothing ticked'));
-    expect(tx.purchaseLine.createMany).not.toHaveBeenCalled();
+    expect(tx.purchaseLine.createManyAndReturn).not.toHaveBeenCalled();
   });
 
   it("refuses another household's account", async () => {
@@ -342,7 +395,12 @@ describe('undoTrip', () => {
 
     expect(tx.shoppingListItem.updateMany).toHaveBeenCalledWith({
       where: { tripId: 'trip-1' },
-      data: { tripId: null, checkedAt: null, checkedById: null },
+      data: {
+        tripId: null,
+        checkedAt: null,
+        checkedById: null,
+        purchaseLineId: null,
+      },
     });
     expect(tx.shoppingTrip.delete).toHaveBeenCalledWith({
       where: { id: 'trip-1' },

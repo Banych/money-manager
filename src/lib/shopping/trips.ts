@@ -7,6 +7,7 @@ import {
 } from '@/lib/shopping/errors';
 import { ensureUnspecifiedProducts } from '@/lib/shopping/products';
 import { findOrCreateShop } from '@/lib/shopping/shops';
+import { lineKey, mergeTripRows } from '@/lib/shopping/trip-lines';
 import {
   lockTransactionForWrite,
   recomputeAccountBalance,
@@ -43,7 +44,8 @@ export async function lockTripForWrite(
  * one transaction logs the expense (as `POST /api/transactions` does, with
  * the balance recompute) or locks and checks an expense already logged,
  * creates the trip, moves the finisher's own ticked items onto it and makes
- * an unpriced purchase line for each. No ticked item: the whole write rolls
+ * unpriced purchase lines, one per kind and product (`mergeTripRows()`),
+ * each row linked to its line through `purchaseLineId`. No ticked item: the whole write rolls
  * back with 409, so a double tap or a second phone logs nothing twice.
  *
  * A `clientId` the household already has answers that trip (`created:
@@ -155,30 +157,45 @@ export async function finishTrip(
           quantity: true,
           unit: true,
         },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       });
       const unspecified = await ensureUnspecifiedProducts(
         tx,
         householdId,
         items.filter((item) => !item.productId).map((item) => item.kindId)
       );
-      await tx.purchaseLine.createMany({
-        data: items.map((item) => ({
+      const merged = mergeTripRows(
+        items.map((item) => ({
+          ...item,
+          quantity: item.quantity === null ? null : item.quantity.toNumber(),
+        })),
+        unspecified
+      );
+      const created = await tx.purchaseLine.createManyAndReturn({
+        data: merged.map((line) => ({
           householdId,
           tripId: trip.id,
-          productId: item.productId ?? unspecified.get(item.kindId)!,
-          listItemId: item.id,
-          quantity: item.quantity,
-          unit: item.unit,
+          productId: line.productId,
+          quantity: line.quantity,
+          unit: line.unit,
         })),
+        select: { id: true, productId: true, unit: true },
       });
-      // The row-to-line link the recipes migration backfilled for older
-      // trips (recipes spec, data model); set for every new one until the
-      // merged-line slice writes it directly.
+      const lineIds = new Map(created.map((line) => [lineKey(line), line.id]));
+      const pairs = merged.flatMap((line) => {
+        const lineId = lineIds.get(lineKey(line));
+        // Cannot happen (one key per created line); a silent miss would
+        // leave rows that no receipt line puts back.
+        if (!lineId) throw new Error('Receipt line not created');
+        return line.itemIds.map((itemId) => Prisma.sql`(${itemId}, ${lineId})`);
+      });
+      // Each row points at the line it went into (recipes spec, rows to
+      // receipt line): several rows can share one line.
       await tx.$executeRaw`
-        UPDATE "ShoppingListItem" li
-        SET "purchaseLineId" = pl."id"
-        FROM "PurchaseLine" pl
-        WHERE pl."tripId" = ${trip.id} AND pl."listItemId" = li."id"
+        UPDATE "ShoppingListItem" AS li
+        SET "purchaseLineId" = v."lineId"
+        FROM (VALUES ${Prisma.join(pairs)}) AS v("itemId", "lineId")
+        WHERE li."id" = v."itemId" AND li."tripId" = ${trip.id}
       `;
       return trip.id;
     });
@@ -214,7 +231,12 @@ export async function undoTrip(
     if (priced > 0) throw new ShoppingConflictError('Prices entered');
     await tx.shoppingListItem.updateMany({
       where: { tripId },
-      data: { tripId: null, checkedAt: null, checkedById: null },
+      data: {
+        tripId: null,
+        checkedAt: null,
+        checkedById: null,
+        purchaseLineId: null,
+      },
     });
     await tx.shoppingTrip.delete({ where: { id: tripId } });
   });

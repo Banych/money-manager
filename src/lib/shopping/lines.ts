@@ -60,8 +60,10 @@ export async function updateLine(
 }
 
 /**
- * Removes a receipt line, under the trip's lock. A line that came from the
- * list puts its item back on the list, unticked: it was not bought.
+ * Removes a receipt line, under the trip's lock, and puts back on the list,
+ * unticked, every row that went into it (`purchaseLineId`): they were not
+ * bought. The rows go back before the line is deleted, since the foreign
+ * key's SET NULL would erase the link; a line already gone rolls both back.
  */
 export async function deleteLine(
   db: TripClient,
@@ -70,27 +72,26 @@ export async function deleteLine(
 ): Promise<void> {
   const line = await db.purchaseLine.findFirst({
     where: { id: lineId, householdId },
-    select: {
-      tripId: true,
-      listItemId: true,
-      product: { select: { kindId: true } },
-    },
+    select: { tripId: true },
   });
   if (!line) throw lineNotFound();
   await db.$transaction(async (tx) => {
     if (!(await lockTripForWrite(tx, line.tripId, householdId))) {
       throw lineNotFound();
     }
+    await tx.shoppingListItem.updateMany({
+      where: { purchaseLineId: lineId, tripId: line.tripId, householdId },
+      data: {
+        tripId: null,
+        checkedAt: null,
+        checkedById: null,
+        purchaseLineId: null,
+      },
+    });
     const { count } = await tx.purchaseLine.deleteMany({
       where: { id: lineId, tripId: line.tripId, householdId },
     });
     if (count === 0) throw lineNotFound();
-    if (line.listItemId) {
-      await tx.shoppingListItem.updateMany({
-        where: { id: line.listItemId, tripId: line.tripId, householdId },
-        data: { tripId: null, checkedAt: null, checkedById: null },
-      });
-    }
   });
 }
 

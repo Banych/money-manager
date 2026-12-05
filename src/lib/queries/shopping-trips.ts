@@ -20,7 +20,6 @@ const optionalQuantity = (value: Prisma.Decimal | null) =>
 /** One receipt line as the API sends it. */
 export interface ReceiptLineJson {
   id: string;
-  listItemId: string | null;
   kind: { id: string; name: string };
   product: {
     id: string;
@@ -73,7 +72,6 @@ const receiptInclude = {
     orderBy: { id: 'asc' },
     select: {
       id: true,
-      listItemId: true,
       quantity: true,
       unit: true,
       price: true,
@@ -128,7 +126,6 @@ export async function getTripReceipt(
     const quantity = optionalQuantity(line.quantity);
     return {
       id: line.id,
-      listItemId: line.listItemId,
       kind: line.product.kind,
       product: {
         id: line.product.id,
