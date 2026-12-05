@@ -57,6 +57,13 @@ describe('pickKind', () => {
     expect(settled('  oat   milk ', []).normalized).toBe('oat milk');
   });
 
+  it('offers the suggestions, in order, for a name that matches none', () => {
+    expect(settled('Mi', [milk, millet]).visibleSuggestions).toEqual([
+      milk,
+      millet,
+    ]);
+  });
+
   it('shows at most 10 suggestions', () => {
     const many = Array.from({ length: 12 }, (_, i) => ({
       id: `k${i}`,
