@@ -67,7 +67,7 @@ the spec and this plan ship in the same PR.
    an income category passed with the expense type): it gets the fallback
    grey or the income green, never `undefined`. Task 1 tests both.
 3. **An aisle name typed with different case or spaces** (`" dairy &
-   eggs"`): it still gets its colour. Task 1 tests it.
+eggs"`): it still gets its colour. Task 1 tests it.
 4. **A route that only starts with a tab's path** (`/transactionsx`, or
    `/shopping/recipes/1` under Shopping): the active-tab rule matches whole
    path segments. Task 3 tests both.
@@ -80,12 +80,15 @@ the spec and this plan ship in the same PR.
 ### Task 1: Category and aisle colours, with a contrast helper
 
 **Files:**
+
 - Create: `src/constants/colors.ts`
 - Create: `src/lib/colors.ts`
 - Test: `src/tests/lib/colors.test.ts`
 
 **Interfaces:**
+
 - Produces:
+
   - in `src/constants/colors.ts`:
     - `EXPENSE_CATEGORY_COLORS: Record<string, string>`, keyed by the exact
       `DEFAULT_CATEGORIES.EXPENSE` names
@@ -131,28 +134,34 @@ it('computes WCAG contrast', () => {
 it('picks readable text for every palette colour', () => {
   expect(readableTextOn('#FFC93C')).toBe('#000000');
   expect(readableTextOn('#1F3BD9')).toBe('#FFFFFF');
-  const all = [...Object.values(EXPENSE_CATEGORY_COLORS),
-    ...Object.values(AISLE_COLORS), INCOME_COLOR, FALLBACK_COLOR, '#1F3BD9'];
+  const all = [
+    ...Object.values(EXPENSE_CATEGORY_COLORS),
+    ...Object.values(AISLE_COLORS),
+    INCOME_COLOR,
+    FALLBACK_COLOR,
+    '#1F3BD9',
+  ];
   for (const c of all)
     expect(contrastRatio(c, readableTextOn(c))).toBeGreaterThanOrEqual(4.5);
 });
 ```
 
 - [ ] **Step 2: Run them and see them fail.** `yarn test src/tests/lib/colors.test.ts`.
-  Expected: FAIL, the modules cannot be resolved.
+      Expected: FAIL, the modules cannot be resolved.
 - [ ] **Step 3: Write the two files** with the Global Constraints' values.
-  `categoryColor` returns `INCOME_COLOR` for `'INCOME'` whatever the
-  name. `aisleColor` trims and lower-cases the name before the lookup.
-  `TransactionType` comes from `@/generated/prisma`, as
-  `src/constants/categories.ts` imports it.
+      `categoryColor` returns `INCOME_COLOR` for `'INCOME'` whatever the
+      name. `aisleColor` trims and lower-cases the name before the lookup.
+      `TransactionType` comes from `@/generated/prisma`, as
+      `src/constants/categories.ts` imports it.
 - [ ] **Step 4: Run them and see them pass.** Same command. Expected:
-  6 passed.
+      6 passed.
 - [ ] **Step 5: Commit.** `git add` the three files by name, then
-  `git commit -m "feat(ui): add category and aisle colours"`.
+      `git commit -m "feat(ui): add category and aisle colours"`.
 
 ### Task 2: Tokens, font and the app's colour
 
 **Files:**
+
 - Modify: `src/app/globals.css` (`:root`, `.dark`, `@theme inline`)
 - Modify: `src/app/layout.tsx` (fonts, `<body>` class)
 - Modify: `src/lib/app-icon.ts` (`APP_ICON_BACKGROUND` and its comment)
@@ -160,7 +169,9 @@ it('picks readable text for every palette colour', () => {
 - Test: `src/tests/app/manifest.test.ts` (existing; extend it)
 
 **Interfaces:**
+
 - Produces:
+
   - Tailwind colour utilities for the existing shadcn names with the new
     values
   - three new names: `shopping` (`bg-shopping`, `text-shopping`),
@@ -169,15 +180,15 @@ it('picks readable text for every palette colour', () => {
     loaded)
 
 - [ ] **Step 1: Extend the manifest test.** Assert that `theme_color` is
-  `'#1F3BD9'` and `background_color` is `'#F4F5F7'`.
+      `'#1F3BD9'` and `background_color` is `'#F4F5F7'`.
 - [ ] **Step 2: Run it and see it fail.** `yarn test src/tests/app/manifest.test.ts`.
-  Expected: FAIL on both values.
+      Expected: FAIL on both values.
 - [ ] **Step 3: Change the values.** Set `APP_ICON_BACKGROUND = '#1F3BD9'`;
-  its comment becomes "the redesign's cobalt". Set the manifest's
-  `background_color` to `'#F4F5F7'`.
+      its comment becomes "the redesign's cobalt". Set the manifest's
+      `background_color` to `'#F4F5F7'`.
 - [ ] **Step 4: Run it and see it pass.** Same command.
 - [ ] **Step 5: Set the light tokens in `:root`** (hex is fine; Tailwind 4
-  takes any colour):
+      takes any colour):
   - `--background #F4F5F7`, `--foreground #000000`
   - `--card` and `--popover #FFFFFF`, and their foregrounds `#000000`
   - `--primary #1F3BD9`, `--primary-foreground #FFFFFF`
@@ -187,7 +198,7 @@ it('picks readable text for every palette colour', () => {
   - new: `--shopping #FFD43B`, `--shopping-foreground #000000`,
     `--income #1A8A4A`, `--rise #C2410C`
 - [ ] **Step 6: Set the dark tokens in `.dark`** (nothing sets this class
-  yet):
+      yet):
   - `--background #111318`, `--foreground #F4F5F7`
   - `--card` and `--popover #1B1E26`, and their foregrounds `#F4F5F7`
   - `--primary #4C66F0`, `--primary-foreground #FFFFFF`
@@ -196,15 +207,15 @@ it('picks readable text for every palette colour', () => {
     `--ring #4C66F0`
   - `--shopping` unchanged, `--income #3FBF74`, `--rise #F08A4B`
 - [ ] **Step 7: Map the new names in `@theme inline`.** Add
-  `--color-shopping`, `--color-shopping-foreground`, `--color-income`
-  and `--color-rise`, and set `--font-sans: var(--font-archivo)`. Drop
-  `--font-mono` only if nothing uses `font-mono`; check with
-  `command grep -rn font-mono src`.
+      `--color-shopping`, `--color-shopping-foreground`, `--color-income`
+      and `--color-rise`, and set `--font-sans: var(--font-archivo)`. Drop
+      `--font-mono` only if nothing uses `font-mono`; check with
+      `command grep -rn font-mono src`.
 - [ ] **Step 8: Load Archivo and drop Geist.** In `layout.tsx`, replace both
-  Geist fonts with
-  `Archivo({ variable: '--font-archivo', subsets: ['latin', 'latin-ext'], axes: ['wdth'] })`.
-  The body class becomes `${archivo.variable} font-sans antialiased`. In
-  `globals.css` `@layer base`, give `body` `font-variant-numeric: tabular-nums`.
+      Geist fonts with
+      `Archivo({ variable: '--font-archivo', subsets: ['latin', 'latin-ext'], axes: ['wdth'] })`.
+      The body class becomes `${archivo.variable} font-sans antialiased`. In
+      `globals.css` `@layer base`, give `body` `font-variant-numeric: tabular-nums`.
 - [ ] **Step 9: Verify, and commit.**
   - Run `yarn type-check`, then `yarn build`, one after the other.
     Expected: both exit 0.
@@ -213,12 +224,15 @@ it('picks readable text for every palette colour', () => {
 ### Task 3: Four-tab bottom bar and navigation rules
 
 **Files:**
+
 - Create: `src/lib/nav.ts`
 - Test: `src/tests/lib/nav.test.ts`
 - Modify: `src/components/mobile-nav.tsx`, `src/components/navigation.tsx`
 
 **Interfaces:**
+
 - Produces:
+
   - `MOBILE_TABS`: `/dashboard` "Home", `/transactions` "Spending",
     `/shopping` "Shopping", `/reports` "Report", in that order
   - `DESKTOP_LINKS`: `/dashboard` "Home", `/accounts` "Accounts",
@@ -231,7 +245,12 @@ it('picks readable text for every palette colour', () => {
 
 ```ts
 it('lists the four phone tabs in order', () => {
-  expect(MOBILE_TABS.map((t) => t.label)).toEqual(['Home', 'Spending', 'Shopping', 'Report']);
+  expect(MOBILE_TABS.map((t) => t.label)).toEqual([
+    'Home',
+    'Spending',
+    'Shopping',
+    'Report',
+  ]);
 });
 it('keeps Accounts on desktop', () => {
   expect(DESKTOP_LINKS.map((t) => t.href)).toContain('/accounts');
@@ -250,12 +269,12 @@ it('matches sections by whole path segments', () => {
 ```
 
 - [ ] **Step 2: Run them and see them fail.** `yarn test src/tests/lib/nav.test.ts`.
-  Expected: FAIL, the module cannot be resolved.
+      Expected: FAIL, the module cannot be resolved.
 - [ ] **Step 3: Write `src/lib/nav.ts`.** A path is active when it equals
-  `href`, or, for any href other than `/dashboard`, when it starts with
-  `href + '/'`.
+      `href`, or, for any href other than `/dashboard`, when it starts with
+      `href + '/'`.
 - [ ] **Step 4: Run them and see them pass.** Same command. Expected:
-  4 passed.
+      4 passed.
 - [ ] **Step 5: Rebuild `mobile-nav.tsx` from `MOBILE_TABS`.**
   - Grid: `grid-cols-5` (four tabs plus the "+").
   - Icons, matched by href in the component: `LayoutDashboard`,
@@ -268,7 +287,7 @@ it('matches sections by whole path segments', () => {
   - The "+" keeps `aria-label="Add transaction"` and `/transactions/new`.
   - The spacer and the safe-area padding stay.
 - [ ] **Step 6: Rebuild the links in `navigation.tsx` from `DESKTOP_LINKS`**
-  with `isActivePath`.
+      with `isActivePath`.
   - The repeated `cn(...)` blocks collapse into one map.
   - Replace every `text-gray-*`/`bg-gray-*`/`bg-white` with
     `text-foreground`, `text-muted-foreground`, `bg-accent` and
@@ -281,6 +300,7 @@ it('matches sections by whole path segments', () => {
 ### Task 4: Drop the gradients from the landing, sign-in and dashboard pages
 
 **Files:**
+
 - Modify: `src/app/page.tsx`, `src/app/auth/signin/page.tsx`,
   `src/app/dashboard/page.tsx`
 
@@ -294,8 +314,8 @@ it('matches sections by whole path segments', () => {
   - Anything else in these files that names a Tailwind palette colour gets
     the closest token. Layouts stay as they are.
 - [ ] **Step 2: Check none is left.**
-  `command grep -nE "gradient|(text|bg|from|to)-(gray|blue|purple)-" src/app/page.tsx src/app/auth/signin/page.tsx src/app/dashboard/page.tsx`.
-  Expected: no output.
+      `command grep -nE "gradient|(text|bg|from|to)-(gray|blue|purple)-" src/app/page.tsx src/app/auth/signin/page.tsx src/app/dashboard/page.tsx`.
+      Expected: no output.
 - [ ] **Step 3: Commit.** `git commit -m "style(ui): put the entry pages on the new tokens"`
 
 ### Task 5: Verify on the real app, then the docs
@@ -327,7 +347,7 @@ it('matches sections by whole path segments', () => {
     - colours live in `src/constants/colors.ts` and `src/lib/colors.ts`;
     - the font is Archivo;
     - dark tokens exist but are switched on only by the last screen PR
-    (Shopping).
+      (Shopping).
   - Replace the Installing paragraph's icon colour note.
   - Mark the bottom-bar focus item in `docs/parking-lot.md` as done here.
   - `git commit -m "docs: record the redesign base"`

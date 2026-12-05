@@ -86,9 +86,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-        className={`${archivo.variable} font-sans antialiased`}
-      >
+      <body className={`${archivo.variable} font-sans antialiased`}>
         <Providers>
           <Navigation />
           <ShoppingQueueSync />
