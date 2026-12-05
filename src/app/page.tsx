@@ -16,13 +16,13 @@ export default function Home() {
   return (
     <>
       <AuthRedirect />
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50 px-4 py-12 sm:px-6 lg:px-8">
+      <div className="bg-background min-h-screen px-4 py-12 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-4xl">
           <div className="mb-8 text-center">
-            <h1 className="mb-4 text-4xl font-bold text-gray-900">
+            <h1 className="text-foreground mb-4 text-4xl font-bold">
               Money Manager App
             </h1>
-            <p className="mb-8 text-lg text-gray-600">
+            <p className="text-muted-foreground mb-8 text-lg">
               Take control of your finances with our comprehensive money
               management tools
             </p>
@@ -39,7 +39,7 @@ export default function Home() {
             <Card className="transition-shadow hover:shadow-lg">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Wallet className="h-5 w-5 text-blue-600" />
+                  <Wallet className="text-primary h-5 w-5" />
                   Financial Accounts
                 </CardTitle>
                 <CardDescription>
@@ -60,7 +60,7 @@ export default function Home() {
             <Card className="transition-shadow hover:shadow-lg">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Receipt className="h-5 w-5 text-green-600" />
+                  <Receipt className="text-income h-5 w-5" />
                   Expenses & Income
                 </CardTitle>
                 <CardDescription>
@@ -81,7 +81,7 @@ export default function Home() {
             <Card className="transition-shadow hover:shadow-lg">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <ChartPie className="h-5 w-5 text-purple-600" />
+                  <ChartPie className="text-primary h-5 w-5" />
                   Monthly Report
                 </CardTitle>
                 <CardDescription>
