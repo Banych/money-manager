@@ -11,6 +11,12 @@ describe('web app manifest', () => {
     expect(result.name).toBe('Money Manager');
   });
 
+  it("uses the redesign's cobalt and ground colours", () => {
+    const result = manifest();
+    expect(result.theme_color).toBe('#1F3BD9');
+    expect(result.background_color).toBe('#F4F5F7');
+  });
+
   it('lists the 192 and 512 icons Chrome needs to install, each one served', () => {
     // src/app/icon.tsx serves one PNG per size (a JSX file Vitest can't load).
     const served = APP_ICON_SIZES.map((size) => `/icon/${size}`);

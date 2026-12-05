@@ -457,9 +457,23 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `/auth/signin`; top links only when signed in and only from `md` up) →
   `src/components/profile/profile-dropdown.tsx` (the avatar menu: the user's
   name and email as a label, the CSV downloads, sign out; there is no profile
-  page). Below `md`, `src/components/mobile-nav.tsx` is a bottom bar with the
-  five sections (Shopping the fifth) and a "+" to `/transactions/new` (the modal), with a spacer
-  so pages end above it; the toaster sits above it on phones.
+  page). Below `md`, `src/components/mobile-nav.tsx` is a bottom bar with four
+  tabs (Home, Spending, Shopping, Report; Accounts is reached from Home's
+  accounts widget) and a "+" to `/transactions/new` (the modal), with a
+  spacer so pages end above it; the toaster sits above it on phones. The top
+  bar from `md` up keeps all five links. Both read `MOBILE_TABS`,
+  `DESKTOP_LINKS` and `isActivePath()` from `src/lib/nav.ts`.
+- The look (UI redesign, issue 133, spec
+  `docs/superpowers/specs/2026-12-05-ui-redesign-design.md`, one PR per
+  screen): tokens in `src/app/globals.css` (cobalt `primary`, grey
+  `background`, plus `shopping`, `income` and `rise`), Archivo through
+  `next/font` with its width axis (`font-stretch` works), tabular figures on
+  `body`. Category and aisle colours are `src/constants/colors.ts`, looked up
+  with `categoryColor()` and `aisleColor()` (`src/lib/colors.ts`), with
+  `readableTextOn()` for text on them. Dark tokens exist under `.dark`, which
+  nothing sets: the last screen PR switches the variant to the media query
+  once no hard-coded `text-gray-*`/`bg-white` is left. Use tokens, never
+  Tailwind palette colours, in new code.
 - The add-transaction form (`create-transaction-form.tsx`) is tuned for
   phones: the amount is a text input with `inputMode="decimal"` that starts
   empty (`parseAmountInput()` takes a comma too), type is a two-button
@@ -490,7 +504,8 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `/icon/512`, on first request and cached a year, unhashed;
   `src/app/apple-icon.tsx`, built ahead; the drawing is
   `src/lib/app-icon-image.tsx`), and `appleWebApp` and `themeColor` in the
-  root layout. The layout's metadata sets no `icons`: an `icons` object
+  root layout (`APP_ICON_BACKGROUND`, the redesign's cobalt `#1F3BD9`; the
+  manifest's `background_color` is the ground `#F4F5F7`). The layout's metadata sets no `icons`: an `icons` object
   replaces the file-based icons and drops the apple-touch-icon link (seen
   2026-12-02 with `next start`). Vitest cannot load a JSX file (`icon.tsx`),
   so shared values live in `src/lib/app-icon.ts`.
