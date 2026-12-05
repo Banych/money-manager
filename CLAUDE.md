@@ -119,18 +119,24 @@ must work with both (add columns and tables; drop or rename in a later PR).
 The steps, in a terminal of Vlad's own:
 
 1. Create a connection string for `prod` in the Prisma console.
-2. From a checkout of the branch that holds the migration, in a subshell (zsh
-   syntax), so nothing outlives it or reaches the shell history:
-   `( read -rs 'U?prod URL: ' && echo; export DATABASE_URL=$U DIRECT_URL=$U; yarn prisma migrate status; read -r 'ok?Type deploy to apply: '; [[ $ok == deploy ]] && yarn prisma migrate deploy )`.
-   `migrate status` exits 1 while a migration is pending (seen 2026-12-02 on
-   `nonprod`), so chaining it to the deploy with `&&` never deploys; the
-   prompt stops for you instead. Variables already set win over `.env`
-   (checked 2026-11-14), and both databases report the same host, so type
-   `deploy` only when `migrate status` lists the pending migrations you
-   expect; if it fails to connect, press Enter and start again. A migration
-   with its own checks runs them in the same subshell, before the status and
-   after the deploy (the household one: `docs/backups.md`, "Checking the
-   household migration").
+2. From a checkout of the branch that holds the migration, run
+   `scripts/migrate-prod.sh` and paste the string at its hidden prompt
+   (nothing reaches the shell history or a file). It refuses `.env`'s
+   `DATABASE_URL` and `DIRECT_URL` (`nonprod`) and uncommitted changes under
+   `prisma/`, runs the "before" checks, shows `migrate status`, and
+   applies only when you type `deploy`, then runs `migrate status` and the
+   "after" checks. A migration's checks are
+   `scripts/migration-checks/<migration name>.cjs` (read-only, one
+   transaction); the script runs those of the migrations the branch adds
+   against `origin/master`, and says when one has none. `migrate status`
+   exits 1 while a migration is pending (seen 2026-12-02 on `nonprod`) and
+   when it cannot connect, so the prompt is the gate: both databases report
+   the same host, so type `deploy` only when it lists the pending
+   migrations you expect. Variables already set win over `.env` (checked
+   2026-11-14). The household migration's checks predate this and are in
+   `docs/backups.md`, "Checking the household migration". Tried against
+   `nonprod` on 2026-12-05: the `.env` string refused, another spelling of
+   it showed "up to date" and applied nothing on "no".
 3. Delete that connection string in the Prisma console.
 
 Never run `prisma migrate reset` or `prisma migrate dev` against `prod`.
@@ -368,6 +374,27 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   retried, then given up after 5; a 4xx drops the change (a tick's 404/409
   quietly, a finish's kept as a failed draft). Covers a list opened before
   the signal dropped; opening the app with no signal is parked.
+
+**Recipes** (spec `docs/superpowers/specs/2026-12-04-recipes-design.md`)
+
+- Tables (migration `20261205120000_recipes`): `Recipe` (household, name,
+  servings, optional method) → `RecipeIngredient` (a kind, optional
+  quantity and unit, note, position; one per kind). Recipe names are unique
+  per household case-insensitively through `Recipe_householdId_name_ci_key`,
+  an expression index in the migration's SQL only, like the shopping names.
+- `ShoppingListItem` gained `recipeId` (the dish it was added for, cleared
+  when the recipe is deleted) and `purchaseLineId` (the receipt line it
+  went into, backfilled from `PurchaseLine.listItemId` and set by
+  `finishTrip()` for every new trip; several rows can share one line). Until the merged-line slice switches trips and receipts
+  over, the code still reads `PurchaseLine.listItemId` (relation
+  `lineFromItem` on the row); a later PR drops that column.
+- Writes in `src/lib/recipes/recipes.ts` (`createRecipe()`,
+  `replaceRecipe()`, `deleteRecipe()`): the name check and kinds
+  (`findOrCreateKind()`) run on `db` first, then one `db.$transaction`; a
+  `P2002` that ends it is a 409. Reads in `src/lib/queries/recipes.ts`,
+  input in `src/lib/validators/recipe.validator.ts`. Routes
+  `/api/recipes` (GET, POST) and `/api/recipes/[id]` (GET, PUT with the
+  whole recipe, DELETE → 204), errors through `handleShoppingError()`.
 
 **Modals**
 

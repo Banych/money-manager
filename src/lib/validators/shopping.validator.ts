@@ -7,7 +7,7 @@ const KIND_NAME_MESSAGE = 'Kind name must be 1 to 60 characters';
 const CLIENT_ID_MESSAGE = 'Client id must be 1 to 64 characters';
 
 /** A name, normalised first, then 1 to 60 characters. */
-const kindName = z
+export const kindName = z
   .string()
   .transform(normalizeName)
   .pipe(z.string().min(1, KIND_NAME_MESSAGE).max(60, KIND_NAME_MESSAGE));
@@ -26,7 +26,7 @@ const hasAtMostThreeDecimals = (value: number) => {
 };
 
 /** A quantity: above zero, at most 100,000, at most 3 decimals. */
-const quantity = z
+export const quantity = z
   .number()
   .positive('Quantity must be greater than zero')
   .max(100000, 'Quantity cannot exceed 100,000')

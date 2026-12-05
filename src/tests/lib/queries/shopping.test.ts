@@ -50,6 +50,8 @@ const row = (overrides: Partial<ShoppingListItemRow>): ShoppingListItemRow => ({
   quantity: null,
   unit: null,
   note: null,
+  recipeId: null,
+  purchaseLineId: null,
   addedById: 'user-1',
   addedBy: { name: 'Vlad Banykin', email: 'vlad@example.com' },
   checkedAt: null,
