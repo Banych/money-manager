@@ -23,6 +23,7 @@ const item = (
   quantity: null,
   unit: null,
   note: null,
+  recipe: null,
   addedBy: 'Vlad',
   checkedAt: null,
   checkedBy: null,
