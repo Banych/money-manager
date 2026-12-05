@@ -119,18 +119,22 @@ must work with both (add columns and tables; drop or rename in a later PR).
 The steps, in a terminal of Vlad's own:
 
 1. Create a connection string for `prod` in the Prisma console.
-2. From a checkout of the branch that holds the migration, in a subshell (zsh
-   syntax), so nothing outlives it or reaches the shell history:
-   `( read -rs 'U?prod URL: ' && echo; export DATABASE_URL=$U DIRECT_URL=$U; yarn prisma migrate status; read -r 'ok?Type deploy to apply: '; [[ $ok == deploy ]] && yarn prisma migrate deploy )`.
-   `migrate status` exits 1 while a migration is pending (seen 2026-12-02 on
-   `nonprod`), so chaining it to the deploy with `&&` never deploys; the
-   prompt stops for you instead. Variables already set win over `.env`
-   (checked 2026-11-14), and both databases report the same host, so type
-   `deploy` only when `migrate status` lists the pending migrations you
-   expect; if it fails to connect, press Enter and start again. A migration
-   with its own checks runs them in the same subshell, before the status and
-   after the deploy (the household one: `docs/backups.md`, "Checking the
-   household migration").
+2. From a checkout of the branch that holds the migration, run
+   `scripts/migrate-prod.sh [check-script]` and paste the string at its
+   hidden prompt (nothing reaches the shell history or a file). It refuses
+   `.env`'s `DATABASE_URL` (`nonprod`) and uncommitted changes under
+   `prisma/`, runs the check script with `before`, shows
+   `migrate status`, and applies only when you type `deploy`, then runs
+   `migrate status` and the check with `after`. `migrate status` exits 1
+   while a migration is pending (seen 2026-12-02 on `nonprod`) and when it
+   cannot connect, so the prompt is the gate: both databases report the same
+   host, so type `deploy` only when it lists the pending migrations you
+   expect. Variables already set win over `.env` (checked 2026-11-14). Check
+   scripts: `scripts/check-recipes-migration.cjs` for the recipes migration;
+   the household one's are in `docs/backups.md`, "Checking the household
+   migration". Tried against `nonprod` on 2026-12-05: the `.env` string
+   refused, another spelling of it showed "up to date" and applied nothing
+   on "no".
 3. Delete that connection string in the Prisma console.
 
 Never run `prisma migrate reset` or `prisma migrate dev` against `prod`.
