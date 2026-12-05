@@ -116,19 +116,27 @@ describe('updateLine', () => {
 });
 
 describe('deleteLine', () => {
-  it('puts the list item of a deleted line back on the list, unticked', async () => {
-    dbMock.purchaseLine.findFirst.mockResolvedValue({
-      tripId: 'trip-1',
-      listItemId: 'item-1',
-      product: { kindId: 'k' },
-    });
+  it('puts every row of a deleted line back on the list, unticked', async () => {
+    dbMock.purchaseLine.findFirst.mockResolvedValue({ tripId: 'trip-1' });
 
     await deleteLine(db, 'h', 'line-1');
 
-    expect(tx.shoppingListItem.updateMany).toHaveBeenCalledWith({
-      where: { id: 'item-1', tripId: 'trip-1', householdId: 'h' },
-      data: { tripId: null, checkedAt: null, checkedById: null },
+    expect(dbMock.purchaseLine.findFirst.mock.calls[0][0].select).toEqual({
+      tripId: true,
     });
+    expect(tx.shoppingListItem.updateMany).toHaveBeenCalledWith({
+      where: { purchaseLineId: 'line-1', tripId: 'trip-1', householdId: 'h' },
+      data: {
+        tripId: null,
+        checkedAt: null,
+        checkedById: null,
+        purchaseLineId: null,
+      },
+    });
+    // Before the delete: the foreign key's SET NULL would erase the link.
+    expect(
+      tx.shoppingListItem.updateMany.mock.invocationCallOrder[0]
+    ).toBeLessThan(tx.purchaseLine.deleteMany.mock.invocationCallOrder[0]);
   });
 
   it('deletes the line under the trip lock', async () => {

@@ -395,7 +395,12 @@ describe('undoTrip', () => {
 
     expect(tx.shoppingListItem.updateMany).toHaveBeenCalledWith({
       where: { tripId: 'trip-1' },
-      data: { tripId: null, checkedAt: null, checkedById: null },
+      data: {
+        tripId: null,
+        checkedAt: null,
+        checkedById: null,
+        purchaseLineId: null,
+      },
     });
     expect(tx.shoppingTrip.delete).toHaveBeenCalledWith({
       where: { id: 'trip-1' },

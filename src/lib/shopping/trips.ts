@@ -231,7 +231,12 @@ export async function undoTrip(
     if (priced > 0) throw new ShoppingConflictError('Prices entered');
     await tx.shoppingListItem.updateMany({
       where: { tripId },
-      data: { tripId: null, checkedAt: null, checkedById: null },
+      data: {
+        tripId: null,
+        checkedAt: null,
+        checkedById: null,
+        purchaseLineId: null,
+      },
     });
     await tx.shoppingTrip.delete({ where: { id: tripId } });
   });
