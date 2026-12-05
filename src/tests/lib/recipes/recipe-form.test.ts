@@ -128,6 +128,16 @@ describe('renameIngredient and pickIngredientKind', () => {
     });
   });
 
+  it('keeps the category chosen for a new kind while its name is edited', () => {
+    const typed = row({ kindName: 'Garli', categoryId: 'c1' });
+
+    expect(renameIngredient(typed, 'Garlic')).toMatchObject({
+      kindId: null,
+      kindName: 'Garlic',
+      categoryId: 'c1',
+    });
+  });
+
   it('takes the id, name and category of a picked kind', () => {
     expect(
       pickIngredientKind(row({ kindName: 'oni' }), {

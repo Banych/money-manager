@@ -77,14 +77,17 @@ export function recipeDraft(
 
 /**
  * The kind field's text changed: a row that pointed at a kind stops pointing
- * at it unless the text is still that kind's name, so "Onions" edited to
- * "Onion" is sent as the typed name.
+ * at it (and drops that kind's category) unless the text is still that
+ * kind's name, so "Onions" edited to "Onion" is sent as the typed name.
  */
 export function renameIngredient(
   row: IngredientDraft,
   text: string
 ): IngredientDraft {
   if (text === row.kindName) return row;
+  // A category chosen for a new kind stays while its name is corrected, as
+  // in the list's add form; a picked kind's own category goes with it.
+  if (row.kindId === null) return { ...row, kindName: text };
   return { ...row, kindName: text, kindId: null, categoryId: null };
 }
 
