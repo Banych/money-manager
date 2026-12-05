@@ -16,7 +16,7 @@ stop.
 | -------------------- | -------------------------------------------------------------------------------------------- |
 | Users                | Vlad and one partner. No kids, no wider family.                                              |
 | Data model           | One shared household: one set of accounts and transactions, both see and edit everything.    |
-| Devices              | One iPhone, one Android. Both must install and work.                                         |
+| Devices              | One iPhone, one Android. Both must install and work (no separate iPhone check: 2026-12-04).  |
 | Language             | English only.                                                                                |
 | Currencies           | Several. Totals shown separately per currency, no conversion, no exchange rates.             |
 | Current tool         | Bank apps only, so there is no history to import.                                            |
@@ -206,8 +206,8 @@ its pre-commit hook, and GitHub secret scanning, and keeps all of them.
   defaults takes at most 4 taps plus typing the amount.
 - Tap targets on the form and list rows are at least 44px.
 - Switching between expense and income clears a category that doesn't belong.
-- Done 2026-12-03 (PR 104); the phone checks passed on Android on 2026-12-03,
-  the iPhone's are pending (`docs/browser-checks.md`).
+- Done 2026-12-03 (PR 104); the phone checks passed on Android on 2026-12-03.
+  No separate iPhone pass (`docs/decisions/2026-12-04-no-separate-iphone-pass.md`).
 
 **8. Installable on both phones (S–M)**
 
@@ -216,7 +216,8 @@ its pre-commit hook, and GitHub secret scanning, and keeps all of them.
 - Google sign-in works from the installed app on both phones (an unverified
   risk on iOS).
 - Done 2026-12-03 (PR 105); installed and signed in on Android on
-  2026-12-03, the iPhone install and sign-in are pending.
+  2026-12-03. The iPhone install and sign-in are left to the dry run (no
+  separate iPhone pass, 2026-12-04).
 
 ### Week 4: monthly report and dry run
 
@@ -229,7 +230,7 @@ its pre-commit hook, and GitHub secret scanning, and keeps all of them.
 - A month with two currencies shows two totals, never one summed figure.
 - Amounts show cents, with one formatter across the app.
 - Done 2026-12-03 (PR 106); the checks passed on Android and desktop on
-  2026-12-03, the iPhone's bottom bar is pending.
+  2026-12-03. No separate iPhone pass (2026-12-04).
 
 **10. Dry run (S)**
 

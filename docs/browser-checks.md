@@ -5,7 +5,8 @@ browser). Run them on CachyOS: `yarn dev`, `localhost:3000` (the only local
 port Google sign-in accepts), signed in with Google, `.env` pointing at
 `nonprod`. Tick a box when it passes; when a section is done, mark its line in
 `docs/family-plan.md` and delete the section here. A failure becomes a bug
-fix, not a tick.
+fix, not a tick. A check that passed on Android or desktop needs no
+separate iPhone run (`docs/decisions/2026-12-04-no-separate-iphone-pass.md`).
 
 ## Setup
 
@@ -147,88 +148,15 @@ is merged; needs both partners in `ALLOWED_EMAILS`.
       stays after editing the transaction and after a reload. Vlad,
       production, 2026-12-03.
 
-## Issue 42: fast entry on a phone (PR #104, merged)
-
-Android, production, 2026-12-03 (Vlad): every check below passed. The boxes
-stay open for the iPhone.
-
-In Chrome's device mode at 375×667, then on both real phones:
-
-- [ ] Signed in, every page shows the bottom bar (Dashboard, Accounts,
-      Transactions, Report, "+"); the last item on a long page is not hidden behind
-      it; it is absent on the sign-in page and when signed out.
-- [ ] "+" from any page opens the add form; it fits the screen, scrolls,
-      and its buttons are reachable with the keyboard open.
-- [ ] The amount field is empty and focused, and opens a decimal keypad
-      (Android Chrome may open it at once; iPhone Safari needs a tap on the
-      field, since iOS shows a keyboard only for a focus from a tap).
-      "12,50" saves as 12.50; "1,234" and "12.345" are refused, not rounded.
-- [ ] After one expense, the next "+" starts on the same account and
-      category. In the modal, "Cancel" and "Add Expense" stay at the bottom
-      of the visible form while it scrolls; count the taps from "+" to the
-      saved entry (iPhone: "+", the field, Done, "Add Expense"; at most 4
-      plus the amount). "No category" clears a remembered category and
-      sticks for the next entry.
-- [ ] Switching to Income clears an expense category (Shopping) and keeps
-      Other; switching back offers the last expense category.
-- [ ] Form controls, the options in the account and category lists, the
-      modal's close button (its hit area) and the list rows' menu buttons
-      are at least 44px tall (device mode, inspect).
-- [ ] A toast after saving shows above the bottom bar.
-
 ## Issue 110: trial logging fixes
 
-On both phones, production, after the merge:
+On a phone, production, after the merge:
 
 - [ ] Edit a transaction: the amount shows the saved value with two decimals
       ("12.30"), a tap opens the decimal keypad (with a decimal key on the
       iPhone), "12,50" saves as 12.50, and "12.345" or an empty field is
       refused.
 - [ ] Add an expense to a USD account: the toast says "$…", not "€…".
-
-## Issue 43: install to the home screen (PR #105, merged; issue closed 2026-12-03 with the iPhone checks still owed)
-
-Checked locally on 2026-12-02 with `next start`: the manifest, `/icon/192`,
-`/icon/512` and `/apple-icon` answer 200 with PNGs of those sizes, and
-every page links them. Owed on the real phones, all three on production
-after the merge. A preview won't do even for the install checks: Vercel's
-deployment protection answers every path of a preview, the manifest and
-icons included, with a 302 to Vercel's login (2026-12-03, this branch's
-preview), and a phone fetches the manifest without that login, so neither
-phone would see a manifest. A preview cannot sign in either, and Google
-accepts only production and localhost.
-
-- [ ] iPhone, Safari: Share → Add to Home Screen shows "Money" with the blue
-      wallet; it opens without Safari's bars.
-- [x] Android, Chrome: Install app (or Add to Home screen) offers the app;
-      it opens standalone with the blue bar colour. Vlad, production,
-      2026-12-03: installed and opened, but it showed the desktop layout
-      instead of the phone's bottom bar (parked). Not reproduced later that
-      day: the installed app showed the bottom bar (cause unknown; parking lot).
-- [ ] Google sign-in from the installed app on both phones ends signed in
-      inside the app, not in a browser tab (the unverified iOS risk in
-      `docs/family-plan.md`). If it fails, note the page it ends on and any
-      `error=` value (a separate cookie store on iOS would more likely show
-      `error=OAuthCallback` than a quiet sign-out), and record it in a
-      findings note before changing anything. Android: signed in inside the
-      app (Vlad, production, 2026-12-03); iPhone owed.
-
-## Issue 44: monthly report (PR #106, merged)
-
-Vlad, production, 2026-12-03, on Android and desktop: every check below
-passed. Ticked where the check does not depend on the phone; the bar check
-stays open for the iPhone.
-
-- [ ] "Report" in the top bar (desktop) and the bottom bar (phone; five
-      items at 375px, labels not clipped) opens this month.
-- [x] With an EUR and a USD account, both with expenses this month: two
-      blocks, never one total; the arrows switch months, also across a year.
-- [x] Click a category: the transaction list shows that month, type and
-      category, and its entries add up to the report's figure. With Shopping
-      in both EUR and USD, each block's link lists only its own currency
-      ("… transactions found in USD"); "Clear" removes that filter too.
-- [x] Every amount in the app (cards, dashboard, list, report) shows cents
-      with the same symbol style (`€1,234.50`).
 
 ## Shopping list page (PR #118, merged 2026-12-04)
 
