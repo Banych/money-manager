@@ -102,7 +102,7 @@ export default function Home() {
             <Card className="transition-shadow hover:shadow-lg">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <ShoppingCart className="h-5 w-5 text-orange-600" />
+                  <ShoppingCart className="text-primary h-5 w-5" />
                   Shopping List
                 </CardTitle>
                 <CardDescription>

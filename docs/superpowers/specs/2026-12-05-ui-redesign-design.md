@@ -136,7 +136,10 @@ hard-coded grey is left anywhere (shopping included). The order is now
 dark-mode switch), 7 Balance check; the numbers below are names, not the
 order.
 
-1. **Base.**
+1. **Base.** (As built, 2026-12-05: the shared pieces below go into the
+   screen PR that first uses them, and dark mode's switch to the media query
+   and `themeColor` per scheme go into the last screen PR; see the base
+   plan, `docs/superpowers/plans/2026-12-05-ui-redesign-base.md`.)
    - Tokens in `globals.css` for light and dark: primary cobalt
      `#1F3BD9`, ground `#F4F5F7`, cards white, ink black, muted text
      `#6B6F7A`, shopping accent `#FFD43B`, income green `#1A8A4A`, a

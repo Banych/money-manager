@@ -109,7 +109,7 @@ function SignInContent() {
             {errorMessage && (
               <p
                 role="alert"
-                className="bg-destructive/10 text-destructive rounded-md p-3 text-center text-sm"
+                className="bg-destructive text-destructive-foreground rounded-md p-3 text-center text-sm"
               >
                 {errorMessage}
               </p>
@@ -122,7 +122,7 @@ function SignInContent() {
             >
               {isSigningIn ? (
                 <>
-                  <div className="mr-3 h-4 w-4 animate-spin rounded-full border-b-2 border-white"></div>
+                  <div className="border-primary-foreground mr-3 h-4 w-4 animate-spin rounded-full border-b-2"></div>
                   Signing in...
                 </>
               ) : (
@@ -170,7 +170,7 @@ function SignInContent() {
             <span className="text-sm">Monthly report by category</span>
           </div>
           <div className="text-muted-foreground flex items-center space-x-3">
-            <ShoppingCart className="h-5 w-5 text-orange-600" />
+            <ShoppingCart className="text-primary h-5 w-5" />
             <span className="text-sm">
               Shared shopping list, with prices from your receipts
             </span>
