@@ -1,28 +1,50 @@
 #!/usr/bin/env bash
-# Applies this branch's pending Prisma migrations to the prod database.
+# Applies this branch's pending Prisma migrations to the prod database and
+# runs their checks, in one command:
 #
-#   scripts/migrate-prod.sh [check-script]
+#   scripts/migrate-prod.sh
 #
 # Run it from a checkout of the branch that holds the migration, in a
 # terminal of your own (it asks for the connection string without echoing
 # it; the string never reaches the shell history or a file). It refuses the
-# nonprod string from .env, shows `prisma migrate status` and applies
-# nothing until you type "deploy". A check script, if given, runs with
-# "before" ahead of the status and "after" once the deploy is done (for the
-# recipes migration: scripts/check-recipes-migration.cjs). The steps around
+# nonprod strings from .env, shows `prisma migrate status` and applies
+# nothing until you type "deploy". Each migration this branch adds (new
+# against origin/master) that has a check at
+# scripts/migration-checks/<migration name>.cjs gets it run with "before"
+# ahead of the status and "after" once the deploy is done. The steps around
 # it (creating and deleting the connection string) are in CLAUDE.md.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-check=${1:-}
-if [[ -n $check && ! -f $check ]]; then
-  echo "No check script at $check." >&2
+if [[ -n $(git status --porcelain -- prisma scripts/migration-checks) ]]; then
+  echo 'prisma/ or scripts/migration-checks/ has uncommitted changes;' \
+    'commit or stash them first.' >&2
   exit 1
 fi
-if [[ -n $(git status --porcelain -- prisma) ]]; then
-  echo "prisma/ has uncommitted changes; commit or stash them first." >&2
-  exit 1
+
+# The checks of the migrations this branch adds.
+git fetch -q origin master
+checks=()
+while IFS= read -r dir; do
+  name=$(basename "$dir")
+  if [[ -f scripts/migration-checks/$name.cjs ]]; then
+    checks+=("scripts/migration-checks/$name.cjs")
+  else
+    echo "Migration $name has no check script; it is applied unchecked."
+  fi
+done < <(git diff --name-only origin/master...HEAD -- prisma/migrations |
+  { grep -E '/migration[.]sql$' || true; } | xargs -r -n1 dirname | sort -u)
+if [[ ${#checks[@]} -eq 0 ]]; then
+  echo 'This branch adds no migration with a check script.'
 fi
+
+run_checks() {
+  local check
+  for check in "${checks[@]}"; do
+    echo "== $check $1"
+    node -- "$check" "$1"
+  done
+}
 
 read -rsp 'prod connection string: ' url
 echo
@@ -53,10 +75,7 @@ export DATABASE_URL=$url DIRECT_URL=$url
 unset url
 
 echo "Branch $(git rev-parse --abbrev-ref HEAD) at $(git rev-parse --short HEAD)"
-if [[ -n $check ]]; then
-  echo '== check before'
-  node -- "$check" before
-fi
+run_checks before
 
 echo '== migrate status'
 # Exits 1 while a migration is pending, and when it cannot connect.
@@ -73,8 +92,5 @@ fi
 
 yarn -s prisma migrate deploy
 yarn -s prisma migrate status
-if [[ -n $check ]]; then
-  echo '== check after'
-  node -- "$check" after
-fi
+run_checks after
 echo 'Done. Delete the connection string in the Prisma console.'

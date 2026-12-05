@@ -1,15 +1,16 @@
 // Before and after checks for the recipes migration (20261205120000_recipes),
-// read-only, for the database in DATABASE_URL. Run by scripts/migrate-prod.sh
-// as `node scripts/check-recipes-migration.cjs before|after`; exits 1 when an
-// "after" check fails.
+// read-only, for the database in DATABASE_URL. scripts/migrate-prod.sh runs it
+// by its name with "before" and "after"; exits 1 when an "after" check fails.
 const path = require('node:path');
 const { PrismaClient } = require(
-  path.join(__dirname, '..', 'src', 'generated', 'prisma')
+  path.join(__dirname, '..', '..', 'src', 'generated', 'prisma')
 );
 
 const phase = process.argv[2];
 if (phase !== 'before' && phase !== 'after') {
-  console.error('Usage: node scripts/check-recipes-migration.cjs before|after');
+  console.error(
+    `Usage: node ${path.relative(process.cwd(), __filename)} before|after`
+  );
   process.exit(2);
 }
 
