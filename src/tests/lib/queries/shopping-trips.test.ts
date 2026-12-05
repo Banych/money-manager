@@ -34,7 +34,6 @@ const tripRow = {
   lines: [
     {
       id: 'line-1',
-      listItemId: 'item-1',
       quantity: D('1'),
       unit: 'KG',
       price: D('189.90'),
@@ -48,7 +47,6 @@ const tripRow = {
     },
     {
       id: 'line-2',
-      listItemId: null,
       quantity: null,
       unit: null,
       price: null,
