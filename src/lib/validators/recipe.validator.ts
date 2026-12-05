@@ -64,4 +64,6 @@ export const recipeValidator = z.object({
 });
 
 export type RecipeInput = z.output<typeof recipeValidator>;
+/** What a client sends to `POST /api/recipes` and `PUT /api/recipes/[id]`. */
+export type RecipeRequestBody = z.input<typeof recipeValidator>;
 export type RecipeIngredientInput = RecipeInput['ingredients'][number];

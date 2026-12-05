@@ -17,6 +17,7 @@ import type {
   ShoppingListItemJson,
 } from '@/lib/queries/shopping';
 import type { KindSuggestion } from '@/lib/shopping/client';
+import { pickKind } from '@/lib/shopping/kind-pick';
 import {
   clearSubmitted,
   parseQuantityInput,
@@ -72,15 +73,13 @@ export default function AddListItemForm({
     picked ? '' : typed
   );
 
-  const normalized = normalizeName(name);
-  const exactMatch = suggestions.find(
-    (kind) => kind.name.toLowerCase() === normalized.toLowerCase()
-  );
-  const kind = picked ?? exactMatch ?? null;
-  // Only once the suggestions for exactly this text are in: before that an
-  // existing kind would briefly look new and offer a category it ignores.
-  const suggestionsSettled = picked !== null || (typed === name && !isFetching);
-  const isNewKind = normalized !== '' && !kind && suggestionsSettled;
+  const { normalized, kind, isNewKind, visibleSuggestions } = pickKind({
+    name,
+    typed,
+    picked,
+    suggestions,
+    isFetching,
+  });
   const { data: products = [] } = useProducts(kind?.id ?? null);
   const namedProducts = products.filter((p) => p.brand || p.name);
   const chosenProduct = namedProducts.find((p) => p.id === productId);
@@ -160,11 +159,6 @@ export default function AddListItemForm({
       { onSuccess: () => clearAfterAdd(sent) }
     );
   };
-
-  // Hidden while the field is empty: the debounced text still holds the last
-  // item for a moment after an add.
-  const visibleSuggestions =
-    picked || exactMatch || normalized === '' ? [] : suggestions.slice(0, 10);
 
   return (
     <form

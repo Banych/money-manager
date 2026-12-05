@@ -259,6 +259,21 @@ two signed-in phones:
 - [ ] Edit a trip's expense to Income: refused with "This expense pays for
       a shopping trip".
 
+## Recipe pages (PR for recipes slice 2)
+
+A headless Chromium run on the phone (2026-12-05, `nonprod`, minted cookie)
+covered the form end to end: picking a kind, a new kind with a category, an
+amount with a comma, reordering, the name clash keeping the form, the
+blank-rows message, edit, the filter and delete with its confirm. Left for a
+real phone:
+
+- [ ] `/shopping/recipes/new` on a phone: every row's buttons and the Save
+      button are reachable above the bottom bar, and the keyboard does not
+      hide the kind suggestions.
+- [ ] `/shopping`: the add form still suggests kinds and asks a new kind's
+      category (its rules moved into `pickKind()`; a review found no
+      change).
+
 ## Cleanup
 
 - [ ] Delete the `Smoke` transactions, then set each `Smoke` account's

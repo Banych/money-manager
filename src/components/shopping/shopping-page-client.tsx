@@ -80,6 +80,12 @@ export default function ShoppingPageClient({
           >
             Prices
           </Link>
+          <Link
+            href="/shopping/recipes"
+            className="inline-flex min-h-11 items-center text-sm font-medium text-gray-700 underline underline-offset-4"
+          >
+            Recipes
+          </Link>
         </div>
         {items.length > 0 && (
           <p className="text-sm text-gray-500">
