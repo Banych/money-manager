@@ -378,8 +378,8 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   an expression index in the migration's SQL only, like the shopping names.
 - `ShoppingListItem` gained `recipeId` (the dish it was added for, cleared
   when the recipe is deleted) and `purchaseLineId` (the receipt line it
-  went into, backfilled from `PurchaseLine.listItemId`; several rows can
-  share one line). Until the merged-line slice switches trips and receipts
+  went into, backfilled from `PurchaseLine.listItemId` and set by
+  `finishTrip()` for every new trip; several rows can share one line). Until the merged-line slice switches trips and receipts
   over, the code still reads `PurchaseLine.listItemId` (relation
   `lineFromItem` on the row); a later PR drops that column.
 - Writes in `src/lib/recipes/recipes.ts` (`createRecipe()`,
