@@ -29,8 +29,9 @@ the spec and this plan ship in the same PR.
   130 hard-coded greys (`text-gray-900` and others) stay on screens that
   are not redone yet. Under a dark theme they would put black text on a dark
   ground. So the dark tokens are written now under the existing `.dark`
-  class, which nothing sets. The Accounts PR switches the variant to the
-  media query once a test proves no hard-coded grey is left.
+  class, which nothing sets. The last screen PR (Shopping, after
+  the parallel recipes work merges) switches the variant to the media query
+  once a test proves no hard-coded grey is left.
 
 ## Global Constraints
 
@@ -325,7 +326,8 @@ it('matches sections by whole path segments', () => {
     - nav data and `isActivePath` live in `src/lib/nav.ts`;
     - colours live in `src/constants/colors.ts` and `src/lib/colors.ts`;
     - the font is Archivo;
-    - dark tokens exist but are switched on only by the Accounts PR.
+    - dark tokens exist but are switched on only by the last screen PR
+    (Shopping).
   - Replace the Installing paragraph's icon colour note.
   - Mark the bottom-bar focus item in `docs/parking-lot.md` as done here.
   - `git commit -m "docs: record the redesign base"`

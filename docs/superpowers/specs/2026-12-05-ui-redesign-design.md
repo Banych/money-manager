@@ -128,6 +128,13 @@ up; layout and colour are the reference, not pixel values.
 ## The plan of PRs
 
 Each is its own branch from `master`, merged after the one before it.
+Order revised 2026-12-05 (Vlad): the recipes work in a parallel session
+rewrites the shopping list's components and `list-view.ts`, so Shopping
+moves after that work merges, and dark mode is switched on last, once no
+hard-coded grey is left anywhere (shopping included). The order is now
+1 Base, 2 Home, 3 Spending, 5 Report, 6 Accounts list, 4 Shopping (with the
+dark-mode switch), 7 Balance check; the numbers below are names, not the
+order.
 
 1. **Base.**
    - Tokens in `globals.css` for light and dark: primary cobalt
