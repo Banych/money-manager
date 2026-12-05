@@ -1,0 +1,99 @@
+import type { ShoppingListItemJson } from '@/lib/queries/shopping';
+import { canUntick, type ShoppingListLine } from '@/lib/shopping/list-view';
+
+/** What a change to a whole line did with its rows. */
+export interface LineActionResult {
+  /** Rows whose change waits in the offline queue, in order. */
+  queued: string[];
+  /** Rows the server refused (404, 409, …), each with its error. */
+  refused: { id: string; error: Error }[];
+}
+
+const asError = (error: unknown) =>
+  error instanceof Error ? error : new Error(String(error));
+
+/**
+ * Ticks or unticks every row of a line, one request per row in order
+ * (recipes spec, flow 3: "one change per row through the existing tick and
+ * offline queue"). When changes must wait, every row is queued. A row not on
+ * the server yet is queued. When a send fails for lack of signal, that row
+ * and every one after it are queued, so nothing overtakes it; a row the
+ * server refuses is reported and the rest still go.
+ */
+export async function sendLineTicks(
+  ids: string[],
+  checked: boolean,
+  deps: {
+    send(id: string, checked: boolean): Promise<unknown>;
+    queue(id: string, checked: boolean): void;
+    mustQueue(): boolean;
+    shouldQueue(error: unknown): boolean;
+    isLocal(id: string): boolean;
+  }
+): Promise<LineActionResult> {
+  const result: LineActionResult = { queued: [], refused: [] };
+  const queue = (id: string) => {
+    deps.queue(id, checked);
+    result.queued.push(id);
+  };
+  if (deps.mustQueue()) {
+    ids.forEach(queue);
+    return result;
+  }
+  for (const [index, id] of ids.entries()) {
+    if (deps.isLocal(id)) {
+      queue(id);
+      continue;
+    }
+    try {
+      await deps.send(id, checked);
+    } catch (error) {
+      if (deps.shouldQueue(error)) {
+        ids.slice(index).forEach(queue);
+        return result;
+      }
+      result.refused.push({ id, error: asError(error) });
+    }
+  }
+  return result;
+}
+
+/**
+ * Deletes every row of a line: a row waiting to be sent is dropped from the
+ * queue, the others go through the list's own delete, one by one. A refusal
+ * (the partner ticked it meanwhile, a trip took it) is reported and the rest
+ * still go.
+ */
+export async function deleteLineRows(
+  items: Pick<ShoppingListItemJson, 'id' | 'clientId'>[],
+  deps: {
+    remove(id: string): Promise<unknown>;
+    dropLocal(clientId: string): void;
+    isLocal(item: Pick<ShoppingListItemJson, 'id' | 'clientId'>): boolean;
+  }
+): Promise<Pick<LineActionResult, 'refused'>> {
+  const refused: LineActionResult['refused'] = [];
+  for (const item of items) {
+    if (deps.isLocal(item) && item.clientId) {
+      deps.dropLocal(item.clientId);
+      continue;
+    }
+    try {
+      await deps.remove(item.id);
+    } catch (error) {
+      refused.push({ id: item.id, error: asError(error) });
+    }
+  }
+  return { refused };
+}
+
+/**
+ * The rows a tap on the line changes: every row of an unticked line, every
+ * row of your own ticked line, none of the partner's (it is in their basket).
+ */
+export function lineTickIds(line: ShoppingListLine, userId: string): string[] {
+  if (!line.checked) return line.items.map((item) => item.id);
+  return line.items
+    .filter((item) => canUntick(item, userId))
+    .map((item) => item.id);
+}
