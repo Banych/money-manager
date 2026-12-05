@@ -1,6 +1,6 @@
 # Recipes and adding a dish to the shopping list — design
 
-Date: 2026-12-04. Status: draft for Vlad's review. Milestone: Family M2: trial
+Date: 2026-12-04. Status: approved by Vlad on 2026-12-05. Milestone: Family M2: trial
 (job 2 of `docs/family-plan.md`, "Plan purchases and meals"; flow 6 of
 `docs/superpowers/specs/2026-12-04-shopping-list-and-prices-design.md`, the
 shopping spec below). Every "Vlad:" line is an answer from the brainstorm of
