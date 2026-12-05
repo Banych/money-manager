@@ -1,0 +1,86 @@
+import DeleteRecipeButton from '@/components/recipes/delete-recipe-button';
+import { Button } from '@/components/ui/button';
+import { getAuthSession } from '@/lib/auth';
+import { getRecipe } from '@/lib/queries/recipes';
+import { formatQuantity } from '@/lib/shopping/list-view';
+import { Pencil } from 'lucide-react';
+import Link from 'next/link';
+import { notFound, redirect } from 'next/navigation';
+
+/** One recipe: servings, ingredients in order and the method. */
+export default async function RecipePage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const session = await getAuthSession();
+  if (!session?.user) redirect('/auth/signin');
+  const { id } = await params;
+  const recipe = await getRecipe(session.user.householdId, id);
+  if (!recipe) notFound();
+
+  return (
+    <div className="container mx-auto max-w-2xl px-4 py-6">
+      <Link
+        href="/shopping/recipes"
+        className="text-sm text-gray-500"
+      >
+        ← Recipes
+      </Link>
+      <h1 className="mt-2 text-2xl font-bold text-gray-900">{recipe.name}</h1>
+      <p className="mb-4 text-sm text-gray-500">Serves {recipe.servings}</p>
+
+      <h2 className="mb-2 text-sm font-semibold tracking-wide text-gray-500 uppercase">
+        Ingredients
+      </h2>
+      <ul className="mb-6 divide-y rounded-lg border bg-white">
+        {recipe.ingredients.map((item) => {
+          const amount = formatQuantity(item.quantity, item.unit);
+          return (
+            <li
+              key={item.id}
+              className="flex min-h-12 flex-col justify-center px-3 py-2"
+            >
+              <span className="flex justify-between gap-3">
+                <span className="font-medium text-gray-900">
+                  {item.kindName}
+                </span>
+                {amount && <span className="text-gray-700">{amount}</span>}
+              </span>
+              {item.note && (
+                <span className="text-sm text-gray-500">{item.note}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+
+      {recipe.method && (
+        <>
+          <h2 className="mb-2 text-sm font-semibold tracking-wide text-gray-500 uppercase">
+            Method
+          </h2>
+          <p className="mb-6 whitespace-pre-wrap text-gray-800">
+            {recipe.method}
+          </p>
+        </>
+      )}
+
+      <div className="flex gap-2">
+        <Button
+          asChild
+          className="h-11"
+        >
+          <Link href={`/shopping/recipes/${recipe.id}/edit`}>
+            <Pencil className="h-4 w-4" />
+            Edit
+          </Link>
+        </Button>
+        <DeleteRecipeButton
+          id={recipe.id}
+          name={recipe.name}
+        />
+      </div>
+    </div>
+  );
+}
