@@ -369,6 +369,27 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   quietly, a finish's kept as a failed draft). Covers a list opened before
   the signal dropped; opening the app with no signal is parked.
 
+**Recipes** (spec `docs/superpowers/specs/2026-12-04-recipes-design.md`)
+
+- Tables (migration `20261205120000_recipes`): `Recipe` (household, name,
+  servings, optional method) → `RecipeIngredient` (a kind, optional
+  quantity and unit, note, position; one per kind). Recipe names are unique
+  per household case-insensitively through `Recipe_householdId_name_ci_key`,
+  an expression index in the migration's SQL only, like the shopping names.
+- `ShoppingListItem` gained `recipeId` (the dish it was added for, cleared
+  when the recipe is deleted) and `purchaseLineId` (the receipt line it
+  went into, backfilled from `PurchaseLine.listItemId`; several rows can
+  share one line). Until the merged-line slice switches trips and receipts
+  over, the code still reads `PurchaseLine.listItemId` (relation
+  `lineFromItem` on the row); a later PR drops that column.
+- Writes in `src/lib/recipes/recipes.ts` (`createRecipe()`,
+  `replaceRecipe()`, `deleteRecipe()`): the name check and kinds
+  (`findOrCreateKind()`) run on `db` first, then one `db.$transaction`; a
+  `P2002` that ends it is a 409. Reads in `src/lib/queries/recipes.ts`,
+  input in `src/lib/validators/recipe.validator.ts`. Routes
+  `/api/recipes` (GET, POST) and `/api/recipes/[id]` (GET, PUT with the
+  whole recipe, DELETE → 204), errors through `handleShoppingError()`.
+
 **Modals**
 
 - Intercepting-route modals are parallel slots at the `src/app` root:
