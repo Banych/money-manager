@@ -171,6 +171,15 @@ export async function finishTrip(
           unit: item.unit,
         })),
       });
+      // The row-to-line link the recipes migration backfilled for older
+      // trips (recipes spec, data model); set for every new one until the
+      // merged-line slice writes it directly.
+      await tx.$executeRaw`
+        UPDATE "ShoppingListItem" li
+        SET "purchaseLineId" = pl."id"
+        FROM "PurchaseLine" pl
+        WHERE pl."tripId" = ${trip.id} AND pl."listItemId" = li."id"
+      `;
       return trip.id;
     });
     return { tripId, created: true };

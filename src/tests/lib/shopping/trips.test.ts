@@ -31,6 +31,7 @@ const tx = {
   product: { createMany: fn(), findMany: fn() },
   purchaseLine: { createMany: fn(), count: fn() },
   $queryRaw: fn(),
+  $executeRaw: fn(),
 };
 const db = {
   shop: { findFirst: fn() },
@@ -169,6 +170,25 @@ describe('finishTrip, logging the payment', () => {
         },
       ],
     });
+  });
+
+  it('links each moved row to its receipt line', async () => {
+    tx.$executeRaw.mockClear();
+
+    await finishTrip(db, {
+      ...base,
+      input: { shopName: 'Lidl', payment: logPayment },
+    });
+
+    expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
+    const [strings, ...values] = tx.$executeRaw.mock.calls[0];
+    expect((strings as string[]).join('?')).toMatch(
+      /UPDATE "ShoppingListItem"[\s\S]*SET "purchaseLineId" = pl\."id"[\s\S]*FROM "PurchaseLine" pl[\s\S]*pl\."tripId" = \?[\s\S]*pl\."listItemId" = li\."id"/
+    );
+    expect(values).toEqual(['trip-1']);
+    expect(tx.$executeRaw.mock.invocationCallOrder[0]).toBeGreaterThan(
+      tx.purchaseLine.createMany.mock.invocationCallOrder.at(-1)!
+    );
   });
 
   it('rolls back when nothing is ticked', async () => {
