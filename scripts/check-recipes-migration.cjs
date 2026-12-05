@@ -16,6 +16,15 @@ if (phase !== 'before' && phase !== 'after') {
 const db = new PrismaClient();
 
 async function main() {
+  // Every query below runs in one read-only transaction: a check can never
+  // write, whatever it is given.
+  return db.$transaction(async (tx) => {
+    await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+    return checks(tx);
+  });
+}
+
+async function checks(db) {
   const [lines] = await db.$queryRawUnsafe(
     'SELECT count(*)::int AS n FROM "PurchaseLine" WHERE "listItemId" IS NOT NULL'
   );

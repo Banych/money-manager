@@ -30,14 +30,23 @@ if [[ -z $url ]]; then
   echo 'Nothing entered.' >&2
   exit 1
 fi
+# The nonprod strings in .env, either variable, quotes and CR stripped. A
+# missing line is no match, not a silent exit.
+env_value() {
+  { grep -m1 -E "^(export +)?$1=" .env || true; } | cut -d= -f2- |
+    tr -d '\r' | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//"
+}
 if [[ -f .env ]]; then
-  local_url=$(grep -E '^DATABASE_URL=' .env | head -1 | cut -d= -f2- |
-    sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//")
-  if [[ $url == "$local_url" ]]; then
-    echo "That is .env's DATABASE_URL (nonprod). Nothing applied." >&2
-    exit 1
-  fi
+  for name in DATABASE_URL DIRECT_URL; do
+    local_url=$(env_value "$name")
+    if [[ -n $local_url && $url == "$local_url" ]]; then
+      echo "That is .env's $name (nonprod). Nothing applied." >&2
+      exit 1
+    fi
+  done
   unset local_url
+else
+  echo 'No .env here, so the nonprod check is skipped.'
 fi
 # Set variables win over .env for Prisma (checked 2026-11-14).
 export DATABASE_URL=$url DIRECT_URL=$url
@@ -46,7 +55,7 @@ unset url
 echo "Branch $(git rev-parse --abbrev-ref HEAD) at $(git rev-parse --short HEAD)"
 if [[ -n $check ]]; then
   echo '== check before'
-  node "$check" before
+  node -- "$check" before
 fi
 
 echo '== migrate status'
@@ -66,6 +75,6 @@ yarn -s prisma migrate deploy
 yarn -s prisma migrate status
 if [[ -n $check ]]; then
   echo '== check after'
-  node "$check" after
+  node -- "$check" after
 fi
 echo 'Done. Delete the connection string in the Prisma console.'
