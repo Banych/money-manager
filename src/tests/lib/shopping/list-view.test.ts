@@ -3,7 +3,9 @@ import {
   canUntick,
   clearSubmitted,
   formatQuantity,
+  formatTotal,
   groupShoppingList,
+  lineEntries,
   listCategoryOf,
   parseQuantityInput,
   previewCategory,
@@ -45,7 +47,11 @@ describe('groupShoppingList', () => {
     ]);
 
     expect(
-      groups.map((g) => [g.key, g.label, g.items.map((i) => i.id)])
+      groups.map((g) => [
+        g.key,
+        g.label,
+        g.lines.flatMap((line) => line.items.map((i) => i.id)),
+      ])
     ).toEqual([
       ['cat-meat', 'Meat & fish', ['wings', 'fish']],
       ['cat-dairy', 'Dairy & eggs', ['milk']],
@@ -72,6 +78,173 @@ describe('groupShoppingList', () => {
 
   it('answers no groups for an empty list', () => {
     expect(groupShoppingList([])).toEqual([]);
+  });
+});
+
+const veg = { id: 'cat-veg', name: 'Vegetables', sortOrder: 0 };
+const onionKind = { id: 'k-onion', name: 'Onions', category: veg };
+const onion = (
+  id: string,
+  overrides: Partial<ShoppingListItemJson> = {}
+): ShoppingListItemJson => item(id, veg, { kind: onionKind, ...overrides });
+const curry = { id: 'r-curry', name: 'Curry' };
+const dal = { id: 'r-dal', name: 'Dal' };
+const linesOf = (items: ShoppingListItemJson[]) =>
+  groupShoppingList(items).flatMap((group) => group.lines);
+
+describe('groupShoppingList, merged lines', () => {
+  it('makes one line of the unticked rows of one kind, with total and dish', () => {
+    const [line, ...rest] = linesOf([
+      onion('a', { quantity: 0.5, unit: 'KG', recipe: curry }),
+      onion('b', { quantity: 400, unit: 'G' }),
+    ]);
+
+    expect(rest).toEqual([]);
+    expect(line).toMatchObject({
+      key: 'onions:open',
+      kind: onionKind,
+      checked: false,
+      checkedById: null,
+      total: '900 g',
+      dishes: 'Curry',
+      brand: null,
+    });
+    expect(line.items.map((i) => i.id)).toEqual(['a', 'b']);
+  });
+
+  it('keeps a ticked row apart from the unticked ones of its kind', () => {
+    const lines = linesOf([
+      onion('a', {
+        checkedAt: '2026-12-04T11:00:00.000Z',
+        checkedById: 'me',
+        checkedBy: 'Vlad',
+      }),
+      onion('b'),
+    ]);
+
+    expect(lines.map((line) => [line.key, line.checked])).toEqual([
+      ['onions:me', true],
+      ['onions:open', false],
+    ]);
+    expect(lines[0]).toMatchObject({ checkedById: 'me', checkedBy: 'Vlad' });
+  });
+
+  it("keeps each partner's ticks on a line of their own", () => {
+    const ticked = (id: string, by: string) =>
+      onion(id, { checkedAt: '2026-12-04T11:00:00.000Z', checkedById: by });
+
+    expect(
+      linesOf([ticked('a', 'me'), ticked('b', 'partner')]).map((l) => l.key)
+    ).toEqual(['onions:me', 'onions:partner']);
+  });
+
+  it('puts a row waiting to be sent on its kind’s open line', () => {
+    const lines = linesOf([
+      onion('a'),
+      onion('local:c1', {
+        clientId: 'c1',
+        kind: { id: 'local:c1', name: 'onions', category: veg },
+      }),
+    ]);
+
+    expect(lines).toHaveLength(1);
+    expect(lines[0].kind).toEqual(onionKind);
+    expect(lines[0].items.map((i) => i.id)).toEqual(['a', 'local:c1']);
+  });
+
+  it('orders the lines of a section by their first row', () => {
+    const carrot = (id: string) =>
+      item(id, veg, {
+        kind: { id: 'k-carrot', name: 'Carrots', category: veg },
+      });
+
+    expect(
+      linesOf([onion('a'), carrot('b'), onion('c')]).map((l) => l.key)
+    ).toEqual(['onions:open', 'carrots:open']);
+  });
+
+  it('shows mixed dimensions side by side, and no total without quantities', () => {
+    expect(
+      linesOf([
+        onion('a', { quantity: 1, unit: 'KG' }),
+        onion('b', { quantity: 2, unit: 'PCS' }),
+      ])[0].total
+    ).toBe('1 kg + 2 pcs');
+    expect(linesOf([onion('a'), onion('b')])[0].total).toBeNull();
+  });
+
+  it('names up to two dishes that fit, else counts them', () => {
+    const dishes = (...recipes: (typeof curry | null)[]) =>
+      linesOf(recipes.map((recipe, i) => onion(String(i), { recipe })))[0]
+        .dishes;
+
+    expect(dishes(curry, dal)).toBe('Curry, Dal');
+    expect(dishes(curry, dal, { id: 'r3', name: 'Soup' })).toBe('3 dishes');
+    expect(
+      dishes(
+        { id: 'r4', name: 'Slow-cooked beef cheeks' },
+        { id: 'r5', name: 'Mushroom risotto' }
+      )
+    ).toBe('2 dishes');
+    expect(dishes(curry, curry)).toBe('Curry');
+    expect(dishes(null, null)).toBeNull();
+  });
+
+  it('shows the one brand named, or how many', () => {
+    const milka = { id: 'p1', brand: 'Milka', name: null };
+    const brand = (...products: (typeof milka | null)[]) =>
+      linesOf(products.map((product, i) => onion(String(i), { product })))[0]
+        .brand;
+
+    expect(brand(milka, null)).toBe('Milka');
+    expect(brand(milka, { id: 'p2', brand: 'Ritter', name: null })).toBe(
+      '2 brands'
+    );
+    expect(brand(null)).toBeNull();
+  });
+});
+
+describe('formatTotal', () => {
+  it('joins the sums of each dimension', () => {
+    expect(
+      formatTotal([
+        { quantity: 1, unit: 'L' },
+        { quantity: 3, unit: 'PCS' },
+      ])
+    ).toBe('1 L + 3 pcs');
+    expect(formatTotal([])).toBeNull();
+  });
+});
+
+describe('lineEntries', () => {
+  it('names the source of each row: its dish, who added it, or waiting', () => {
+    const [line] = linesOf([
+      onion('a', { quantity: 0.5, unit: 'KG', recipe: curry }),
+      onion('b', {
+        addedBy: 'Vlad',
+        product: { id: 'p1', brand: 'Milka', name: null },
+        note: 'red ones',
+      }),
+      onion('local:c1', { clientId: 'c1', addedBy: null }),
+    ]);
+
+    expect(lineEntries(line)).toEqual([
+      { id: 'a', source: 'Curry', amount: '0.5 kg', product: null, note: null },
+      {
+        id: 'b',
+        source: 'Added by Vlad',
+        amount: null,
+        product: 'Milka',
+        note: 'red ones',
+      },
+      {
+        id: 'local:c1',
+        source: 'Waiting to send',
+        amount: null,
+        product: null,
+        note: null,
+      },
+    ]);
   });
 });
 
