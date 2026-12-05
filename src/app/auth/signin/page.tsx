@@ -50,13 +50,13 @@ function SignInContent() {
 
   if (status === 'loading') {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 to-purple-50 p-4">
+      <div className="bg-background flex min-h-screen items-center justify-center p-4">
         <Card className="w-full max-w-md">
           <CardContent className="pt-6">
             <div className="flex justify-center">
-              <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-blue-600"></div>
+              <div className="border-primary h-8 w-8 animate-spin rounded-full border-b-2"></div>
             </div>
-            <p className="mt-4 text-center text-gray-600">Loading...</p>
+            <p className="text-muted-foreground mt-4 text-center">Loading...</p>
           </CardContent>
         </Card>
       </div>
@@ -65,13 +65,15 @@ function SignInContent() {
 
   if (session?.user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 to-purple-50 p-4">
+      <div className="bg-background flex min-h-screen items-center justify-center p-4">
         <Card className="w-full max-w-md">
           <CardContent className="pt-6">
             <div className="flex justify-center">
-              <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-green-600"></div>
+              <div className="border-income h-8 w-8 animate-spin rounded-full border-b-2"></div>
             </div>
-            <p className="mt-4 text-center text-gray-600">Redirecting...</p>
+            <p className="text-muted-foreground mt-4 text-center">
+              Redirecting...
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -79,17 +81,19 @@ function SignInContent() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50 px-4 py-12 sm:px-6 lg:px-8">
+    <div className="bg-background min-h-screen px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-md">
         {/* Header */}
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-blue-600">
-            <Wallet className="h-6 w-6 text-white" />
+          <div className="bg-primary mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full">
+            <Wallet className="text-primary-foreground h-6 w-6" />
           </div>
-          <h1 className="mb-2 text-3xl font-bold text-gray-900">
+          <h1 className="text-foreground mb-2 text-3xl font-bold">
             Welcome Back
           </h1>
-          <p className="text-gray-600">Sign in to manage your finances</p>
+          <p className="text-muted-foreground">
+            Sign in to manage your finances
+          </p>
         </div>
 
         {/* Sign In Card */}
@@ -105,7 +109,7 @@ function SignInContent() {
             {errorMessage && (
               <p
                 role="alert"
-                className="rounded-md bg-red-50 p-3 text-center text-sm text-red-700"
+                className="bg-destructive text-destructive-foreground rounded-md p-3 text-center text-sm"
               >
                 {errorMessage}
               </p>
@@ -118,7 +122,7 @@ function SignInContent() {
             >
               {isSigningIn ? (
                 <>
-                  <div className="mr-3 h-4 w-4 animate-spin rounded-full border-b-2 border-white"></div>
+                  <div className="border-primary-foreground mr-3 h-4 w-4 animate-spin rounded-full border-b-2"></div>
                   Signing in...
                 </>
               ) : (
@@ -153,20 +157,20 @@ function SignInContent() {
 
         {/* Features */}
         <div className="mt-8 space-y-4">
-          <div className="flex items-center space-x-3 text-gray-600">
-            <Shield className="h-5 w-5 text-blue-600" />
+          <div className="text-muted-foreground flex items-center space-x-3">
+            <Shield className="text-primary h-5 w-5" />
             <span className="text-sm">Secure authentication with Google</span>
           </div>
-          <div className="flex items-center space-x-3 text-gray-600">
-            <Wallet className="h-5 w-5 text-green-600" />
+          <div className="text-muted-foreground flex items-center space-x-3">
+            <Wallet className="text-income h-5 w-5" />
             <span className="text-sm">Manage multiple financial accounts</span>
           </div>
-          <div className="flex items-center space-x-3 text-gray-600">
-            <ChartPie className="h-5 w-5 text-purple-600" />
+          <div className="text-muted-foreground flex items-center space-x-3">
+            <ChartPie className="text-primary h-5 w-5" />
             <span className="text-sm">Monthly report by category</span>
           </div>
-          <div className="flex items-center space-x-3 text-gray-600">
-            <ShoppingCart className="h-5 w-5 text-orange-600" />
+          <div className="text-muted-foreground flex items-center space-x-3">
+            <ShoppingCart className="text-primary h-5 w-5" />
             <span className="text-sm">
               Shared shopping list, with prices from your receipts
             </span>
@@ -179,13 +183,13 @@ function SignInContent() {
 
 function LoadingFallback() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 to-purple-50 p-4">
+    <div className="bg-background flex min-h-screen items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardContent className="pt-6">
           <div className="flex justify-center">
-            <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-blue-600"></div>
+            <div className="border-primary h-8 w-8 animate-spin rounded-full border-b-2"></div>
           </div>
-          <p className="mt-4 text-center text-gray-600">Loading...</p>
+          <p className="text-muted-foreground mt-4 text-center">Loading...</p>
         </CardContent>
       </Card>
     </div>

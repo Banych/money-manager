@@ -27,13 +27,13 @@ export default async function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50 px-4 py-8 sm:px-6 lg:px-8">
+    <div className="bg-background min-h-screen px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-4xl">
         <div className="mb-8">
-          <h1 className="mb-2 text-3xl font-bold text-gray-900">
+          <h1 className="text-foreground mb-2 text-3xl font-bold">
             Welcome back, {session.user.name}!
           </h1>
-          <p className="text-lg text-gray-600">
+          <p className="text-muted-foreground text-lg">
             Here&apos;s your financial overview
           </p>
         </div>

@@ -2,6 +2,7 @@
 
 import ProfileDropdown from '@/components/profile/profile-dropdown';
 import { Button } from '@/components/ui/button';
+import { DESKTOP_LINKS, isActivePath } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import {
   ChartPie,
@@ -10,10 +11,19 @@ import {
   Receipt,
   ShoppingCart,
   User,
+  type LucideIcon,
 } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+
+const ICONS: Record<string, LucideIcon> = {
+  '/dashboard': LayoutDashboard,
+  '/accounts': CreditCard,
+  '/transactions': Receipt,
+  '/shopping': ShoppingCart,
+  '/reports': ChartPie,
+};
 
 export default function Navigation() {
   const pathname = usePathname();
@@ -25,13 +35,13 @@ export default function Navigation() {
   }
 
   return (
-    <div className="sticky top-0 z-50 border-b bg-white/80 backdrop-blur-sm">
+    <div className="bg-card/80 sticky top-0 z-50 border-b backdrop-blur-sm">
       <div className="container mx-auto max-w-4xl px-4 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-6">
             <Link
               href={session?.user ? '/dashboard' : '/'}
-              className="text-xl font-bold text-gray-900"
+              className="text-foreground text-xl font-bold"
             >
               Money Manager
             </Link>
@@ -39,73 +49,34 @@ export default function Navigation() {
             {/* Main Navigation Links */}
             {session?.user && (
               <nav className="hidden items-center space-x-4 md:flex">
-                <Link
-                  href="/dashboard"
-                  className={cn(
-                    'rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                    pathname === '/dashboard'
-                      ? 'bg-gray-100 text-gray-900'
-                      : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                  )}
-                >
-                  <LayoutDashboard className="mr-1 inline h-4 w-4" />
-                  Dashboard
-                </Link>
-                <Link
-                  href="/accounts"
-                  className={cn(
-                    'rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                    pathname.startsWith('/accounts')
-                      ? 'bg-gray-100 text-gray-900'
-                      : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                  )}
-                >
-                  <CreditCard className="mr-1 inline h-4 w-4" />
-                  Accounts
-                </Link>
-                <Link
-                  href="/transactions"
-                  className={cn(
-                    'rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                    pathname.startsWith('/transactions')
-                      ? 'bg-gray-100 text-gray-900'
-                      : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                  )}
-                >
-                  <Receipt className="mr-1 inline h-4 w-4" />
-                  Transactions
-                </Link>
-                <Link
-                  href="/reports"
-                  className={cn(
-                    'rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                    pathname.startsWith('/reports')
-                      ? 'bg-gray-100 text-gray-900'
-                      : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                  )}
-                >
-                  <ChartPie className="mr-1 inline h-4 w-4" />
-                  Report
-                </Link>
-                <Link
-                  href="/shopping"
-                  className={cn(
-                    'rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                    pathname.startsWith('/shopping')
-                      ? 'bg-gray-100 text-gray-900'
-                      : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                  )}
-                >
-                  <ShoppingCart className="mr-1 inline h-4 w-4" />
-                  Shopping
-                </Link>
+                {DESKTOP_LINKS.map(({ href, label }) => {
+                  const Icon = ICONS[href];
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      aria-current={
+                        isActivePath(pathname, href) ? 'page' : undefined
+                      }
+                      className={cn(
+                        'rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                        isActivePath(pathname, href)
+                          ? 'bg-accent text-foreground'
+                          : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                      )}
+                    >
+                      <Icon className="mr-1 inline h-4 w-4" />
+                      {label}
+                    </Link>
+                  );
+                })}
               </nav>
             )}
           </div>
 
           <div className="flex items-center space-x-4">
             {status === 'loading' ? (
-              <div className="text-sm text-gray-500">Loading...</div>
+              <div className="text-muted-foreground text-sm">Loading...</div>
             ) : session?.user ? (
               <ProfileDropdown
                 user={{
