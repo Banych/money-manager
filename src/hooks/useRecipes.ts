@@ -1,10 +1,14 @@
 import {
+  addRecipeToListRequest,
   createRecipeRequest,
   deleteRecipeRequest,
   updateRecipeRequest,
 } from '@/lib/recipes/client';
 import { shoppingKeys } from '@/lib/shopping/client';
-import type { RecipeRequestBody } from '@/lib/validators/recipe.validator';
+import type {
+  AddRecipeToListBody,
+  RecipeRequestBody,
+} from '@/lib/validators/recipe.validator';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 /**
@@ -27,4 +31,18 @@ export function useSaveRecipe(id?: string) {
 /** Deletes a recipe by id. */
 export function useDeleteRecipe() {
   return useMutation({ mutationFn: deleteRecipeRequest });
+}
+
+/**
+ * Puts a recipe's ticked ingredients on the list. Errors are the caller's
+ * to show (the screen keeps what was chosen).
+ */
+export function useAddRecipeToList(recipeId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: AddRecipeToListBody) =>
+      addRecipeToListRequest(recipeId, body),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: shoppingKeys.list() }),
+  });
 }

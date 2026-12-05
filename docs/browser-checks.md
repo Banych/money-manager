@@ -274,6 +274,20 @@ real phone:
       category (its rules moved into `pickKind()`; a review found no
       change).
 
+## Add to list (PR for recipes slice 3)
+
+A headless Chromium run on the phone (2026-12-05, `nonprod`, minted cookie)
+covered the screen: servings 2 → 4 doubled the amounts, a hand-edited amount
+stayed when servings went back, an unticked row was left out, "Add 4 items"
+added four rows with the toast naming the dish, and Undo removed them. Left
+for a real phone:
+
+- [ ] `/shopping/recipes/<id>/add` on a phone: the rows' amount and unit
+      fit beside the name, and the Add button is reachable above the bottom
+      bar.
+- [ ] Undo after the partner ticked one of the added rows (a second signed-in
+      account): the toast names that row as staying, the others go.
+
 ## Cleanup
 
 - [ ] Delete the `Smoke` transactions, then set each `Smoke` account's
