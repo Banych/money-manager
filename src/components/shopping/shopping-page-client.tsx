@@ -3,7 +3,7 @@
 import AddListItemForm from '@/components/shopping/add-list-item-form';
 import FinishTripDialog from '@/components/shopping/finish-trip-dialog';
 import PendingTrips from '@/components/shopping/pending-trips';
-import ShoppingListRow from '@/components/shopping/shopping-list-row';
+import ShoppingListLine from '@/components/shopping/shopping-list-line';
 import { Button } from '@/components/ui/button';
 import EmptyState from '@/components/ui/empty-state';
 import { useAccounts } from '@/hooks/useAccounts';
@@ -63,10 +63,12 @@ export default function ShoppingPageClient({
   const { mutate: deleteItem } = useDeleteListItem(userId);
 
   const groups = groupShoppingList(items);
-  const ticked = items.filter((item) => item.checkedAt !== null).length;
+  const lines = groups.flatMap((group) => group.lines);
+  // Counted in lines, as the list shows them (one line per kind).
+  const ticked = lines.filter((line) => line.checked).length;
   // A trip takes only your own ticks (shopping spec, both shopping at once).
-  const myTicked = items.filter(
-    (item) => item.checkedAt !== null && item.checkedById === userId
+  const myTicked = lines.filter(
+    (line) => line.checked && line.checkedById === userId
   ).length;
 
   return (
@@ -87,9 +89,9 @@ export default function ShoppingPageClient({
             Recipes
           </Link>
         </div>
-        {items.length > 0 && (
+        {lines.length > 0 && (
           <p className="text-sm text-gray-500">
-            {ticked} of {items.length} ticked
+            {ticked} of {lines.length} ticked
           </p>
         )}
       </div>
@@ -231,12 +233,12 @@ export default function ShoppingPageClient({
                 {group.label}
               </h2>
               <ul className="divide-y rounded-lg border bg-white">
-                {group.items.map((item) => (
-                  <ShoppingListRow
-                    key={item.id}
-                    item={item}
+                {group.lines.map((line) => (
+                  <ShoppingListLine
+                    key={line.key}
+                    line={line}
                     userId={userId}
-                    onDelete={() => deleteItem(item)}
+                    onDeleteItem={(item) => deleteItem(item)}
                   />
                 ))}
               </ul>
