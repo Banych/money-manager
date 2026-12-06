@@ -248,8 +248,6 @@ model ShoppingListItem {
   tripId         String?
   trip           ShoppingTrip? @relation(fields: [tripId], references: [id], onDelete: SetNull)
   createdAt      DateTime      @default(now())
-  // The old one-row link, read until a later PR drops PurchaseLine.listItemId.
-  lineFromItem   PurchaseLine? @relation("LineFromListItem")
   // The dish this row was added for (recipes spec, flow 2).
   recipeId       String?
   recipe         Recipe?       @relation(fields: [recipeId], references: [id], onDelete: SetNull)
@@ -330,8 +328,6 @@ model PurchaseLine {
   trip        ShoppingTrip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
   productId   String
   product     Product            @relation(fields: [productId], references: [id])
-  listItemId  String?            @unique
-  listItem    ShoppingListItem?  @relation("LineFromListItem", fields: [listItemId], references: [id], onDelete: SetNull)
   listItems   ShoppingListItem[] @relation("ListItemsInLine")
   quantity    Decimal?           @db.Decimal(12, 3)
   unit        QuantityUnit?
