@@ -1,8 +1,9 @@
+import { DEFAULT_CATEGORIES } from '@/constants/categories';
 import { Prisma, Transaction, TransactionType } from '@/generated/prisma';
 import { db } from '@/lib/db';
 import { authorSelect, TransactionAuthor } from '@/lib/author';
 import { MoneyAsNumber, moneyToNumber, toJsonMoney, ZERO } from '@/lib/money';
-import { dayRange, localDay } from '@/lib/time-zone';
+import { dayRange, localDay, weekRange } from '@/lib/time-zone';
 import {
   CurrencyBalance,
   CurrencyCategoryTotals,
@@ -19,7 +20,10 @@ export interface TransactionListParams {
   limit?: number;
   type?: TransactionType;
   category?: string;
-  /** The account's currency; only {@link getAllTransactions} applies it. */
+  /**
+   * The account's currency; {@link getAllTransactions} and
+   * {@link getWeekTotals} apply it, {@link getAccountTransactions} does not.
+   */
   currency?: string;
   from?: Date;
   to?: Date;
@@ -273,6 +277,108 @@ export async function getAllTransactions(
   const zone = params.timeZone;
   const days = [...new Set(data.map((row) => localDay(row.date, zone)))];
   return { ...result, days: await getDayTotals(where, days, zone) };
+}
+
+/** One category's total on one day of a week, in one currency. */
+export interface WeekDayTotal {
+  /** `YYYY-MM-DD` in the phone's zone. */
+  day: string;
+  currency: string;
+  category: string | null;
+  total: number;
+  /** Entries summed into `total`. */
+  count: number;
+}
+
+export interface WeekTotals {
+  /** The week's Monday, `YYYY-MM-DD`. */
+  week: string;
+  /** What the bars count: income under the Income filter, else expenses. */
+  type: TransactionType;
+  days: WeekDayTotal[];
+}
+
+/**
+ * What the week strip counts: the type filter's when set; else income for an
+ * income-only category (the list's "All" type keeps a picked "Salary"),
+ * else expenses.
+ */
+export function weekStripType(filters: {
+  type?: TransactionType;
+  category?: string;
+}): TransactionType {
+  if (filters.type) return filters.type;
+  const { INCOME, EXPENSE } = DEFAULT_CATEGORIES;
+  return filters.category &&
+    INCOME.includes(filters.category) &&
+    !EXPENSE.includes(filters.category)
+    ? TransactionType.INCOME
+    : TransactionType.EXPENSE;
+}
+
+/**
+ * The Spending week strip: the week starting on `week` (a Monday, in
+ * `zone`), per day, currency and category, under the list's own filters, so
+ * a bar and the list agree. One read of the week's rows, summed in
+ * `Decimal`, as the list's day totals are; the zone never reaches SQL.
+ */
+export async function getWeekTotals(
+  params: Omit<TransactionListParams, 'accountId' | 'page' | 'limit'> & {
+    week: string;
+    /** The phone's zone, already checked by `resolveTimeZone()`. */
+    timeZone: string;
+  }
+): Promise<WeekTotals> {
+  const { week, timeZone: zone, ...filters } = params;
+  const type = weekStripType(filters);
+  const { from, to } = weekRange(week, zone);
+  const rows = await db.transaction.findMany({
+    where: {
+      AND: [
+        transactionListWhere({ ...filters, type }),
+        { date: { gte: from, lte: to } },
+      ],
+    },
+    select: {
+      amount: true,
+      category: true,
+      date: true,
+      account: { select: { currency: true } },
+    },
+  });
+
+  const sums = new Map<
+    string,
+    Omit<WeekDayTotal, 'total'> & { total: Prisma.Decimal }
+  >();
+  for (const row of rows) {
+    const day = localDay(row.date, zone);
+    const currency = row.account.currency;
+    const key = JSON.stringify([day, currency, row.category]);
+    const entry = sums.get(key) ?? {
+      day,
+      currency,
+      category: row.category,
+      total: ZERO,
+      count: 0,
+    };
+    entry.total = entry.total.plus(row.amount);
+    entry.count += 1;
+    sums.set(key, entry);
+  }
+
+  return {
+    week,
+    type,
+    days: [...sums.values()]
+      .sort(
+        (a, b) =>
+          a.day.localeCompare(b.day) ||
+          a.currency.localeCompare(b.currency) ||
+          (a.category ?? '').localeCompare(b.category ?? '')
+      )
+      .map((entry) => ({ ...entry, total: moneyToNumber(entry.total) })),
+  };
 }
 
 /**

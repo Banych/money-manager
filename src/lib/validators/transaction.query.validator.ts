@@ -1,4 +1,5 @@
 import { TransactionType } from '@/generated/prisma';
+import { isCalendarDay, weekStart } from '@/lib/time-zone';
 import { z } from 'zod';
 
 export const transactionQuerySchema = z.object({
@@ -53,3 +54,16 @@ export const transactionTotalsQuerySchema = z
 export type TransactionTotalsQueryParams = z.infer<
   typeof transactionTotalsQuerySchema
 >;
+
+/**
+ * The Spending week strip's query: the list's filters (no paging) and any
+ * day of the week as `YYYY-MM-DD`, read as that week's Monday.
+ */
+export const transactionWeekQuerySchema = transactionQuerySchema
+  .omit({ page: true, limit: true })
+  .extend({
+    week: z
+      .string({ error: 'week is required' })
+      .refine(isCalendarDay, 'week must be a YYYY-MM-DD day')
+      .transform(weekStart),
+  });
