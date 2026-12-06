@@ -7,6 +7,7 @@ import { getAuthSession } from '@/lib/auth';
 import { authorSelect } from '@/lib/author';
 import { db } from '@/lib/db';
 import { toJsonMoney } from '@/lib/money';
+import { getRequestTimeZone } from '@/lib/time-zone-server';
 import { Edit2, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -69,7 +70,10 @@ export default async function TransactionPage({ params }: Props) {
     <div className="container mx-auto max-w-4xl space-y-6 p-6">
       <BackButton label="Return back" />
 
-      <TransactionDetails initialTransaction={toJsonMoney(transaction)} />
+      <TransactionDetails
+        initialTransaction={toJsonMoney(transaction)}
+        timeZone={await getRequestTimeZone()}
+      />
 
       {/* Actions Section */}
       <Card>

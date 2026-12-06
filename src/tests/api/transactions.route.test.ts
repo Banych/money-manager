@@ -4,14 +4,14 @@ import { Prisma } from '@/generated/prisma';
 
 const {
   getAuthSession,
-  accountFindFirst,
+  lockAccountForBalanceWrite,
   create,
   findMany,
   count,
   recomputeAccountBalance,
 } = vi.hoisted(() => ({
   getAuthSession: vi.fn(),
-  accountFindFirst: vi.fn(),
+  lockAccountForBalanceWrite: vi.fn(),
   create: vi.fn(),
   findMany: vi.fn(),
   count: vi.fn(),
@@ -25,10 +25,10 @@ vi.mock('@/lib/time-zone-server', () => ({
 vi.mock('@/lib/transactions/balance', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/transactions/balance')>()),
   recomputeAccountBalance,
+  lockAccountForBalanceWrite,
 }));
 
 const prisma = {
-  financialAccount: { findFirst: accountFindFirst },
   transaction: { create },
 };
 vi.mock('@/lib/db', () => ({
@@ -55,7 +55,10 @@ beforeEach(() => {
   getAuthSession.mockResolvedValue({
     user: { id: 'user-1', householdId: 'household-1' },
   });
-  accountFindFirst.mockResolvedValue({ id: accountId });
+  lockAccountForBalanceWrite.mockResolvedValue({
+    id: accountId,
+    openingBalance: new Prisma.Decimal('0'),
+  });
   create.mockImplementation(async ({ data }) => ({ id: 't1', ...data }));
   findMany.mockResolvedValue([]);
   count.mockResolvedValue(0);
@@ -73,9 +76,11 @@ describe('POST /api/transactions', () => {
     const response = await post(body);
 
     expect(response.status).toBe(201);
-    expect(accountFindFirst).toHaveBeenCalledWith({
-      where: { id: accountId, householdId: 'household-1' },
-    });
+    expect(lockAccountForBalanceWrite).toHaveBeenCalledWith(
+      prisma,
+      accountId,
+      'household-1'
+    );
     expect(create.mock.calls[0][0].data).toMatchObject({
       accountId,
       userId: 'user-1',
@@ -87,8 +92,18 @@ describe('POST /api/transactions', () => {
     );
   });
 
+  it('locks the account before inserting the entry', async () => {
+    await post(body);
+
+    // The same lock a currency change takes (PUT /api/accounts/[id]), so
+    // that check cannot miss this entry while it is uncommitted.
+    expect(lockAccountForBalanceWrite.mock.invocationCallOrder[0]).toBeLessThan(
+      create.mock.invocationCallOrder[0]
+    );
+  });
+
   it('answers 404 for an account of another household', async () => {
-    accountFindFirst.mockResolvedValue(null);
+    lockAccountForBalanceWrite.mockResolvedValue(null);
 
     const response = await post(body);
 

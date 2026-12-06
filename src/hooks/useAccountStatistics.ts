@@ -7,7 +7,8 @@ export interface AccountStatisticsResponse {
   monthlyExpenses: number;
   netChange: number;
   trend: 'up' | 'down' | 'stable';
-  trendPercentage: number;
+  /** null when last month had no entries or netted to zero. */
+  trendPercentage: number | null;
   transactionsCount: number;
   averageTransaction: number;
   balanceHistory: { date: string; balance: number }[];

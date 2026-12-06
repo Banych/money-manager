@@ -59,6 +59,7 @@ export async function GET(
         date: { gte: prevMonthStart, lt: currentMonthStart },
       },
       _sum: { amount: true },
+      _count: { _all: true },
     });
 
     // Money stays in Decimal here and becomes a number in the response.
@@ -77,21 +78,22 @@ export async function GET(
 
     let prevIncome = ZERO;
     let prevExpense = ZERO;
+    let prevCount = 0;
     for (const row of prevMonth) {
       if (row.type === 'INCOME') prevIncome = row._sum.amount ?? ZERO;
       if (row.type === 'EXPENSE') prevExpense = row._sum.amount ?? ZERO;
+      prevCount += row._count._all;
     }
     const prevNet = moneyToNumber(prevIncome.minus(prevExpense));
+    // No percentage without a last month to compare with: none with no
+    // entries, and none when its net was zero (a change from zero has no
+    // percentage; it used to read as a made-up 100%).
     let trend: 'up' | 'down' | 'stable' = 'stable';
-    let trendPercentage = 0;
-    if (prevNet !== 0) {
+    let trendPercentage: number | null = null;
+    if (prevCount > 0 && prevNet !== 0) {
       trendPercentage = ((netChange - prevNet) / Math.abs(prevNet)) * 100;
       if (trendPercentage > 1) trend = 'up';
       else if (trendPercentage < -1) trend = 'down';
-      else trend = 'stable';
-    } else if (netChange !== 0) {
-      trend = 'up';
-      trendPercentage = 100;
     }
 
     const txLast7 = await db.transaction.findMany({

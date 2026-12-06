@@ -39,6 +39,8 @@ export const currencySymbols = {
 export const supportedCurrencies = [
   { code: 'EUR', symbol: '€', label: 'EUR (€)' },
   { code: 'USD', symbol: '$', label: 'USD ($)' },
+  { code: 'PLN', symbol: 'zł', label: 'PLN (zł)' },
+  { code: 'UAH', symbol: '₴', label: 'UAH (₴)' },
   { code: 'GBP', symbol: '£', label: 'GBP (£)' },
   { code: 'JPY', symbol: '¥', label: 'JPY (¥)' },
 ] as const;

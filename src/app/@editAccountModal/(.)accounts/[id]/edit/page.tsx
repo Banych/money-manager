@@ -1,8 +1,7 @@
 import EditAccountForm from '@/components/accounts/edit-account-form';
 import InterceptedModal from '@/components/ui/intercepted-modal';
 import { getAuthSession } from '@/lib/auth';
-import { db } from '@/lib/db';
-import { toJsonMoney } from '@/lib/money';
+import { getAccountForEdit } from '@/lib/queries/accounts';
 import { notFound, redirect } from 'next/navigation';
 
 type EditAccountPageProps = {
@@ -22,14 +21,9 @@ export default async function EditAccountPage({
     redirect('/auth/signin');
   }
 
-  const account = await db.financialAccount.findUnique({
-    where: {
-      id,
-      householdId: session.user.householdId,
-    },
-  });
+  const found = await getAccountForEdit(id, session.user.householdId);
 
-  if (!account) {
+  if (!found) {
     return notFound();
   }
 
@@ -38,7 +32,10 @@ export default async function EditAccountPage({
       title="Edit Account"
       description="Update your account details below."
     >
-      <EditAccountForm initialAccount={toJsonMoney(account)} />
+      <EditAccountForm
+        initialAccount={found.account}
+        hasEntries={found.hasEntries}
+      />
     </InterceptedModal>
   );
 }

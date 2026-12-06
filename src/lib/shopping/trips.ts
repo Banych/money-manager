@@ -9,6 +9,7 @@ import { ensureUnspecifiedProducts } from '@/lib/shopping/products';
 import { findOrCreateShop } from '@/lib/shopping/shops';
 import { lineKey, mergeTripRows } from '@/lib/shopping/trip-lines';
 import {
+  lockAccountForBalanceWrite,
   lockTransactionForWrite,
   recomputeAccountBalance,
   roundToCents,
@@ -88,10 +89,14 @@ export async function finishTrip(
     const tripId = await db.$transaction(async (tx) => {
       let transactionId: string;
       if (payment.mode === 'log') {
-        const account = await tx.financialAccount.findFirst({
-          where: { id: payment.accountId, householdId },
-          select: { id: true },
-        });
+        // Locked before the insert, as POST /api/transactions does, so a
+        // currency change cannot miss this entry. The first lock this
+        // transaction takes.
+        const account = await lockAccountForBalanceWrite(
+          tx,
+          payment.accountId,
+          householdId
+        );
         if (!account) throw new ShoppingNotFoundError('Account not found');
         const expense = await tx.transaction.create({
           data: {

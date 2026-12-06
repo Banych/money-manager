@@ -1,6 +1,7 @@
 import { getAuthSession } from '@/lib/auth';
 import { Prisma } from '@/generated/prisma';
 import { db } from '@/lib/db';
+import { refusesCurrencyChange } from '@/lib/account-currency';
 import { moneyToNumber, toJsonMoney } from '@/lib/money';
 import {
   getAccountNetTransactions,
@@ -9,6 +10,12 @@ import {
 } from '@/lib/transactions/balance';
 import { updateAccountValidator } from '@/lib/validators/account.validator';
 import { NextRequest, NextResponse } from 'next/server';
+
+/** The account vanished between the first read and the lock. */
+class AccountGoneError extends Error {}
+
+/** A currency change on an account that already has entries. */
+class CurrencyLockedError extends Error {}
 
 export async function GET(
   request: NextRequest,
@@ -111,15 +118,38 @@ export async function PUT(
 
     const householdId = session.user.householdId;
     const account = await db.$transaction(async (prisma) => {
-      if (balance !== undefined) {
-        // "Current Balance": the account holds this now, so the opening
-        // balance is whatever makes openingBalance + net equal it.
+      if (balance !== undefined || currency !== undefined) {
+        // One lock for both: entry creates take this lock before they insert
+        // (balance.ts), so the entry check below cannot miss one in flight.
         const locked = await lockAccountForBalanceWrite(
           prisma,
           id,
           householdId
         );
-        if (!locked) throw new Error('Account not found');
+        if (!locked) throw new AccountGoneError();
+      }
+
+      if (currency !== undefined) {
+        // Compare with the row read under the lock, not the one read before
+        // it: a currency change relabels every past entry, so it is refused
+        // once the account has one (redesign finishing spec, PR A).
+        const stored = await prisma.financialAccount.findUnique({
+          where: { id, householdId },
+          select: { currency: true },
+        });
+        if (!stored) throw new AccountGoneError();
+        const entry = await prisma.transaction.findFirst({
+          where: { accountId: id, account: { householdId } },
+          select: { id: true },
+        });
+        if (refusesCurrencyChange(stored.currency, currency, entry !== null)) {
+          throw new CurrencyLockedError();
+        }
+      }
+
+      if (balance !== undefined) {
+        // "Current Balance": the account holds this now, so the opening
+        // balance is whatever makes openingBalance + net equal it.
         const net = await getAccountNetTransactions(prisma, id, householdId);
         const current = new Prisma.Decimal(roundToCents(balance));
         updateData.balance = current;
@@ -138,6 +168,16 @@ export async function PUT(
     if (process.env.NODE_ENV !== 'production') {
       // eslint-disable-next-line no-console
       console.error('Error updating account:', error);
+    }
+
+    if (error instanceof AccountGoneError) {
+      return NextResponse.json({ error: 'Account not found' }, { status: 404 });
+    }
+    if (error instanceof CurrencyLockedError) {
+      return NextResponse.json(
+        { error: "This account has entries, so its currency can't change" },
+        { status: 409 }
+      );
     }
 
     // Handle specific database errors

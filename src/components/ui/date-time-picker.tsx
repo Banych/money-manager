@@ -30,6 +30,11 @@ interface DateTimePickerProps {
    * The maximum date that can be selected
    */
   maxDate?: Date;
+  /**
+   * The zone the value is printed in: the request's, so the server and the
+   * browser print the same text. Picking still works in the browser's zone.
+   */
+  timeZone?: string;
 }
 
 export function DateTimePicker({
@@ -41,6 +46,7 @@ export function DateTimePicker({
   className,
   minDate,
   maxDate,
+  timeZone,
 }: DateTimePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const hourScrollRef = useRef<HTMLDivElement>(null);
@@ -215,7 +221,7 @@ export function DateTimePicker({
           )}
         >
           <CalendarIcon className="mr-2 h-4 w-4" />
-          {value ? formatDateTime(value) : <span>{placeholder}</span>}
+          {value ? formatDateTime(value, timeZone) : <span>{placeholder}</span>}
         </Button>
       </PopoverTrigger>
       <PopoverContent

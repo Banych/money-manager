@@ -1,6 +1,7 @@
 import BackButton from '@/components/back-button';
 import TransactionForm from '@/components/transactions/create-transaction-form';
 import { TransactionType } from '@/generated/prisma';
+import { getRequestTimeZone } from '@/lib/time-zone-server';
 
 type NewTransactionPageProps = {
   searchParams?: Promise<{
@@ -43,6 +44,7 @@ export default async function NewTransactionPage({
       <TransactionForm
         defaultType={type}
         defaultAccountId={accountId}
+        timeZone={await getRequestTimeZone()}
       />
     </div>
   );

@@ -1,6 +1,10 @@
 import type { FinancialAccountType } from '@/generated/prisma';
 import { db } from '@/lib/db';
-import { moneyToNumber } from '@/lib/money';
+import {
+  moneyToNumber,
+  toJsonMoney,
+  type FinancialAccountJson,
+} from '@/lib/money';
 import { dailyBalances } from '@/lib/transactions/daily-balances';
 
 export interface AccountOverview {
@@ -75,4 +79,26 @@ export async function getAccountsOverview(
       ends
     ),
   }));
+}
+
+/**
+ * An account for its edit form, with whether it has entries: the form shows
+ * the currency as fixed text once it has one (PUT /api/accounts/[id] refuses
+ * the change then, which is what holds when the form is stale). Null outside
+ * the household.
+ */
+export async function getAccountForEdit(
+  id: string,
+  householdId: string
+): Promise<{ account: FinancialAccountJson; hasEntries: boolean } | null> {
+  const row = await db.financialAccount.findUnique({
+    where: { id, householdId },
+    include: { _count: { select: { Transaction: true } } },
+  });
+  if (!row) return null;
+  const { _count, ...account } = row;
+  return {
+    account: toJsonMoney(account),
+    hasEntries: _count.Transaction > 0,
+  };
 }
