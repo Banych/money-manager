@@ -32,6 +32,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import PageHeading from '@/components/ui/page-heading';
 
+/** Where the receipt can be left for: the list (Done) or Receipts (back). */
+type ReceiptExit = '/shopping' | '/shopping/trips';
+
 /**
  * The receipt step (spec flow 4): copy prices from the paper receipt, one
  * line at a time. The footer compares the items with what was paid; a
@@ -53,7 +56,9 @@ export default function ReceiptPageClient({
   const updateLine = useUpdateLine(receipt.id);
   const { mutate: deleteLine } = useDeleteLine(receipt.id);
   const { mutate: undo, isPending: undoing } = useUndoTrip(receipt.id);
-  const [confirm, setConfirm] = useState<'done' | 'undo' | null>(null);
+  const [confirm, setConfirm] = useState<
+    { kind: 'done'; to: ReceiptExit } | { kind: 'undo' } | null
+  >(null);
   const [leaving, setLeaving] = useState(false);
   const addFormTyping = useRef(false);
   const reportAddFormTyping = useCallback((typing: boolean) => {
@@ -79,14 +84,15 @@ export default function ReceiptPageClient({
   const nothingPriced = receipt.lines.every((line) => line.price === null);
   const difference = receipt.totals?.difference ?? 0;
 
-  const leave = () => router.push('/shopping');
+  const leave = (to: ReceiptExit) => router.push(to);
 
   /**
-   * Done and the back link: save every typed change first (nothing typed is
+   * Done (to the list) and the back link (to Receipts): save every typed
+   * change first (nothing typed is
    * dropped), refuse while a line cannot be read, then ask about a
    * difference only once every line has a price.
    */
-  const finishReceipt = async () => {
+  const finishReceipt = async (to: ReceiptExit) => {
     if (addFormTyping.current) {
       toast.error('Add or clear the line under "Not on the list" first.');
       return;
@@ -114,9 +120,9 @@ export default function ReceiptPageClient({
       }
     }
     if (planReceiptExit(new Map(), totals).confirmDifference) {
-      setConfirm('done');
+      setConfirm({ kind: 'done', to });
     } else {
-      leave();
+      leave(to);
     }
   };
 
@@ -125,9 +131,9 @@ export default function ReceiptPageClient({
       <button
         type="button"
         className="text-muted-foreground min-h-11 text-sm"
-        onClick={finishReceipt}
+        onClick={() => void finishReceipt('/shopping/trips')}
       >
-        ← Shopping list
+        ← Receipts
       </button>
       <PageHeading className="mt-2">{receipt.shop.name}</PageHeading>
       <p className="text-muted-foreground text-sm">
@@ -204,7 +210,7 @@ export default function ReceiptPageClient({
             variant="outline"
             className="h-11 flex-1"
             disabled={undoing}
-            onClick={() => setConfirm('undo')}
+            onClick={() => setConfirm({ kind: 'undo' })}
           >
             Undo trip
           </Button>
@@ -213,7 +219,7 @@ export default function ReceiptPageClient({
           type="button"
           className="h-11 flex-1"
           disabled={leaving}
-          onClick={finishReceipt}
+          onClick={() => void finishReceipt('/shopping')}
         >
           Done
         </Button>
@@ -226,12 +232,12 @@ export default function ReceiptPageClient({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {confirm === 'undo'
+              {confirm?.kind === 'undo'
                 ? 'Undo this trip?'
                 : 'The items do not add up'}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {confirm === 'undo'
+              {confirm?.kind === 'undo'
                 ? 'Its items go back on the list, unticked. The expense stays; delete it from Transactions if it was wrong.'
                 : `Every line has a price, and together they differ from what was paid by ${money(difference)} (a bag, a discount, a line not typed). The expense is not changed.`}
             </AlertDialogDescription>
@@ -241,12 +247,13 @@ export default function ReceiptPageClient({
             <AlertDialogAction
               className="h-11"
               onClick={() =>
-                confirm === 'undo'
-                  ? undo(undefined, { onSuccess: leave })
-                  : leave()
+                confirm?.kind === 'undo'
+                  ? // Its items are back on the list: go there.
+                    undo(undefined, { onSuccess: () => leave('/shopping') })
+                  : confirm && leave(confirm.to)
               }
             >
-              {confirm === 'undo' ? 'Undo trip' : 'Leave anyway'}
+              {confirm?.kind === 'undo' ? 'Undo trip' : 'Leave anyway'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
