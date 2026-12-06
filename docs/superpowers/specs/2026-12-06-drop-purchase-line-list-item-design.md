@@ -81,8 +81,8 @@ merge of the PR that carries them.
   database needed); hand-checked so that it touches nothing else (the
   `lower(name)` expression indexes in particular).
 - A Vitest test reads the migration's SQL, as
-  `src/tests/lib/recipes/migration.test.ts` does: it drops exactly those
-  three objects and nothing else.
+  `src/tests/lib/recipes/migration.test.ts` does: it refills first, then
+  drops exactly those three objects and nothing else.
 - `scripts/migration-checks/<migration name>.cjs`, read-only in one
   transaction like the recipes one:
   - before: among lines with a `listItemId`, how many rows are unfilled

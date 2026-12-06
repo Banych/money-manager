@@ -55,7 +55,10 @@ to `prod` before PR 2 merges.
 The main checkout's `node_modules` has Prisma 6.9.0 while `yarn.lock` pins
 6.19.3 (CI's version), and worktrees share it through their symlink.
 
-- [ ] **Step 1:** In the main checkout, `yarn install --frozen-lockfile`.
+- [ ] **Step 1:** Message the session in `.claude/worktrees/` (`ListAgents`)
+      that the shared `node_modules` moves to Prisma 6.19.3 and that it should
+      run `yarn prisma generate` in its worktree afterwards.
+- [ ] **Step 2:** In the main checkout, `yarn install --frozen-lockfile`.
       Expected: exit 0; `yarn prisma --version` shows 6.19.3.
 
 ## PR 1: the schema stops declaring the old link
@@ -74,16 +77,15 @@ The main checkout's `node_modules` has Prisma 6.9.0 while `yarn.lock` pins
   and `ShoppingListItem` no `lineFromItem`.
 
 - [ ] **Step 1:** Delete the four lines. No migration folder.
-- [ ] **Step 2:** `yarn prisma format`, then
-      `git diff --stat prisma/schema.prisma`. Expected: only the four
-      deletions (format may realign the `PurchaseLine` columns; keep that).
+- [ ] **Step 2:** `yarn prisma format`, then `git diff prisma/schema.prisma`.
+      Expected: exactly 4 `-` lines and no `+` lines. Anything else means the
+      formatter rewrote something: stop and look.
 - [ ] **Step 3:** `yarn prisma generate`. Expected: "Generated Prisma Client".
 - [ ] **Step 4:** Search for readers:
       `rg -n "listItemId|lineFromItem" src prisma/schema.prisma --glob '!src/generated/**'`.
       Expected: only `src/tests/lib/recipes/migration.test.ts`, which reads
       the old migration's SQL text.
-- [ ] **Step 5:** In parallel `yarn lint`, `yarn test` and Prettier on the
-      touched docs; then `yarn type-check`, then `yarn build`. Expected: each
+- [ ] **Step 5:** In parallel `yarn lint`, `yarn test` and `yarn -s prettier --check` on the spec and this plan; then `yarn type-check`, then `yarn build`. Expected: each
       exits 0; record test counts.
 - [ ] **Step 6:** Commit
       `refactor(prisma): stop declaring the old receipt-line link`.
@@ -113,18 +115,19 @@ Branch cut from `origin/master` after PR 1 merged.
     `/DROP INDEX "PurchaseLine_listItemId_key"/`,
     `/ALTER TABLE "PurchaseLine" DROP COLUMN\s+"listItemId"/`.
   - `it('drops nothing else')`: exactly 3 matches of `/\bDROP\b/g` (no
-    `i` flag, so `-- Drop…` comments do not count); no
-    `/ALTER COLUMN|RENAME|CREATE/i`; no `/lower\(/`.
+    `i` flag, so `-- Drop…` comments do not count); no `/ALTER COLUMN|RENAME/i` and no `/^\s*CREATE/m`; no `/lower\(/`.
   - `it('holds only SQL')`: starts with `--`, `UPDATE` or `ALTER`; no
     `/yarn run|Environment variables loaded|Warnings/`.
 - [ ] **Step 2:** `yarn test src/tests/lib/shopping/drop-list-item-migration.test.ts`.
       Expected: FAIL (file not found).
-- [ ] **Step 3:** Generate the drops with `yarn -s prisma migrate diff --script`
-      from PR 1's parent schema (`git show` into the scratchpad) to
+- [ ] **Step 3:** Save the schema from before PR 1:
+      `git show <PR 1 merge sha>^1:prisma/schema.prisma > <scratchpad>/before.prisma`,
+      and check it still has `listItemId`. Generate the drops with
+      `yarn -s prisma migrate diff --script` from that file to
       `prisma/schema.prisma`, both as schema files, no database (flag names
-      from `yarn prisma migrate diff --help`). Put above them, under a
-      `-- Refill` comment:
-      `UPDATE "ShoppingListItem" li SET "purchaseLineId" = pl."id" FROM "PurchaseLine" pl WHERE pl."listItemId" = li."id" AND li."purchaseLineId" IS NULL;`
+      from `yarn prisma migrate diff --help`). Put above them, under a comment
+      that is exactly `-- Refill`:
+      `UPDATE "ShoppingListItem" li SET "purchaseLineId" = pl."id" FROM "PurchaseLine" pl WHERE pl."listItemId" = li."id" AND li."purchaseLineId" IS NULL AND li."householdId" = pl."householdId" AND li."tripId" = pl."tripId";`
       Hand-check the file holds nothing else.
 - [ ] **Step 4:** Re-run the test. Expected: PASS, 4 tests.
 - [ ] **Step 5:** Commit `feat(prisma): drop the old receipt-line link`.
@@ -152,14 +155,22 @@ Branch cut from `origin/master` after PR 1 merged.
     (`information_schema.table_constraints`) each count 0;
     `ShoppingListItem_purchaseLineId_fkey` counts 1; print the receipt-line
     count, to compare with "before".
+  - both phases: print the number of rows with a non-null
+    `purchaseLineId`; "after" should equal "before" plus "unfilled".
+  - every catalogue lookup (`information_schema.columns`,
+    `information_schema.table_constraints`, `pg_indexes`) filters by
+    `current_schema()`.
 - [ ] **Step 2:** Message the other sessions (`ListAgents`) that `nonprod`
       loses the column and their branches need `master` with PR 1.
 - [ ] **Step 3:** On `nonprod`, with `node --env-file=.env`: the script
       with `before` (expected: 0 conflicting, exit 0);
       `yarn prisma migrate deploy` (expected: applies `20261206120000_drop_purchase_line_list_item` only); the
       script with `after` (expected: 0, 0, 0, 1, same line count, exit 0).
-- [ ] **Step 4:** Edit `CLAUDE.md` and the recipes script's header; checks
-      as Task 1 Step 5 plus the new test.
+- [ ] **Step 4:** Edit `CLAUDE.md` and the recipes script's header. In
+      parallel `yarn lint`, `yarn test` (with the new test) and
+      `yarn -s prettier --check` on both `.cjs` files, `CLAUDE.md` and the
+      migration test (CI's `format:check` covers `.cjs`; the pre-commit hook
+      does not); then `yarn type-check`, then `yarn build`.
 - [ ] **Step 5:** Commit `chore(prisma): add checks for the link drop` and
       `docs: stop mentioning the old receipt-line link`.
 
