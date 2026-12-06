@@ -67,7 +67,8 @@ export default function SpendingPageClient({
     fetchNextPage,
   } = useInfiniteAllTransactions(
     { ...query, limit: INFINITE_TRANSACTIONS_LIMIT },
-    initial ? initialPage : undefined
+    initial ? initialPage : undefined,
+    Date.parse(now)
   );
 
   const { ref: endRef, entry: end } = useIntersection({ threshold: 0 });

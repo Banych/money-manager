@@ -111,6 +111,9 @@ describe('filters in the URL', () => {
       search: 'lidl',
     });
     expect(filtersFromParams({ type: 'LOAN', currency: '' })).toEqual({});
+    // Trimmed as the search box trims, so the server's page is reused.
+    expect(filtersFromParams({ search: ' lidl ' })).toEqual({ search: 'lidl' });
+    expect(filtersFromParams({ search: '  ' })).toEqual({});
   });
 
   it('writes them back in the same shape', () => {

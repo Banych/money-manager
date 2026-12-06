@@ -187,7 +187,10 @@ export function useTransactionTotals(
  */
 export function useInfiniteAllTransactions(
   filters: Omit<UseTransactionsOptions, 'page' | 'enabled'> & { limit: number },
-  initialPage?: TransactionsListResponse
+  initialPage?: TransactionsListResponse,
+  /** When the server read `initialPage`; without it, a cache entry rebuilt
+   * from that page later would count as fresh. */
+  initialPageAt?: number
 ) {
   return useInfiniteQuery({
     queryKey: transactionsKeys.globalList({
@@ -208,6 +211,7 @@ export function useInfiniteAllTransactions(
     initialData: initialPage
       ? { pages: [initialPage], pageParams: [1] }
       : undefined,
+    initialDataUpdatedAt: initialPageAt,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 }

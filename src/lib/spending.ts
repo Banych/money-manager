@@ -45,7 +45,12 @@ export function filtersFromParams(
   const shape = transactionQuerySchema.shape;
   return clean(
     Object.fromEntries(
-      FILTER_KEYS.map((key) => [key, shape[key].safeParse(params[key]).data])
+      FILTER_KEYS.map((key) => [
+        key,
+        shape[key].safeParse(
+          key === 'search' ? params.search?.trim() || undefined : params[key]
+        ).data,
+      ])
     )
   );
 }
