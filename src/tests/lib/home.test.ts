@@ -20,7 +20,7 @@ const month = (currency: string, expenses: number, count = 1) => ({
 });
 
 describe('the hero currency', () => {
-  it('lists currencies with spending, the largest first', () => {
+  it('drops currencies with no spending; ties go alphabetically', () => {
     expect(
       spendingCurrencies([month('USD', 40), month('EUR', 900), month('PLN', 0)])
     ).toEqual(['EUR', 'USD']);

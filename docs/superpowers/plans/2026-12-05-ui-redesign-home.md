@@ -84,7 +84,7 @@ PR (#135) merged. Mockup: `docs/superpowers/specs/2026-12-05-ui-redesign/dashboa
    1 November 2026): the month starts at 04:00 UTC, ends at 04:59:59.999
    UTC on 1 December. Task 1 tests both ends.
 3. **Two currencies with spending, and a `?currency=` the household has no
-   spending in** (or junk): chips for both, the default is the larger one,
+   spending in** (or junk): chips for both, the default is the one with more expense entries (as built: amounts in two currencies don't compare),
    a bad value falls back to it. Task 2 tests it.
 4. **Nothing spent this month yet, or no accounts at all:** the hero shows a
    zero in the household's main currency with a direction, not an empty
