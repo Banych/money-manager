@@ -35,7 +35,10 @@ export default function Navigation() {
   }
 
   return (
-    <div className="bg-card/80 sticky top-0 z-50 border-b backdrop-blur-sm">
+    <div
+      data-top-bar
+      className="bg-card/80 sticky top-0 z-50 border-b backdrop-blur-sm"
+    >
       <div className="container mx-auto max-w-4xl px-4 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-6">

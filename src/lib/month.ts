@@ -1,8 +1,8 @@
+import { calendarDate, monthRange } from '@/lib/time-zone';
+
 /**
- * A calendar month for the report, in UTC. Home counts its month in the
- * phone's own zone (`zonedMonth()` in `src/lib/time-zone.ts`), so the two can
- * differ at the month's edges until the report moves to the phone's zone in
- * its own PR (UI redesign spec, "Settled after the builder check").
+ * A calendar month for the report, in the phone's zone (UI redesign spec,
+ * "Settled after the builder check"), so its numbers match Home and Spending.
  * `from` is its first instant and `to` its last millisecond, matching the
  * transaction list's inclusive `from`/`to` filter.
  */
@@ -15,7 +15,33 @@ export interface Month {
   next: string;
   /** "December 2026". */
   label: string;
+  /** "Dec". */
+  shortLabel: string;
+  /** The month `now` falls in. */
+  current: boolean;
+  /** Whether `previous` is a month `parseMonth()` accepts (from 1970). */
+  hasPrevious: boolean;
+  /** Whether `next` is one too (a four-digit year). */
+  hasNext: boolean;
 }
+
+const FIRST_YEAR = 1970;
+
+// en-GB's short September is "Sept"; the trend's columns want three letters.
+const SHORT_NAMES = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
 
 const KEY = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
@@ -24,24 +50,70 @@ const keyOf = (year: number, monthIndex: number) => {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
 };
 
-/** The month `?month=` names, else the current one (a bad value too). */
-export function parseMonth(param: string | undefined, now = new Date()): Month {
+/**
+ * The month `?month=` names, else the current one in `zone` (a bad value
+ * too). Years before 1970 are refused, as `Date.UTC` reads 0–99 as 19xx.
+ */
+export function parseMonth(
+  param: string | undefined,
+  now: Date,
+  zone: string
+): Month {
+  const today = calendarDate(now, zone);
   const match = param ? KEY.exec(param) : null;
-  const year = match ? Number(match[1]) : now.getUTCFullYear();
-  const monthIndex = match ? Number(match[2]) - 1 : now.getUTCMonth();
+  const valid = match !== null && Number(match[1]) >= FIRST_YEAR;
+  const year = valid ? Number(match[1]) : today.year;
+  const monthIndex = valid ? Number(match[2]) - 1 : today.month;
 
-  const from = new Date(Date.UTC(year, monthIndex, 1));
-  const to = new Date(Date.UTC(year, monthIndex + 1, 1) - 1);
+  return monthAt(year, monthIndex, today, zone);
+}
+
+function monthAt(
+  year: number,
+  monthIndex: number,
+  today: { year: number; month: number },
+  zone: string
+): Month {
+  const range = monthRange(year, monthIndex, zone);
+  const first = new Date(Date.UTC(year, monthIndex, 1));
+  const y = first.getUTCFullYear();
+  const m = first.getUTCMonth();
   return {
-    key: keyOf(year, monthIndex),
-    from,
-    to,
-    previous: keyOf(year, monthIndex - 1),
-    next: keyOf(year, monthIndex + 1),
-    label: from.toLocaleDateString('en-GB', {
+    key: keyOf(y, m),
+    from: range.from,
+    to: range.to,
+    previous: keyOf(y, m - 1),
+    next: keyOf(y, m + 1),
+    label: first.toLocaleDateString('en-GB', {
       month: 'long',
       year: 'numeric',
       timeZone: 'UTC',
     }),
+    shortLabel: SHORT_NAMES[m],
+    current: y === today.year && m === today.month,
+    hasPrevious: y > FIRST_YEAR || m > 0,
+    hasNext: y < 9999 || m < 11,
   };
+}
+
+/** Whether `parseMonth()` opens this `YYYY-MM` key as itself (from 1970). */
+export function isReportMonth(key: string): boolean {
+  return KEY.test(key) && Number(key.slice(0, 4)) >= FIRST_YEAR;
+}
+
+/**
+ * The `n` months ending with `month`, oldest first, built directly (not
+ * re-parsed), so a month before 1970 in the trend is still that month.
+ */
+export function monthsEndingWith(
+  month: Month,
+  n: number,
+  now: Date,
+  zone: string
+): Month[] {
+  const [year, monthNumber] = month.key.split('-').map(Number);
+  const today = calendarDate(now, zone);
+  return Array.from({ length: n }, (_, i) =>
+    monthAt(year, monthNumber - n + i, today, zone)
+  );
 }

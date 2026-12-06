@@ -2,7 +2,8 @@ import { TransactionType } from '@/generated/prisma';
 import { accountsKeys } from '@/hooks/useAccounts';
 import { accountStatisticsKeys } from '@/hooks/useAccountStatistics';
 import type { TransactionAuthor } from '@/lib/author';
-import type { DayTotal } from '@/lib/queries/transactions';
+import type { DayTotal, WeekTotals } from '@/lib/queries/transactions';
+import { filtersToQuery, type SpendingFilters } from '@/lib/spending';
 import { TransactionWithAccount } from '@/lib/db';
 import { TransactionTotals } from '@/lib/transactions/totals';
 import {
@@ -10,6 +11,7 @@ import {
   EditTransactionData,
 } from '@/lib/validators/transaction.validator';
 import {
+  keepPreviousData,
   QueryOptions,
   useInfiniteQuery,
   useMutation,
@@ -27,6 +29,8 @@ export const transactionsKeys = {
   globalList: (params: Record<string, unknown>) =>
     [...transactionsKeys.lists(), 'global', params] as const,
   // Under lists() so every mutation that invalidates the lists refetches it.
+  week: (params: Record<string, unknown>) =>
+    [...transactionsKeys.lists(), 'week', params] as const,
   totals: (params: { from: string; to: string }) =>
     [...transactionsKeys.lists(), 'totals', params] as const,
   account: (accountId: string) =>
@@ -212,6 +216,48 @@ export function useInfiniteAllTransactions(
       ? { pages: [initialPage], pageParams: [1] }
       : undefined,
     initialDataUpdatedAt: initialPageAt,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+}
+
+async function fetchWeekTotals(
+  filters: SpendingFilters,
+  week: string
+): Promise<WeekTotals> {
+  const query = filtersToQuery(filters);
+  const res = await fetch(
+    `/api/transactions/week?week=${week}${query ? `&${query}` : ''}`
+  );
+  if (!res.ok) {
+    throw new Error('Failed to fetch week totals');
+  }
+  return res.json();
+}
+
+/**
+ * The Spending week strip's totals for the week starting on `week`, under
+ * the list's filters. The previous week's bars stay up while the next one
+ * loads.
+ */
+export function useWeekTotals(
+  filters: SpendingFilters,
+  week: string,
+  /** Part of the key: the same week splits into other days in another zone. */
+  timeZone: string,
+  initialWeek?: WeekTotals,
+  /** When the server read `initialWeek`. */
+  initialWeekAt?: number
+) {
+  return useQuery({
+    queryKey: transactionsKeys.week({
+      week,
+      timeZone,
+      query: filtersToQuery(filters),
+    }),
+    queryFn: () => fetchWeekTotals(filters, week),
+    initialData: initialWeek,
+    initialDataUpdatedAt: initialWeekAt,
+    placeholderData: keepPreviousData,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 }

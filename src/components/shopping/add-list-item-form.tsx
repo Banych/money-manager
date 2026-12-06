@@ -163,7 +163,7 @@ export default function AddListItemForm({
   return (
     <form
       onSubmit={submit}
-      className="space-y-3 rounded-lg border bg-white p-3"
+      className="bg-card space-y-3 rounded-2xl border p-3"
       aria-label="Add to the list"
     >
       <div className="flex gap-2">
@@ -289,7 +289,7 @@ export default function AddListItemForm({
 
       <button
         type="button"
-        className="flex min-h-11 items-center gap-1 text-sm text-gray-600"
+        className="text-muted-foreground flex min-h-11 items-center gap-1 text-sm"
         aria-expanded={showMore}
         onClick={() => setShowMore((open) => !open)}
       >

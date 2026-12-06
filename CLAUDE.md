@@ -347,7 +347,20 @@ Paths are relative to the repository root.
   `internalError()` from `src/lib/shopping/errors.ts`.
 - The page: `/shopping` (`src/app/shopping/page.tsx`) →
   `src/components/shopping/` (the page client, the add form with kind
-  suggestions, `shopping-list-line.tsx`). Hooks and their 15 s refresh in
+  suggestions, `shopping-list-line.tsx`, `shopping-list-tile.tsx`,
+  `shopping-hero.tsx`, `shopping-tabs.tsx`). The redesign's rules are
+  `src/lib/shopping/shop-view.ts`: shop mode is on while you have a tick
+  (`isShopMode()`); it shows the cobalt "N of M" block
+  (`shoppingProgress()`, counted in lines), what is left by aisle, your
+  basket and the partner's collapsed (`shopSections()`). Rows or tiles is
+  kept per device under `money-manager:shopping-view` (`useListView()`);
+  a tile only ticks, deleting stays in rows. Tabs: List, Recipes, Prices,
+  Receipts (`/shopping/trips`, the trips waiting for prices). The block
+  scrolls away and a fixed thin bar replaces it below the top bar, whose
+  height it measures through the `data-top-bar` attribute in
+  `navigation.tsx` (without it the thin bar hides under the top bar).
+  Entering or leaving shop mode scrolls by the block's height, so the list
+  stays under the finger. Hooks and their 15 s refresh in
   `src/hooks/useShoppingList.ts`, fetch wrappers and `shoppingKeys` in
   `src/lib/shopping/client.ts`, grouping and quantity input in
   `src/lib/shopping/list-view.ts`. Only your own tick can be unticked
@@ -435,7 +448,7 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   input in `src/lib/validators/recipe.validator.ts`. Routes
   `/api/recipes` (GET, POST) and `/api/recipes/[id]` (GET, PUT with the
   whole recipe, DELETE → 204), errors through `handleShoppingError()`.
-- Pages under `/shopping/recipes` (linked beside "Prices" on the shopping
+- Pages under `/shopping/recipes` (the Recipes tab of the shopping
   page): the list with a name filter, `/new`, `/[id]` (view, delete with a
   confirm) and `/[id]/edit`, server pages over `getRecipes()` /
   `getRecipe()`. Components in `src/components/recipes/` (the form and its
@@ -523,9 +536,9 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   caller since (parked). The landing page (`src/app/page.tsx`) and the
   sign-in page list only features that exist. Add a feature to them when it
   ships, not before.
-- Spending is `/transactions` (the redesign's Spending list PR; the week
-  strip is the next PR): `src/app/transactions/page.tsx` →
-  `src/components/spending/` (the page client and `filter-chips.tsx`).
+- Spending is `/transactions` (the redesign's Spending PRs):
+  `src/app/transactions/page.tsx` → `src/components/spending/` (the page
+  client, `filter-chips.tsx` and `week-strip.tsx`).
   Entries are grouped by the day in the phone's zone; each day header is
   the whole day's total per currency from the server, never the rows
   loaded so far: `getAllTransactions({ timeZone })` and
@@ -539,6 +552,19 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   fetches from the API without a server render. The row is
   `src/components/transactions/entry-row.tsx`, shared with Home's latest
   entries; the account page still uses the old `transaction-list-item.tsx`.
+- The week strip on top of Spending: one week, Monday to Sunday in the
+  phone's zone (`weekStart()`, `weekRange()` in `src/lib/time-zone.ts`),
+  from `getWeekTotals()` (`src/lib/queries/transactions.ts`: one read of
+  the week under `transactionListWhere()`, summed per day, currency and
+  category in `Decimal`; income under the Income filter or an income-only
+  category, else expenses: `weekStripType()`) via
+  `GET /api/transactions/week?week=YYYY-MM-DD` (any day, read as its
+  Monday) and `useWeekTotals()`. Its rules (label, bars, currency pick,
+  swipe, the jump) are `src/lib/spending-week.ts`. The week sits in
+  `?week=` next to the filters, left out for this week. A swipe changes
+  only the strip; tapping a day fetches list pages until its group
+  (`id="day-YYYY-MM-DD"`) is loaded, then scrolls to it. Pointer-event
+  swipes work with a mouse in Playwright (`page.mouse`).
 - Time zone: the phone's zone decides days and months on new screens. The
   root layout's `TimeZoneSync` keeps a `tz` cookie on
   `Intl.DateTimeFormat().resolvedOptions().timeZone` (a first visit
@@ -550,8 +576,8 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `dayRange()`, which starts at the clock's jump where midnight is skipped
   (Havana 2026-03-08). A headless browser runs in the host's zone and
   `TimeZoneSync` rewrites the cookie to it: give Playwright's context a
-  `timezoneId` to check another zone. The report is still UTC
-  (`src/lib/month.ts`) until its PR.
+  `timezoneId` to check another zone. The report's months are the
+  phone's too (`parseMonth(param, now, zone)` over `monthRange()`).
 - Installing: `src/app/manifest.ts` (standalone, starts at `/dashboard`),
   icons drawn with `next/og` (`src/app/icon.tsx` → `/icon/192` and
   `/icon/512`, on first request and cached a year, unhashed;
@@ -574,11 +600,19 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
 - `account-insights.ts` holds only display helpers; the account card's trend
   and activity come from the statistics API
   (`src/hooks/useAccountStatistics.ts`).
-- The monthly report, `/reports` (`src/app/reports/page.tsx`, `?month=YYYY-MM`,
-  a UTC month from `parseMonth()` in `src/lib/month.ts`): expenses and income
-  by category per currency, from `getCategoryTotals()` (a `groupBy` with the
-  transaction list's `where` for those dates) and
-  `sumCategoryGroupsByCurrency()` in `src/lib/transactions/totals.ts`. Each
+- The monthly report, `/reports` (`src/app/reports/page.tsx`, the
+  redesign's Report PR; `?month=YYYY-MM` in the phone's zone from
+  `parseMonth()` in `src/lib/month.ts`, `?currency=`): one currency at a
+  time (chips above the cobalt hero, the most expense entries first), the
+  hero with month arrows, spending by category, income and what is left;
+  expense categories ranked with their change against last time (the month
+  in progress against last month by the same day, a past month against the
+  whole month before; "new" when nothing then); income by category; the
+  six-month trend (`src/components/reports/`). Rules in `src/lib/report.ts`.
+  Every figure is `getCategoryTotals()` (a `groupBy` with the transaction
+  list's `where` for those dates, summed in `Decimal` by
+  `sumCategoryGroupsByCurrency()` in `src/lib/transactions/totals.ts`), run
+  once per trend month plus once for the same-day comparison. Each
   named category links to `/transactions` with the same type, category,
   currency and dates (`reportListHref()`, `src/lib/report-link.ts`), so its
   total equals that list's sum. The list's `currency` filter (the account's)

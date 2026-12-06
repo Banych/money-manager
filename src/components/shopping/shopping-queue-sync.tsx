@@ -31,7 +31,7 @@ function QueueSender({ userId }: { userId: string }) {
   return (
     <Link
       href="/shopping"
-      className="block border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900"
+      className="border-shopping bg-shopping text-shopping-foreground block border-b px-4 py-2 text-center text-sm"
     >
       {failed > 0
         ? 'A trip made without signal was not saved: open the shopping list.'
