@@ -14,6 +14,7 @@ import { Plus } from 'lucide-react';
 import { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import PageHeading from '@/components/ui/page-heading';
 
 export const metadata: Metadata = {
   title: 'Accounts - Money Manager',
@@ -39,7 +40,7 @@ export default async function AccountsPage() {
     <div className="bg-background min-h-screen px-4 py-4 sm:px-6 md:py-8 lg:px-8">
       <RefreshOnChange page="/accounts" />
       <div className="mx-auto flex max-w-2xl flex-col gap-4">
-        <h1 className="text-3xl font-extrabold [font-stretch:75%]">Accounts</h1>
+        <PageHeading>Accounts</PageHeading>
 
         {groups.length === 0 && (
           <p className="text-muted-foreground">

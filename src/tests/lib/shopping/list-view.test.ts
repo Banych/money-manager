@@ -5,12 +5,14 @@ import {
   formatQuantity,
   formatTotal,
   groupShoppingList,
+  kindAisle,
   lineEntries,
   listCategoryOf,
   parseQuantityInput,
   previewCategory,
   UNIT_OPTIONS,
 } from '@/lib/shopping/list-view';
+import { aisleColor } from '@/lib/colors';
 import { describe, expect, it } from 'vitest';
 
 const item = (
@@ -379,5 +381,20 @@ describe('canUntick', () => {
     expect(canUntick(mine, 'user-1')).toBe(true);
     expect(canUntick(theirs, 'user-1')).toBe(false);
     expect(canUntick(item('c', null), 'user-1')).toBe(false);
+  });
+});
+
+describe('kindAisle', () => {
+  it("answers the category's name and its aisle colour", () => {
+    expect(kindAisle('c1', [{ id: 'c1', name: 'Dairy' }])).toEqual({
+      label: 'Dairy',
+      color: aisleColor('Dairy'),
+    });
+  });
+
+  it('falls back to Other items for no category or an unknown id', () => {
+    const other = { label: 'Other items', color: aisleColor('Other items') };
+    expect(kindAisle(null, [])).toEqual(other);
+    expect(kindAisle('gone', [{ id: 'c1', name: 'Dairy' }])).toEqual(other);
   });
 });

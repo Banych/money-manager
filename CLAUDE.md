@@ -371,7 +371,17 @@ Paths are relative to the repository root.
   basket and the partner's collapsed (`shopSections()`). Rows or tiles is
   kept per device under `money-manager:shopping-view` (`useListView()`);
   a tile only ticks, deleting stays in rows. Tabs: List, Recipes, Prices,
-  Receipts (`/shopping/trips`, the trips waiting for prices). The block
+  Receipts (`/shopping/trips`, the trips waiting for prices), the same
+  row on all four pages (`ShoppingTabs`, which takes only `current`);
+  sub-pages (a recipe, a kind, a product, a receipt) have a back link
+  instead. The row reads its counts itself (`useShoppingTabCounts()`,
+  rules in `src/lib/shopping/tabs.ts`: the list's merged lines with the
+  offline queue applied, as the list page counts them) through a plain
+  `useQuery` on the shared keys, never `useShoppingList()`, whose 15 s
+  poll would then run on Recipes and Prices too. Every shopping page's
+  title, and the Accounts list's, is `PageHeading`
+  (`src/components/ui/page-heading.tsx`); section headings with the aisle
+  dot are `AisleHeading` (list and Prices). The block
   scrolls away and a fixed thin bar replaces it below the top bar, whose
   height it measures through the `data-top-bar` attribute in
   `navigation.tsx` (without it the thin bar hides under the top bar).
@@ -419,8 +429,10 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   receipt's "Not on the list" form picks kinds like the list's add form (a
   new one asks its category; `addLine` takes `categoryId`).
 - Prices (spec flow 5): `/shopping/prices` (every kind by category, priced
-  or not: kinds are browsed here, `getPriceIndex()`), `/shopping/kinds/[id]`
-  (ranked per currency and unit base, `?tag=` filter; below them every
+  or not: kinds are browsed here, `getPriceIndex()`; kinds without a
+  category under `OTHER_ITEMS_LABEL`, "Other items", as on the list),
+  `/shopping/kinds/[id]` (its aisle dot from `kindAisle()`; ranked per
+  currency and unit base, `?tag=` filter; below them every
   product, and the kind's category, set through
   `PATCH /api/shopping/kinds/[id]`) and `/shopping/products/[id]`
   (history, tags editor; `PATCH /api/shopping/products/[id]`), reading
@@ -475,7 +487,8 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   (no offline queue, no time limit), mutations in `src/hooks/useRecipes.ts`.
 - Add to list (spec flow 2): `/shopping/recipes/[id]/add` (the "Add to
   list" button on the recipe page) → `src/components/recipes/add-to-list-client.tsx`;
-  servings scaling, hand edits, ticks and the body are plain functions in
+  servings scaling, hand edits, ticks, whether a row shows its unit
+  (`showsUnit()`: not while the amount is blank) and the body are plain functions in
   `src/lib/recipes/add-to-list-form.ts`. `POST /api/recipes/[id]/add-to-list`
   (`addRecipeToList()`, `src/lib/recipes/add-to-list.ts`) takes
   `{ items: [{ clientId, kindId, quantity?, unit? }] }` and writes the rows

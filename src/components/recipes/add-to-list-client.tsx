@@ -18,6 +18,7 @@ import {
   addToListDraft,
   editRow,
   setServings,
+  showsUnit,
   toggleRow,
 } from '@/lib/recipes/add-to-list-form';
 import { undoMessage, undoRecipeAdd } from '@/lib/recipes/client';
@@ -104,24 +105,24 @@ export default function AddToListClient({ recipe }: { recipe: RecipeJson }) {
             <li
               key={row.clientId}
               className={cn(
-                'flex flex-wrap items-center gap-2 px-3 py-2',
+                'flex flex-col gap-1 px-3 py-2',
                 !row.ticked && 'opacity-60'
               )}
             >
-              <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
+              <label className="flex min-h-11 items-center gap-3">
                 <input
                   type="checkbox"
                   checked={row.ticked}
                   onChange={() =>
                     setDraft((current) => toggleRow(current, index))
                   }
-                  className="h-5 w-5"
+                  className="accent-primary h-5 w-5 shrink-0"
                 />
-                <span className="text-foreground truncate font-medium">
+                <span className="text-foreground min-w-0 font-medium break-words">
                   {row.kindName}
                 </span>
               </label>
-              <div className="flex gap-2">
+              <div className="flex gap-2 pl-8">
                 <Input
                   inputMode="decimal"
                   value={row.quantityText}
@@ -137,31 +138,33 @@ export default function AddToListClient({ recipe }: { recipe: RecipeJson }) {
                   }
                   className="h-11 w-24"
                 />
-                <Select
-                  value={row.unit}
-                  onValueChange={(value) =>
-                    setDraft((current) =>
-                      editRow(current, index, { unit: value as QuantityUnit })
-                    )
-                  }
-                >
-                  <SelectTrigger
-                    className="w-24 data-[size=default]:h-11"
-                    aria-label={`Unit of ${row.kindName}`}
+                {showsUnit(row) && (
+                  <Select
+                    value={row.unit}
+                    onValueChange={(value) =>
+                      setDraft((current) =>
+                        editRow(current, index, { unit: value as QuantityUnit })
+                      )
+                    }
                   >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {UNIT_OPTIONS.map((option) => (
-                      <SelectItem
-                        key={option.value}
-                        value={option.value}
-                      >
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                    <SelectTrigger
+                      className="w-24 data-[size=default]:h-11"
+                      aria-label={`Unit of ${row.kindName}`}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {UNIT_OPTIONS.map((option) => (
+                        <SelectItem
+                          key={option.value}
+                          value={option.value}
+                        >
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
             </li>
           );

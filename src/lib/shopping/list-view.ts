@@ -1,4 +1,5 @@
 import type { QuantityUnit } from '@/generated/prisma';
+import { aisleColor } from '@/lib/colors';
 import type { ShoppingListItemJson } from '@/lib/queries/shopping';
 import { normalizeName } from '@/lib/shopping/names';
 import { sumQuantities, type QuantityPart } from '@/lib/shopping/quantities';
@@ -35,7 +36,8 @@ export interface ShoppingListGroup {
 }
 
 const NO_CATEGORY_KEY = 'none';
-const NO_CATEGORY_LABEL = 'Other items';
+/** The section of kinds without a category, on the list and on Prices. */
+export const OTHER_ITEMS_LABEL = 'Other items';
 /** Two dish names show when, joined with ", ", they fit in this. */
 const MAX_DISH_NAMES_LENGTH = 32;
 
@@ -123,7 +125,7 @@ export function groupShoppingList(
     if (!group) {
       group = {
         key,
-        label: category?.name ?? NO_CATEGORY_LABEL,
+        label: category?.name ?? OTHER_ITEMS_LABEL,
         sortOrder: category?.sortOrder ?? Number.POSITIVE_INFINITY,
         lines: new Map(),
       };
@@ -147,6 +149,20 @@ export function groupShoppingList(
       label: group.label,
       lines: [...group.lines].map(([key, rows]) => toLine(key, rows)),
     }));
+}
+
+/**
+ * A kind's aisle for its dot: its category's name and colour, or "Other
+ * items" when it has none or the id is not among the household's categories.
+ */
+export function kindAisle(
+  categoryId: string | null,
+  categories: { id: string; name: string }[]
+): { label: string; color: string } {
+  const label =
+    categories.find((category) => category.id === categoryId)?.name ??
+    OTHER_ITEMS_LABEL;
+  return { label, color: aisleColor(label) };
 }
 
 /** One entry of a line's breakdown (the ▾): where each row comes from. */
