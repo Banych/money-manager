@@ -347,7 +347,20 @@ Paths are relative to the repository root.
   `internalError()` from `src/lib/shopping/errors.ts`.
 - The page: `/shopping` (`src/app/shopping/page.tsx`) →
   `src/components/shopping/` (the page client, the add form with kind
-  suggestions, `shopping-list-line.tsx`). Hooks and their 15 s refresh in
+  suggestions, `shopping-list-line.tsx`, `shopping-list-tile.tsx`,
+  `shopping-hero.tsx`, `shopping-tabs.tsx`). The redesign's rules are
+  `src/lib/shopping/shop-view.ts`: shop mode is on while you have a tick
+  (`isShopMode()`); it shows the cobalt "N of M" block
+  (`shoppingProgress()`, counted in lines), what is left by aisle, your
+  basket and the partner's collapsed (`shopSections()`). Rows or tiles is
+  kept per device under `money-manager:shopping-view` (`useListView()`);
+  a tile only ticks, deleting stays in rows. Tabs: List, Recipes, Prices,
+  Receipts (`/shopping/trips`, the trips waiting for prices). The block
+  scrolls away and a fixed thin bar replaces it below the top bar, whose
+  height it measures through the `data-top-bar` attribute in
+  `navigation.tsx` (without it the thin bar hides under the top bar).
+  Entering or leaving shop mode scrolls by the block's height, so the list
+  stays under the finger. Hooks and their 15 s refresh in
   `src/hooks/useShoppingList.ts`, fetch wrappers and `shoppingKeys` in
   `src/lib/shopping/client.ts`, grouping and quantity input in
   `src/lib/shopping/list-view.ts`. Only your own tick can be unticked
@@ -434,7 +447,7 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   input in `src/lib/validators/recipe.validator.ts`. Routes
   `/api/recipes` (GET, POST) and `/api/recipes/[id]` (GET, PUT with the
   whole recipe, DELETE → 204), errors through `handleShoppingError()`.
-- Pages under `/shopping/recipes` (linked beside "Prices" on the shopping
+- Pages under `/shopping/recipes` (the Recipes tab of the shopping
   page): the list with a name filter, `/new`, `/[id]` (view, delete with a
   confirm) and `/[id]/edit`, server pages over `getRecipes()` /
   `getRecipe()`. Components in `src/components/recipes/` (the form and its
