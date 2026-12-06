@@ -1,6 +1,8 @@
 // Before and after checks for the recipes migration (20261205120000_recipes),
 // read-only, for the database in DATABASE_URL. scripts/migrate-prod.sh runs it
 // by its name with "before" and "after"; exits 1 when an "after" check fails.
+// Valid only before 20261206120000_drop_purchase_line_list_item, which drops the
+// PurchaseLine.listItemId column these checks read.
 const path = require('node:path');
 const { PrismaClient } = require(
   path.join(__dirname, '..', '..', 'src', 'generated', 'prisma')
