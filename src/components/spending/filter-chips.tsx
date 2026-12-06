@@ -143,6 +143,7 @@ export default function FilterChips({
               value={filters.from}
               onChange={(from) => onChange({ ...filters, from })}
               maxDate={filters.to}
+              timeZone={timeZone}
             />
           </div>
           <div>
@@ -151,6 +152,7 @@ export default function FilterChips({
               value={filters.to}
               onChange={(to) => onChange({ ...filters, to })}
               minDate={filters.from}
+              timeZone={timeZone}
             />
           </div>
         </div>

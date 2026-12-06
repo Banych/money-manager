@@ -54,11 +54,14 @@ const triggerClass = cn('w-full data-[size=default]:h-11');
 type TransactionFormProps = {
   defaultType?: TransactionType;
   defaultAccountId?: string;
+  /** The request's zone, for the date the server renders. */
+  timeZone: string;
 };
 
 const TransactionForm = ({
   defaultType,
   defaultAccountId,
+  timeZone,
 }: TransactionFormProps) => {
   const { data: accounts, isLoading: accountsLoading } = useAccounts();
   const { mutate: createTransaction, isPending } = useCreateTransaction();
@@ -346,6 +349,7 @@ const TransactionForm = ({
                     field.onChange(date ? date.toISOString() : '');
                   }}
                   value={field.value ? new Date(field.value) : new Date()}
+                  timeZone={timeZone}
                 />
               </FormControl>
               <FormMessage />

@@ -28,10 +28,13 @@ type TransactionDetailsProps = {
     };
     user?: TransactionAuthor;
   };
+  /** The request's zone: the server and the browser print the same dates. */
+  timeZone: string;
 };
 
 const TransactionDetails: FC<TransactionDetailsProps> = ({
   initialTransaction,
+  timeZone,
 }) => {
   const { data: transaction, isPending: isTransactionPending } = useTransaction(
     initialTransaction.id,
@@ -79,7 +82,7 @@ const TransactionDetails: FC<TransactionDetailsProps> = ({
             Transaction Details
           </CardTitle>
           <p className="text-muted-foreground text-sm">
-            Created {formatDateTime(transaction.createdAt)}
+            Created {formatDateTime(transaction.createdAt, timeZone)}
           </p>
         </CardHeader>
       </Card>
@@ -152,7 +155,7 @@ const TransactionDetails: FC<TransactionDetailsProps> = ({
                   Transaction Date
                 </div>
                 <div className="font-medium">
-                  {formatDateTime(transaction.date)}
+                  {formatDateTime(transaction.date, timeZone)}
                 </div>
               </div>
             </div>

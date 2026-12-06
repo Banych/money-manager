@@ -40,10 +40,13 @@ const NO_CATEGORY = '__none__';
 
 type EditTransactionFormProps = {
   initialTransaction: TransactionJson;
+  /** The request's zone, for the date the server renders. */
+  timeZone: string;
 };
 
 const EditTransactionForm: FC<EditTransactionFormProps> = ({
   initialTransaction,
+  timeZone,
 }) => {
   const { mutate: updateTransaction, isPending: isUpdateTransactionPending } =
     useUpdateTransaction();
@@ -252,6 +255,7 @@ const EditTransactionForm: FC<EditTransactionFormProps> = ({
                     field.onChange(date ? date.toISOString() : '');
                   }}
                   value={field.value ? new Date(field.value) : new Date()}
+                  timeZone={timeZone}
                 />
               </FormControl>
               <FormMessage />
