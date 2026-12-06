@@ -60,6 +60,31 @@ describe('transactionListWhere', () => {
       account: { householdId: 'h1' },
     });
   });
+
+  it('narrows to one account and keeps the household check', () => {
+    expect(
+      transactionListWhere({ householdId: 'h1', accountId: 'a1' })
+    ).toEqual({ accountId: 'a1', account: { householdId: 'h1' } });
+  });
+});
+
+describe('getAllTransactions for one account', () => {
+  it("reads the account's page and its day totals under the same where", async () => {
+    findMany
+      .mockResolvedValueOnce([listed('t1', '2026-12-05T09:00:00.000Z')])
+      .mockResolvedValueOnce([]);
+
+    await getAllTransactions({
+      householdId: 'h1',
+      accountId: 'a1',
+      timeZone: 'Europe/Berlin',
+    });
+
+    const where = { accountId: 'a1', account: { householdId: 'h1' } };
+    expect(findMany.mock.calls[0][0].where).toEqual(where);
+    expect(count.mock.calls[0][0].where).toEqual(where);
+    expect(findMany.mock.calls[1][0].where.AND[0]).toEqual(where);
+  });
 });
 
 describe('getAllTransactions with a time zone', () => {

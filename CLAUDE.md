@@ -493,8 +493,7 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `docs/intercepting-routes.md`). Forms are in `src/components/accounts/` and
   `src/components/transactions/`; mutations in `src/hooks/useAccounts.ts` and
   `src/hooks/useTransactions.ts`. Each hook file also exports its React Query
-  keys (`accountsKeys`, `transactionsKeys`, and `accountStatisticsKeys` in
-  `src/hooks/useAccountStatistics.ts`). The client itself is
+  keys (`accountsKeys`, `transactionsKeys`). The client itself is
   `createQueryClient()` (`src/lib/query-client.ts`): `refetchOnWindowFocus:
 'always'`, because the list hooks' 5-minute `staleTime` would otherwise
   hide a partner's entry on returning to the app. The category lists both forms offer
@@ -572,7 +571,9 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   and reach the URL through `history.replaceState`, so a filter change
   fetches from the API without a server render. The row is
   `src/components/transactions/entry-row.tsx`, shared with Home's latest
-  entries; the account page still uses the old `transaction-list-item.tsx`.
+  entries and the account page; the day sections are
+  `src/components/transactions/day-groups.tsx`, the totals of loaded pages
+  `mergeDayTotals()`.
 - The week strip on top of Spending: one week, Monday to Sunday in the
   phone's zone (`weekStart()`, `weekRange()` in `src/lib/time-zone.ts`),
   from `getWeekTotals()` (`src/lib/queries/transactions.ts`: one read of
@@ -625,7 +626,11 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   (`src/lib/format-money.ts`): the symbol from `currencySymbols`
   (`src/constants/accounts.ts`, else the code), thousands separators, always
   two decimals. It takes a number, so a `Decimal` goes through
-  `moneyToNumber()` first.
+  `moneyToNumber()` first. A negative shows a true minus (U+2212, `MINUS`),
+  never a hyphen; an amount signed by its direction (an entry, a day total,
+  money in and out) goes through `formatSignedMoney(amount, currency,
+'in' | 'out')`, never a `'-'` glued before `formatMoney()`. CSV does not
+  use either.
 - Accounts is `/accounts` (the redesign's Accounts PR), a server page over
   `getAccountsOverview()` (`src/lib/queries/accounts.ts`, three reads: the
   accounts, every entry since the first of 30 days, and each account's
@@ -640,12 +645,31 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `src/lib/accounts-view.ts`; the row is
   `src/components/accounts/account-row.tsx`. It mounts
   `RefreshOnChange page="/accounts"`, so an account added in the modal
-  shows on return. The account page (`/accounts/[id]`) still uses
-  `account-overview.tsx`, `account-insights.ts` and the statistics API
-  (`src/hooks/useAccountStatistics.ts`). Its
-  trend percentage is `null` without a last month to compare (no entries,
-  or a net of zero), and a shown one goes through `signedPercent()`
-  (`src/lib/percent.ts`, the Report's too).
+  shows on return.
+- The account page, `/accounts/[id]` (the redesign finish, PR B): a server
+  page over `getAccountOverview()` (the list's three reads narrowed to one
+  account) and `getAccountMonthTotals()` (this month in the phone's zone,
+  money in and out, no percentage), then `AccountEntries`
+  (`src/components/accounts/account-entries.tsx`): the account's entries by
+  day through `GET /api/transactions?accountId=`, the household list with
+  `accountId` in `transactionListWhere()` and in the cache key
+  (`infiniteListKey()`, so it never shares an entry with Spending), and
+  "Show more". It mounts `RefreshOnChange` with its own path. The
+  statistics API (`/api/accounts/[id]/statistics`) has no caller since
+  (parked).
+- The transaction page, `/transactions/[id]`: server-only (no client
+  component prints a date, so no hydration mismatch), the date through
+  `transactionWhen()` (`src/lib/transaction-view.ts`) in the phone's zone,
+  `RefreshOnChange` with its own path so an edit in the modal shows on
+  return. Back links on detail pages are `BackLink`
+  (`src/components/back-link.tsx`); with `back` it goes back only when
+  `browserCanGoBack()` (`src/lib/nav.ts`: the Navigation API's
+  `canGoBack`, which counts only this site's entries, else
+  `history.length > 1`), else to its `href`. `RefreshOnChange` counts
+  saved changes in module scope and keeps, per page, the count it last
+  showed (`pageIsStale()`), so a page `router.back()` restores after a
+  change on another page that mounts it renders again; a change saved
+  where none is mounted (Spending, Shopping) is not counted (parked).
 - The monthly report, `/reports` (`src/app/reports/page.tsx`, the
   redesign's Report PR; `?month=YYYY-MM` in the phone's zone from
   `parseMonth()` in `src/lib/month.ts`, `?currency=`): one currency at a

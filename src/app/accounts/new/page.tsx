@@ -1,9 +1,6 @@
 import AddAccountForm from '@/components/accounts/add-account-form';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft } from 'lucide-react';
+import BackButton from '@/components/back-button';
 import { Metadata } from 'next';
-import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: 'Add Account - Money Manager',
@@ -14,35 +11,17 @@ export const dynamic = 'force-static';
 
 export default function NewAccountPage() {
   return (
-    <div className="mx-auto max-w-sm px-4 py-4 sm:max-w-md sm:py-6 lg:max-w-2xl lg:px-8">
-      {/* Header with back button */}
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-8 text-xs sm:h-9 sm:text-sm"
-        asChild
-      >
-        <Link href="/accounts">
-          <ArrowLeft className="mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4" />
-          <span className="hidden sm:inline">Back to Accounts</span>
-          <span className="sm:hidden">Back</span>
-        </Link>
-      </Button>
-
-      {/* Main content */}
-      <Card className="shadow-lg">
-        <CardHeader className="p-4 sm:p-6">
-          <CardTitle className="text-xl sm:text-2xl">
-            Add Financial Account
-          </CardTitle>
-          <p className="text-muted-foreground mt-1 text-sm sm:text-base">
+    <div className="container mx-auto max-w-2xl px-4 py-8">
+      <div className="mb-4 flex items-center gap-4">
+        <BackButton />
+        <div>
+          <h1 className="text-2xl font-bold">Add Account</h1>
+          <p className="text-muted-foreground">
             Create a new account to track your finances.
           </p>
-        </CardHeader>
-        <CardContent className="p-4 sm:p-6">
-          <AddAccountForm />
-        </CardContent>
-      </Card>
+        </div>
+      </div>
+      <AddAccountForm />
     </div>
   );
 }

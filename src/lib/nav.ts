@@ -28,3 +28,26 @@ export function isActivePath(pathname: string, href: string): boolean {
   if (pathname === href) return true;
   return href !== '/dashboard' && pathname.startsWith(`${href}/`);
 }
+
+/**
+ * Whether a back link can return to a page of this app. The Navigation API's
+ * `canGoBack` counts only this site's entries, so a tab that came from
+ * another site, or opened on a link, answers false; without that API the
+ * history length is the best guess (it also counts other sites' pages).
+ */
+export function canGoBack(state: {
+  navigationCanGoBack?: boolean;
+  historyLength: number;
+}): boolean {
+  return state.navigationCanGoBack ?? state.historyLength > 1;
+}
+
+/** {@link canGoBack} for the browser this runs in; call it in an event handler. */
+export function browserCanGoBack(): boolean {
+  const navigation = (window as { navigation?: { canGoBack?: boolean } })
+    .navigation;
+  return canGoBack({
+    navigationCanGoBack: navigation?.canGoBack,
+    historyLength: window.history.length,
+  });
+}

@@ -1,8 +1,8 @@
 import { UpdateAccountData } from '@/lib/validators/account.validator';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { accountStatisticsKeys } from './useAccountStatistics';
 import { transactionsKeys } from './useTransactions';
+import { accountDeleteError } from '@/lib/account-delete';
 import type { FinancialAccountJson } from '@/lib/money';
 
 // Query keys for consistent cache management
@@ -98,8 +98,8 @@ export function useRefreshAccounts() {
 async function deleteAccountRequest(id: string): Promise<void> {
   const res = await fetch(`/api/accounts/${id}`, { method: 'DELETE' });
   if (!res.ok && res.status !== 204) {
-    const data = await res.json().catch(() => ({}));
-    throw new Error(data.error || 'Failed to delete account');
+    const data = await res.json().catch(() => null);
+    throw new Error(accountDeleteError(res.status, data));
   }
 }
 
@@ -257,13 +257,7 @@ export function useUpdateAccount() {
       });
       queryClient.invalidateQueries({ queryKey: accountsKeys.lists() });
 
-      // 2. Invalidate account statistics (balance changes affect calculations)
-      queryClient.invalidateQueries({
-        queryKey: accountStatisticsKeys.detail(accountId),
-      });
-      queryClient.invalidateQueries({ queryKey: accountStatisticsKeys.all });
-
-      // 3. Invalidate transaction queries for this account (balance may affect display)
+      // 2. Invalidate transaction queries for this account (balance may affect display)
       queryClient.invalidateQueries({
         queryKey: transactionsKeys.account(accountId),
       });

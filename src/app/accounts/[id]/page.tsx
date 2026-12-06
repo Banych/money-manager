@@ -1,11 +1,21 @@
-import AccountActions from '@/components/accounts/account-actions';
-import AccountOverview from '@/components/accounts/account-overview';
-import RecentTransactions from '@/components/accounts/recent-transactions';
+import AccountEntries from '@/components/accounts/account-entries';
+import AccountSummary from '@/components/accounts/account-summary';
+import DeleteAccountButton from '@/components/accounts/delete-account-button';
+import BackLink from '@/components/back-link';
+import RefreshOnChange from '@/components/home/refresh-on-change';
 import { Button } from '@/components/ui/button';
+import { ACCOUNT_ENTRIES_LIMIT } from '@/constants/transactions';
+import { lastDayEnds, lastEntryLabel } from '@/lib/accounts-view';
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
-import { toJsonMoney } from '@/lib/money';
-import { ArrowLeft } from 'lucide-react';
+import { formatSignedMoney } from '@/lib/format-money';
+import {
+  getAccountMonthTotals,
+  getAccountOverview,
+} from '@/lib/queries/accounts';
+import { getAllTransactions } from '@/lib/queries/transactions';
+import { zonedMonth } from '@/lib/time-zone';
+import { getRequestTimeZone } from '@/lib/time-zone-server';
 import { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -45,56 +55,99 @@ export async function generateMetadata({
   }
 }
 
-const AccountPage = async ({ params }: AccountPageProps) => {
+/** One account: its balance and line, this month, and its entries by day. */
+export default async function AccountPage({ params }: AccountPageProps) {
   const { id } = await params;
 
   const session = await getAuthSession();
-
   if (!session?.user) {
     notFound();
   }
+  const { householdId } = session.user;
+  const timeZone = await getRequestTimeZone();
+  const now = new Date();
+  const month = zonedMonth(now, timeZone);
 
-  const account = await db.financialAccount.findUnique({
-    where: {
-      id,
-      householdId: session.user.householdId,
-    },
-  });
-
+  const [account, totals, initialPage] = await Promise.all([
+    getAccountOverview(householdId, id, lastDayEnds(now, timeZone)),
+    getAccountMonthTotals({
+      householdId,
+      accountId: id,
+      from: month.from,
+      to: month.to,
+    }),
+    getAllTransactions({
+      householdId,
+      accountId: id,
+      timeZone,
+      limit: ACCOUNT_ENTRIES_LIMIT,
+    }),
+  ]);
   if (!account) {
     notFound();
   }
-  // Client components get money as numbers; Next refuses a Decimal prop.
-  const accountJson = toJsonMoney(account);
 
   return (
-    <div className="container mx-auto max-w-6xl px-4 py-6">
-      {/* Header with Back Button */}
-      <Link href="/accounts">
-        <Button
-          variant="ghost"
-          className="mb-4"
+    <div className="bg-background min-h-screen px-4 py-4 sm:px-6 md:py-8 lg:px-8">
+      <RefreshOnChange page={`/accounts/${account.id}`} />
+      <div className="mx-auto flex max-w-2xl flex-col gap-4">
+        <BackLink
+          label="Accounts"
+          href="/accounts"
+        />
+
+        <AccountSummary
+          account={account}
+          lastEntry={lastEntryLabel(account.lastEntry, now, timeZone)}
+        />
+
+        <section
+          aria-labelledby="this-month"
+          className="bg-card text-card-foreground rounded-2xl p-4"
         >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Accounts
-        </Button>
-      </Link>
+          <h2
+            id="this-month"
+            className="text-muted-foreground text-sm"
+          >
+            {month.label}
+          </h2>
+          <dl className="mt-2 grid grid-cols-2 gap-3">
+            <div>
+              <dt className="text-muted-foreground text-xs">Money in</dt>
+              <dd className="text-income text-xl font-bold">
+                {formatSignedMoney(totals.income, account.currency, 'in')}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground text-xs">Money out</dt>
+              <dd className="text-xl font-bold">
+                {formatSignedMoney(totals.expenses, account.currency, 'out')}
+              </dd>
+            </div>
+          </dl>
+        </section>
 
-      {/* Account Overview */}
-      <AccountOverview account={accountJson} />
+        <AccountEntries
+          accountId={account.id}
+          initialPage={initialPage}
+          timeZone={timeZone}
+          now={now.toISOString()}
+        />
 
-      {/* Main Content Grid */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Recent Transactions - Takes 2 columns on large screens */}
-        <div className="lg:col-span-2">
-          <RecentTransactions account={accountJson} />
+        <div className="flex flex-col gap-3 pt-2">
+          <Button
+            asChild
+            className="min-h-11 w-full"
+          >
+            <Link href={`/accounts/${account.id}/edit`}>Edit account</Link>
+          </Button>
+          <DeleteAccountButton
+            accountId={account.id}
+            accountName={account.name}
+            className="min-h-11 w-full justify-center"
+          />
         </div>
-
-        {/* Account Actions - Takes 1 column on large screens */}
-        <AccountActions account={accountJson} />
       </div>
     </div>
   );
-};
-
-export default AccountPage;
+}

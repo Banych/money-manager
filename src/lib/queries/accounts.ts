@@ -1,8 +1,9 @@
-import type { FinancialAccountType } from '@/generated/prisma';
+import { TransactionType, type FinancialAccountType } from '@/generated/prisma';
 import { db } from '@/lib/db';
 import {
   moneyToNumber,
   toJsonMoney,
+  ZERO,
   type FinancialAccountJson,
 } from '@/lib/money';
 import { dailyBalances } from '@/lib/transactions/daily-balances';
@@ -23,20 +24,17 @@ export interface AccountOverview {
   line: number[];
 }
 
-/**
- * The household's accounts with their balance at the end of each of `ends`
- * (the days' last milliseconds, oldest first): three reads, whatever the
- * number of accounts (the accounts, every entry dated after the first day,
- * and each account's newest entry up to the last day). Each point is the
- * day's closing balance, so an entry dated later is not in it yet, while
- * `balance` is the stored balance, which holds it.
- */
-export async function getAccountsOverview(
+/** The three reads behind the accounts list, or one account of it. */
+async function readOverviews(
   householdId: string,
-  ends: Date[]
+  ends: Date[],
+  accountId?: string
 ): Promise<AccountOverview[]> {
+  // With an account, every read keeps the household check beside it:
+  // another household's account id matches nothing.
+  const one = accountId ? { accountId } : {};
   const accounts = await db.financialAccount.findMany({
-    where: { householdId },
+    where: { householdId, ...(accountId ? { id: accountId } : {}) },
     select: {
       id: true,
       name: true,
@@ -52,12 +50,16 @@ export async function getAccountsOverview(
     ends.length > 0
       ? await Promise.all([
           db.transaction.findMany({
-            where: { account: { householdId }, date: { gt: ends[0] } },
+            where: { ...one, account: { householdId }, date: { gt: ends[0] } },
             select: { accountId: true, date: true, type: true, amount: true },
           }),
           db.transaction.groupBy({
             by: ['accountId'],
-            where: { account: { householdId }, date: { lte: ends.at(-1) } },
+            where: {
+              ...one,
+              account: { householdId },
+              date: { lte: ends.at(-1) },
+            },
             _max: { date: true },
           }),
         ])
@@ -79,6 +81,60 @@ export async function getAccountsOverview(
       ends
     ),
   }));
+}
+
+/**
+ * The household's accounts with their balance at the end of each of `ends`
+ * (the days' last milliseconds, oldest first): three reads, whatever the
+ * number of accounts (the accounts, every entry dated after the first day,
+ * and each account's newest entry up to the last day). Each point is the
+ * day's closing balance, so an entry dated later is not in it yet, while
+ * `balance` is the stored balance, which holds it.
+ */
+export function getAccountsOverview(
+  householdId: string,
+  ends: Date[]
+): Promise<AccountOverview[]> {
+  return readOverviews(householdId, ends);
+}
+
+/** One account's overview (the account page); null outside the household. */
+export async function getAccountOverview(
+  householdId: string,
+  accountId: string,
+  ends: Date[]
+): Promise<AccountOverview | null> {
+  const [overview] = await readOverviews(householdId, ends, accountId);
+  return overview ?? null;
+}
+
+/**
+ * One account's money in and out between `from` and `to` (the month in
+ * the phone's zone), summed in Decimal by the database.
+ */
+export async function getAccountMonthTotals(params: {
+  householdId: string;
+  accountId: string;
+  from: Date;
+  to: Date;
+}): Promise<{ income: number; expenses: number }> {
+  const groups = await db.transaction.groupBy({
+    by: ['type'],
+    where: {
+      accountId: params.accountId,
+      account: { householdId: params.householdId },
+      date: { gte: params.from, lte: params.to },
+    },
+    _sum: { amount: true },
+  });
+  const sum = (type: TransactionType) =>
+    moneyToNumber(
+      groups.find((group) => group.type === type)?._sum.amount ?? ZERO
+    );
+  return {
+    income: sum(TransactionType.INCOME),
+    expenses: sum(TransactionType.EXPENSE),
+  };
 }
 
 /**

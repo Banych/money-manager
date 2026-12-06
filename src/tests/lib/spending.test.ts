@@ -5,9 +5,12 @@ import {
   dayLabel,
   dayTotalLine,
   entryDetail,
+  entryTitle,
   filtersFromParams,
   filtersToQuery,
   groupByDay,
+  mergeDayTotals,
+  nextListPage,
   pickCategory,
   pickType,
   withoutChip,
@@ -39,7 +42,7 @@ describe('dayTotalLine', () => {
         { day: 'd', currency: 'EUR', expenses: 61.2, income: 2400 },
         { day: 'd', currency: 'UAH', expenses: 120, income: 0 },
       ])
-    ).toBe('-€61.20 · +€2,400.00 · -UAH 120.00');
+    ).toBe('−€61.20 · +€2,400.00 · −UAH 120.00');
     expect(dayTotalLine([])).toBe('');
   });
 });
@@ -67,7 +70,7 @@ describe('groupByDay', () => {
       ['2026-12-05', 'Today, Sat 5', ['a', 'b']],
       ['2026-12-04', 'Yesterday, Fri 4', ['c']],
     ]);
-    expect(groups[1].total).toBe('-€9.00');
+    expect(groups[1].total).toBe('−€9.00');
   });
 
   it('leaves the total empty for a day the server sent none for', () => {
@@ -205,5 +208,53 @@ describe('chips', () => {
     expect(pickType({ category: 'Shopping' }, undefined)).toEqual({
       category: 'Shopping',
     });
+  });
+});
+
+describe('mergeDayTotals', () => {
+  it('counts a day that two pages both carry once', () => {
+    const day = { day: '2026-12-05', currency: 'EUR', expenses: 9, income: 0 };
+    expect(mergeDayTotals([{ days: [day] }, { days: [day] }])).toEqual([day]);
+  });
+
+  it('keeps each currency of a day and tolerates a page without days', () => {
+    const eur = { day: 'd', currency: 'EUR', expenses: 1, income: 0 };
+    const uah = { day: 'd', currency: 'UAH', expenses: 2, income: 0 };
+    expect(mergeDayTotals([{ days: [eur, uah] }, {}])).toEqual([eur, uah]);
+  });
+});
+
+describe('entryTitle', () => {
+  it('falls back from the description to the category to a placeholder', () => {
+    expect(entryTitle({ description: 'Lidl', category: 'Food' })).toBe('Lidl');
+    expect(entryTitle({ description: '', category: 'Food' })).toBe('Food');
+    expect(entryTitle({ description: null, category: null })).toBe(
+      'No description'
+    );
+  });
+});
+
+describe('entryDetail on the account page', () => {
+  it('leaves the account out', () => {
+    expect(
+      entryDetail(
+        {
+          category: 'Food',
+          account: { name: 'Card' },
+          user: { name: 'Vlad B', email: 'v@x' },
+        },
+        { account: false }
+      )
+    ).toBe('Food · Vlad');
+  });
+});
+
+describe('nextListPage', () => {
+  // The server's page count, not a full last page: an account with exactly
+  // 20 entries must not offer "Show more" for an empty page.
+  it('asks for the next page only while the server has one', () => {
+    expect(nextListPage({ page: 1, pages: 2 })).toBe(2);
+    expect(nextListPage({ page: 2, pages: 2 })).toBeUndefined();
+    expect(nextListPage({ page: 1, pages: 1 })).toBeUndefined();
   });
 });

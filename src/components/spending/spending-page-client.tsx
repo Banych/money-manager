@@ -2,7 +2,7 @@
 
 import FilterChips from '@/components/spending/filter-chips';
 import WeekStrip from '@/components/spending/week-strip';
-import EntryRow from '@/components/transactions/entry-row';
+import DayGroups from '@/components/transactions/day-groups';
 import { Button } from '@/components/ui/button';
 import { INFINITE_TRANSACTIONS_LIMIT } from '@/constants/transactions';
 import {
@@ -10,11 +10,12 @@ import {
   useWeekTotals,
   type TransactionsListResponse,
 } from '@/hooks/useTransactions';
-import type { DayTotal, WeekTotals } from '@/lib/queries/transactions';
+import type { WeekTotals } from '@/lib/queries/transactions';
 import {
   entryDetail,
   filtersToQuery,
   groupByDay,
+  mergeDayTotals,
   withoutChip,
   type ChipKey,
   type SpendingFilters,
@@ -108,16 +109,9 @@ export default function SpendingPageClient({
 
   const groups = useMemo(() => {
     const pages = data?.pages ?? [];
-    // A day on two pages comes with both; either answer is the whole day.
-    const days = new Map<string, DayTotal>();
-    for (const page of pages) {
-      for (const day of page.days ?? []) {
-        days.set(`${day.day} ${day.currency}`, day);
-      }
-    }
     return groupByDay(
       pages.flatMap((page) => page.data),
-      [...days.values()],
+      mergeDayTotals(pages),
       new Date(now),
       timeZone
     );
@@ -212,29 +206,10 @@ export default function SpendingPageClient({
         </p>
       ) : (
         <>
-          {groups.map((group) => (
-            <section
-              key={group.day}
-              id={dayAnchorId(group.day)}
-              aria-label={group.label}
-              className="scroll-mt-20 space-y-2"
-            >
-              <div className="text-muted-foreground flex items-baseline justify-between gap-3 px-1 text-sm">
-                <h2>{group.label}</h2>
-                <span className="text-right">{group.total}</span>
-              </div>
-              <ul className="bg-card text-card-foreground rounded-2xl px-4">
-                {group.rows.map((entry) => (
-                  <li key={entry.id}>
-                    <EntryRow
-                      entry={entry}
-                      detail={entryDetail(entry)}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
+          <DayGroups
+            groups={groups}
+            detail={(entry) => entryDetail(entry)}
+          />
           <div
             ref={endRef}
             className="text-muted-foreground flex min-h-11 items-center justify-center gap-2 text-sm"

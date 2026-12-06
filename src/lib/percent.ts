@@ -1,4 +1,4 @@
-const MINUS = '\u{2212}';
+import { MINUS } from '@/lib/format-money';
 
 /**
  * A percentage change with its sign: "+12.3%", "−4.0%" (a true minus,
