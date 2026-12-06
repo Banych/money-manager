@@ -105,6 +105,7 @@ export default function RootLayout({
         </Providers>
         {/* Clear of the phone's bottom bar (mobile-nav.tsx). */}
         <Toaster
+          theme="system"
           position="bottom-right"
           mobileOffset={{ bottom: 88 }}
         />

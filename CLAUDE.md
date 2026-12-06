@@ -589,8 +589,10 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `/icon/512`, on first request and cached a year, unhashed;
   `src/app/apple-icon.tsx`, built ahead; the drawing is
   `src/lib/app-icon-image.tsx`), and `appleWebApp` and `themeColor` in the
-  root layout (`APP_ICON_BACKGROUND`, the redesign's cobalt `#1F3BD9`; the
-  manifest's `background_color` is the ground `#F4F5F7`). The layout's metadata sets no `icons`: an `icons` object
+  root layout (`APP_ICON_BACKGROUND`, the redesign's cobalt `#1F3BD9`, in
+  light mode; the dark ground `#111318` in dark; the manifest's
+  `background_color` is the ground `#F4F5F7`). The layout's metadata sets
+  no `icons`: an `icons` object
   replaces the file-based icons and drops the apple-touch-icon link (seen
   2026-12-02 with `next start`). Vitest cannot load a JSX file (`icon.tsx`),
   so shared values live in `src/lib/app-icon.ts`.

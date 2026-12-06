@@ -64,7 +64,7 @@
   --muted-foreground: #6b6f7a;
   --accent: #eceef2;
   --accent-foreground: #000000;
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: #c10007;
   --destructive-foreground: #ffffff;
   --border: #e3e5ea;
   --input: #e3e5ea;
@@ -108,7 +108,8 @@
     --accent: #262a34;
     --accent-foreground: #f4f5f7;
     --destructive: oklch(0.704 0.191 22.216);
-    --destructive-foreground: #ffffff;
+    /* Dark ink: white on the light dark-mode red is 2.9:1. */
+    --destructive-foreground: #111318;
     --border: #2c303b;
     --input: #2c303b;
     --ring: #4c66f0;
