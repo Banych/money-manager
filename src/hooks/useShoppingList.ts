@@ -18,6 +18,8 @@ import {
   localItemId,
   type AddPreview,
 } from '@/lib/shopping/offline-queue';
+import { deleteLineRows, sendLineTicks } from '@/lib/shopping/line-actions';
+import type { ShoppingListLine } from '@/lib/shopping/list-view';
 import { shouldQueue } from '@/lib/shopping/offline-sync';
 import { queueStore } from '@/lib/shopping/queue-store';
 import {
@@ -151,51 +153,48 @@ export function useAddListItem(userId: string) {
 }
 
 /**
- * Ticks or unticks one item, showing the change at once and undoing it if the
- * server refuses (for instance 409 once a trip took the item). Requests for
- * the same item run one after another (`scope`), so a quick tick and untick
- * reach the server in the order they were tapped.
+ * Ticks or unticks a whole line, one request per row (`sendLineTicks`),
+ * showing the change at once. A row the server refuses (409 once a trip took
+ * it) goes back as it was; rows that wait in the queue stay ticked. Every
+ * tick of one kind's rows runs in tap order (`scope` per kind name), even
+ * when a row moves between lines.
  */
-export function useSetItemChecked(userId: string, itemId: string) {
+export function useSetLineChecked(userId: string, kindName: string) {
   const queryClient = useQueryClient();
+  const kindKey = kindName.toLowerCase();
   return useMutation({
-    mutationKey: [...shoppingKeys.all, 'tick', itemId],
+    mutationKey: [...shoppingKeys.all, 'tick', kindKey],
     retry: retryShoppingChange,
-    scope: { id: `shopping-item-${itemId}` },
+    scope: { id: `shopping-kind-${kindKey}` },
     networkMode: 'always',
-    // Without signal, or for an item added offline (not on the server yet),
-    // the tick waits in the queue; the optimistic tick stays.
-    mutationFn: async ({ id, checked }: { id: string; checked: boolean }) => {
-      const queue = () => {
-        queueStore.update(userId, (state) =>
-          enqueue(state, {
-            id: newChangeId(),
-            at: new Date().toISOString(),
-            type: 'tick',
-            itemId: id,
-            checked,
-          })
-        );
-        return null;
-      };
-      if (mustQueue(userId) || id.startsWith(localItemId(''))) return queue();
-      try {
-        return await setItemChecked(id, checked);
-      } catch (error) {
-        if (shouldQueue(error, isOnline())) return queue();
-        throw error;
-      }
-    },
-    onMutate: async ({ id, checked }) => {
+    mutationFn: ({ ids, checked }: { ids: string[]; checked: boolean }) =>
+      sendLineTicks(ids, checked, {
+        send: setItemChecked,
+        queue: (itemId, value) =>
+          queueStore.update(userId, (state) =>
+            enqueue(state, {
+              id: newChangeId(),
+              at: new Date().toISOString(),
+              type: 'tick',
+              itemId,
+              checked: value,
+            })
+          ),
+        mustQueue: () => mustQueue(userId),
+        shouldQueue: (error) => shouldQueue(error, isOnline()),
+        isLocal: (itemId) => itemId.startsWith(localItemId('')),
+      }),
+    onMutate: async ({ ids, checked }) => {
       await queryClient.cancelQueries({ queryKey: shoppingKeys.list() });
       const previous = queryClient.getQueryData<ShoppingListItemJson[]>(
         shoppingKeys.list()
       );
+      const changing = new Set(ids);
       queryClient.setQueryData<ShoppingListItemJson[]>(
         shoppingKeys.list(),
         (list) =>
           list?.map((item) =>
-            item.id === id
+            changing.has(item.id)
               ? {
                   ...item,
                   checkedAt: checked ? new Date().toISOString() : null,
@@ -207,23 +206,94 @@ export function useSetItemChecked(userId: string, itemId: string) {
       );
       return { previous };
     },
-    onError: (error, { id }, context) => {
+    onSuccess: ({ queued, refused }, _variables, context) => {
+      if (context?.previous && refused.length > 0) {
+        const previous = context.previous;
+        queryClient.setQueryData<ShoppingListItemJson[]>(
+          shoppingKeys.list(),
+          (list) =>
+            refused.reduce(
+              (current, { id }) =>
+                restoreItem(current, previous, id, { reinsert: false }),
+              list
+            )
+        );
+      }
+      // 404: deleted meanwhile (perhaps by this phone); nothing to tell.
+      const shown = refused.find(
+        ({ error }) =>
+          !(error instanceof ShoppingRequestError && error.status === 404)
+      );
+      if (shown) toast.error(shown.error.message);
+      // Queued while online (behind earlier changes): send them all now.
+      if (queued.length > 0 && isOnline()) {
+        void flushShoppingQueue(queryClient, userId);
+      }
+    },
+    onError: (error, _variables, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(shoppingKeys.list(), context.previous);
+      }
+      toast.error(error.message);
+    },
+    onSettled: () => refreshListAfterChange(queryClient),
+  });
+}
+
+/**
+ * Deletes every row of a line after the screen's confirm (`deleteLineRows`),
+ * removing them at once and putting back any the server refuses. No Undo:
+ * the confirm asked first.
+ */
+export function useDeleteListLine(userId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: [...shoppingKeys.all, 'delete-line'],
+    networkMode: 'always',
+    retry: retryShoppingChange,
+    mutationFn: (line: ShoppingListLine) =>
+      deleteLineRows(line.items, {
+        remove: deleteListItem,
+        dropLocal: (clientId) =>
+          queueStore.update(userId, (state) => dropLocalItem(state, clientId)),
+        isLocal: (item) =>
+          item.clientId !== null && item.id === localItemId(item.clientId),
+      }),
+    onMutate: async (line) => {
+      await queryClient.cancelQueries({ queryKey: shoppingKeys.list() });
+      const previous = queryClient.getQueryData<ShoppingListItemJson[]>(
+        shoppingKeys.list()
+      );
+      const removing = new Set(line.items.map((item) => item.id));
+      queryClient.setQueryData<ShoppingListItemJson[]>(
+        shoppingKeys.list(),
+        (list) => list?.filter((item) => !removing.has(item.id))
+      );
+      return { previous };
+    },
+    onSuccess: ({ refused }, line, context) => {
+      if (refused.length === 0) {
+        toast(`Removed ${line.kind.name}`);
+        return;
+      }
       if (context?.previous) {
         const previous = context.previous;
         queryClient.setQueryData<ShoppingListItemJson[]>(
           shoppingKeys.list(),
-          (list) => restoreItem(list, previous, id, { reinsert: false })
+          (list) =>
+            refused.reduce(
+              (current, { id }) => restoreItem(current, previous, id),
+              list
+            )
         );
       }
-      // 404: deleted meanwhile (perhaps by this phone); nothing to tell.
-      if (error instanceof ShoppingRequestError && error.status === 404) return;
-      toast.error(error.message);
+      toast.error(refused[0].error.message);
     },
-    onSuccess: (result) => {
-      // Queued while online (behind earlier changes): send them all now.
-      if (result === null && isOnline()) {
-        void flushShoppingQueue(queryClient, userId);
+    onError: (error, _line, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(shoppingKeys.list(), context.previous);
       }
+      toast.error(error.message);
     },
     onSettled: () => refreshListAfterChange(queryClient),
   });

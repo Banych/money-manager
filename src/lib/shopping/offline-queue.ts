@@ -385,6 +385,7 @@ export function applyQueueToList(
           quantity: change.input.quantity ?? null,
           unit: change.input.unit ?? null,
           note: change.input.note ?? null,
+          recipe: null,
           addedBy: null,
           checkedAt: null,
           checkedBy: null,

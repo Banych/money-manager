@@ -52,6 +52,7 @@ const row = (overrides: Partial<ShoppingListItemRow>): ShoppingListItemRow => ({
   unit: null,
   note: null,
   recipeId: null,
+  recipe: null,
   purchaseLineId: null,
   addedById: 'user-1',
   addedBy: { name: 'Vlad Banykin', email: 'vlad@example.com' },
@@ -128,6 +129,18 @@ describe('getShoppingList', () => {
 });
 
 describe('toShoppingListItemJson', () => {
+  it('sends the dish a row was added for', () => {
+    expect(
+      toShoppingListItemJson(
+        row({ recipeId: 'r1', recipe: { id: 'r1', name: 'Chicken curry' } })
+      ).recipe
+    ).toEqual({ id: 'r1', name: 'Chicken curry' });
+  });
+
+  it('sends no dish for a row added by hand', () => {
+    expect(toShoppingListItemJson(row({})).recipe).toBeNull();
+  });
+
   it('keeps three decimals of a quantity', () => {
     const json = toShoppingListItemJson(
       row({ quantity: new Prisma.Decimal('0.125'), unit: 'KG' })
@@ -163,6 +176,7 @@ describe('toShoppingListItemJson', () => {
       quantity: null,
       unit: null,
       note: null,
+      recipe: null,
       addedBy: 'Vlad',
       checkedAt: '2026-12-04T12:30:00.000Z',
       checkedBy: 'partner',

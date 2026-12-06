@@ -10,6 +10,7 @@ import type { ShoppingCardRow } from '@/lib/shopping/home-card';
 export const shoppingListItemInclude = {
   kind: { include: { category: true } },
   product: true,
+  recipe: { select: { id: true, name: true } },
   addedBy: authorSelect,
   checkedBy: authorSelect,
 } as const satisfies Prisma.ShoppingListItemInclude;
@@ -31,6 +32,8 @@ export interface ShoppingListItemJson {
   quantity: number | null;
   unit: QuantityUnit | null;
   note: string | null;
+  /** The dish it was added for (recipes spec, flow 3); null when added by hand. */
+  recipe: { id: string; name: string } | null;
   /** Who added it, as `authorName()` shows them. */
   addedBy: string | null;
   checkedAt: string | null;
@@ -67,6 +70,7 @@ export function toShoppingListItemJson(
     quantity: row.quantity === null ? null : row.quantity.toNumber(),
     unit: row.unit,
     note: row.note,
+    recipe: row.recipe ? { id: row.recipe.id, name: row.recipe.name } : null,
     addedBy: authorName(row.addedBy),
     checkedAt: row.checkedAt?.toISOString() ?? null,
     checkedBy: authorName(row.checkedBy),

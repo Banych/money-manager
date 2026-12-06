@@ -1,44 +1,175 @@
 import type { QuantityUnit } from '@/generated/prisma';
 import type { ShoppingListItemJson } from '@/lib/queries/shopping';
 import { normalizeName } from '@/lib/shopping/names';
+import { sumQuantities, type QuantityPart } from '@/lib/shopping/quantities';
 
 /** The largest quantity the server takes (`createListItemValidator`). */
 export const MAX_QUANTITY = 100_000;
+
+/**
+ * One line of the list (recipes spec, flow 3): the unticked rows of one kind,
+ * or one person's ticked rows of one kind. A line of one row is that row.
+ */
+export interface ShoppingListLine {
+  /** `<kind name>:open`, or `<kind name>:<checkedById>` for ticked rows. */
+  key: string;
+  kind: ShoppingListItemJson['kind'];
+  /** The rows, in the order the API sends them. */
+  items: ShoppingListItemJson[];
+  checked: boolean;
+  checkedById: string | null;
+  checkedBy: string | null;
+  /** "1.4 kg", "1 kg + 2 pcs"; null when no row has a quantity. */
+  total: string | null;
+  /** "Chicken curry", "Curry, Dal", "3 dishes"; null without a dish. */
+  dishes: string | null;
+  /** The one brand named, or "2 brands"; null when none is named. */
+  brand: string | null;
+}
 
 /** A section of the list: one category, or the items without one. */
 export interface ShoppingListGroup {
   key: string;
   label: string;
-  items: ShoppingListItemJson[];
+  lines: ShoppingListLine[];
 }
 
 const NO_CATEGORY_KEY = 'none';
 const NO_CATEGORY_LABEL = 'Other items';
+/** Two dish names show when, joined with ", ", they fit in this. */
+const MAX_DISH_NAMES_LENGTH = 32;
+
+/** Whether a row exists only on this phone, waiting to be sent. */
+const isLocal = (item: ShoppingListItemJson) =>
+  item.clientId !== null && item.id === `local:${item.clientId}`;
+
+/** The product's brand and name, when the item names one. */
+export function productLabel(product: ShoppingListItemJson['product']): string {
+  return product ? [product.brand, product.name].filter(Boolean).join(' ') : '';
+}
+
+/** The totals of some amounts, one per dimension: "1 kg + 2 pcs", or null. */
+export function formatTotal(parts: QuantityPart[]): string | null {
+  const sums = sumQuantities(parts);
+  if (sums.length === 0) return null;
+  return sums.map((sum) => formatQuantity(sum.quantity, sum.unit)).join(' + ');
+}
+
+function dishesLabel(items: ShoppingListItemJson[]): string | null {
+  const names = [
+    ...new Set(
+      items.flatMap((item) => (item.recipe ? [item.recipe.name] : []))
+    ),
+  ];
+  if (names.length === 0) return null;
+  if (names.length === 1) return names[0];
+  const joined = names.join(', ');
+  return names.length === 2 && joined.length <= MAX_DISH_NAMES_LENGTH
+    ? joined
+    : `${names.length} dishes`;
+}
+
+function brandLabel(items: ShoppingListItemJson[]): string | null {
+  const brands = [
+    ...new Set(items.map((item) => productLabel(item.product)).filter(Boolean)),
+  ];
+  if (brands.length === 0) return null;
+  return brands.length === 1 ? brands[0] : `${brands.length} brands`;
+}
+
+function toLine(key: string, items: ShoppingListItemJson[]): ShoppingListLine {
+  const [first] = items;
+  // A queued add carries a local kind id; show the server's kind when the
+  // line has one.
+  const kind = (items.find((item) => !isLocal(item)) ?? first).kind;
+  return {
+    key,
+    kind,
+    items,
+    checked: first.checkedAt !== null,
+    checkedById: first.checkedAt !== null ? first.checkedById : null,
+    checkedBy: first.checkedAt !== null ? first.checkedBy : null,
+    total: formatTotal(items),
+    dishes: dishesLabel(items),
+    brand: brandLabel(items),
+  };
+}
 
 /**
- * The list in sections, by category order, items in the order the API sends
- * them (oldest first); items without a category form the last section,
- * "Other items".
+ * The list in sections, by category order, items without a category in the
+ * last section, "Other items". Within a section, rows of one kind make one
+ * line: the unticked ones together, ticked ones per person who ticked them,
+ * so a partner's basket never merges with rows added later (recipes spec,
+ * goal 4). Kinds are matched by name, any case (names are unique per
+ * household), so a row waiting to be sent joins its kind's line. Lines are
+ * ordered by their first row, in the order the API sends (oldest first).
  */
 export function groupShoppingList(
   items: ShoppingListItemJson[]
 ): ShoppingListGroup[] {
-  const groups = new Map<string, ShoppingListGroup>();
+  const groups = new Map<
+    string,
+    {
+      key: string;
+      label: string;
+      sortOrder: number;
+      lines: Map<string, ShoppingListItemJson[]>;
+    }
+  >();
   for (const item of items) {
     const category = item.kind.category;
     const key = category?.id ?? NO_CATEGORY_KEY;
     let group = groups.get(key);
     if (!group) {
-      group = { key, label: category?.name ?? NO_CATEGORY_LABEL, items: [] };
+      group = {
+        key,
+        label: category?.name ?? NO_CATEGORY_LABEL,
+        sortOrder: category?.sortOrder ?? Number.POSITIVE_INFINITY,
+        lines: new Map(),
+      };
       groups.set(key, group);
     }
-    group.items.push(item);
+    const kindKey = item.kind.name.toLowerCase();
+    const lineKey =
+      item.checkedAt === null
+        ? `${kindKey}:open`
+        : `${kindKey}:${item.checkedById}`;
+    const line = group.lines.get(lineKey);
+    if (line) line.push(item);
+    else group.lines.set(lineKey, [item]);
   }
   // By category order, not arrival: an item added offline is appended after
   // the server's items and must still land in its category's place.
-  const order = (group: ShoppingListGroup) =>
-    group.items[0].kind.category?.sortOrder ?? Number.POSITIVE_INFINITY;
-  return [...groups.values()].sort((a, b) => order(a) - order(b));
+  return [...groups.values()]
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((group) => ({
+      key: group.key,
+      label: group.label,
+      lines: [...group.lines].map(([key, rows]) => toLine(key, rows)),
+    }));
+}
+
+/** One entry of a line's breakdown (the ▾): where each row comes from. */
+export interface LineEntry {
+  id: string;
+  /** The dish, "Added by <name>", or "Waiting to send". */
+  source: string;
+  amount: string | null;
+  product: string | null;
+  note: string | null;
+}
+
+export function lineEntries(line: ShoppingListLine): LineEntry[] {
+  return line.items.map((item) => ({
+    id: item.id,
+    source: isLocal(item)
+      ? 'Waiting to send'
+      : (item.recipe?.name ??
+        (item.addedBy ? `Added by ${item.addedBy}` : 'Added by hand')),
+    amount: formatQuantity(item.quantity, item.unit),
+    product: productLabel(item.product) || null,
+    note: item.note,
+  }));
 }
 
 /**
