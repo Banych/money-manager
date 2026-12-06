@@ -173,16 +173,20 @@ it('compares with last month up to the same day, in the zone', () => {
   });
 });
 it("clamps the day to last month's length and crosses the year", () => {
-  expect(sameDayLastMonth(new Date('2026-03-31T10:00:00.000Z'), 'UTC')).toEqual({
-    from: new Date('2026-02-01T00:00:00.000Z'),
-    to: new Date('2026-02-28T23:59:59.999Z'),
-    label: 'February',
-  });
-  expect(sameDayLastMonth(new Date('2027-01-15T12:00:00.000Z'), 'UTC')).toEqual({
-    from: new Date('2026-12-01T00:00:00.000Z'),
-    to: new Date('2026-12-15T23:59:59.999Z'),
-    label: 'December',
-  });
+  expect(sameDayLastMonth(new Date('2026-03-31T10:00:00.000Z'), 'UTC')).toEqual(
+    {
+      from: new Date('2026-02-01T00:00:00.000Z'),
+      to: new Date('2026-02-28T23:59:59.999Z'),
+      label: 'February',
+    }
+  );
+  expect(sameDayLastMonth(new Date('2027-01-15T12:00:00.000Z'), 'UTC')).toEqual(
+    {
+      from: new Date('2026-12-01T00:00:00.000Z'),
+      to: new Date('2026-12-15T23:59:59.999Z'),
+      label: 'December',
+    }
+  );
 });
 ```
 
@@ -229,7 +233,8 @@ it("clamps the day to last month's length and crosses the year", () => {
 
 ```ts
 const month = (currency: string, expenses: number) => ({
-  currency, net: -expenses,
+  currency,
+  net: -expenses,
   income: { total: 0, categories: [] },
   expenses: { total: expenses, categories: [] },
 });
@@ -246,40 +251,81 @@ it('shows the asked currency only when it has spending', () => {
   expect(pickHeroCurrency([], undefined, undefined)).toBeNull();
 });
 it('compares with last month by the same day', () => {
-  expect(heroComparison({ thisMonth: 1284.5, lastMonth: 1410.5, lastLabel: 'November', currency: 'EUR' }))
-    .toEqual({ left: 'November by today: €1,410.50', right: '€126.00 under' });
-  expect(heroComparison({ thisMonth: 100.1, lastMonth: 100, lastLabel: 'November', currency: 'EUR' }))
-    .toEqual({ left: 'November by today: €100.00', right: '€0.10 over' });
-  expect(heroComparison({ thisMonth: 50, lastMonth: 50, lastLabel: 'November', currency: 'EUR' }).right)
-    .toBe('Same as November');
-  expect(heroComparison({ thisMonth: 50, lastMonth: 0, lastLabel: 'November', currency: 'EUR' }))
-    .toEqual({ left: 'Nothing spent in November by today', right: null });
+  expect(
+    heroComparison({
+      thisMonth: 1284.5,
+      lastMonth: 1410.5,
+      lastLabel: 'November',
+      currency: 'EUR',
+    })
+  ).toEqual({ left: 'November by today: €1,410.50', right: '€126.00 under' });
+  expect(
+    heroComparison({
+      thisMonth: 100.1,
+      lastMonth: 100,
+      lastLabel: 'November',
+      currency: 'EUR',
+    })
+  ).toEqual({ left: 'November by today: €100.00', right: '€0.10 over' });
+  expect(
+    heroComparison({
+      thisMonth: 50,
+      lastMonth: 50,
+      lastLabel: 'November',
+      currency: 'EUR',
+    }).right
+  ).toBe('Same as November');
+  expect(
+    heroComparison({
+      thisMonth: 50,
+      lastMonth: 0,
+      lastLabel: 'November',
+      currency: 'EUR',
+    })
+  ).toEqual({ left: 'Nothing spent in November by today', right: null });
 });
 it('splits the bar by category, unnamed ones as "No category"', () => {
-  expect(categoryBarSegments([
-    { category: 'Food & Groceries', total: 75, count: 3 },
-    { category: null, total: 25, count: 1 },
-    { category: 'Other', total: 0, count: 1 },
-  ])).toEqual([
-    { key: 'Food & Groceries', label: 'Food & Groceries', color: '#FF8A5B', percent: 75 },
+  expect(
+    categoryBarSegments([
+      { category: 'Food & Groceries', total: 75, count: 3 },
+      { category: null, total: 25, count: 1 },
+      { category: 'Other', total: 0, count: 1 },
+    ])
+  ).toEqual([
+    {
+      key: 'Food & Groceries',
+      label: 'Food & Groceries',
+      color: '#FF8A5B',
+      percent: 75,
+    },
     { key: 'none', label: 'No category', color: '#A9A3B8', percent: 25 },
   ]);
   expect(categoryBarSegments([])).toEqual([]);
 });
 it("dates an entry by the phone's day", () => {
   const now = new Date('2026-12-05T10:00:00.000Z');
-  expect(entryWhen('2026-12-04T23:30:00.000Z', now, 'Europe/Berlin')).toBe('today');
+  expect(entryWhen('2026-12-04T23:30:00.000Z', now, 'Europe/Berlin')).toBe(
+    'today'
+  );
   expect(entryWhen('2026-12-04T23:30:00.000Z', now, 'UTC')).toBe('yesterday');
   expect(entryWhen('2026-12-01T12:00:00.000Z', now, 'UTC')).toBe('1 Dec');
 });
 it('refreshes on a successful mutation only', () => {
-  expect(isSuccessfulMutation({ type: 'updated', action: { type: 'success' } })).toBe(true);
-  expect(isSuccessfulMutation({ type: 'updated', action: { type: 'error' } })).toBe(false);
+  expect(
+    isSuccessfulMutation({ type: 'updated', action: { type: 'success' } })
+  ).toBe(true);
+  expect(
+    isSuccessfulMutation({ type: 'updated', action: { type: 'error' } })
+  ).toBe(false);
   expect(isSuccessfulMutation({ type: 'added' })).toBe(false);
 });
 // colors.test.ts
 it('gives a category tile its letter and readable text', () => {
-  expect(categoryTile('Food & Groceries', 'EXPENSE')).toEqual({ letter: 'F', background: '#FF8A5B', foreground: '#000000' });
+  expect(categoryTile('Food & Groceries', 'EXPENSE')).toEqual({
+    letter: 'F',
+    background: '#FF8A5B',
+    foreground: '#000000',
+  });
   expect(categoryTile(null, 'EXPENSE').letter).toBe('?');
   expect(categoryTile('salary', 'INCOME').background).toBe('#1A8A4A');
   expect(categoryTile('salary', 'INCOME').letter).toBe('S');
@@ -329,38 +375,61 @@ order added. Without one, the line is `<names>` over the first open kinds.
 - [ ] **Step 1: Write the failing tests**
 
 ```ts
-const row = (kindName: string, o: Partial<ShoppingCardRow> = {}): ShoppingCardRow => ({
-  kindName, checked: false, createdAt: new Date('2026-12-05T10:00:00Z'), recipe: null, ...o,
+const row = (
+  kindName: string,
+  o: Partial<ShoppingCardRow> = {}
+): ShoppingCardRow => ({
+  kindName,
+  checked: false,
+  createdAt: new Date('2026-12-05T10:00:00Z'),
+  recipe: null,
+  ...o,
 });
 const borscht = { id: 'r1', name: 'Borscht' };
 const curry = { id: 'r2', name: 'Curry' };
 it("names the newest recipe's missing items", () => {
-  expect(summarizeShoppingCard([
-    row('Rice', { recipe: curry, createdAt: new Date('2026-12-04T10:00:00Z') }),
-    row('Beets', { recipe: borscht }),
-    row('dill', { recipe: borscht }),
-    row('Milk'),
-  ])).toEqual({ count: 4, line: 'Borscht needs Beets and dill' });
+  expect(
+    summarizeShoppingCard([
+      row('Rice', {
+        recipe: curry,
+        createdAt: new Date('2026-12-04T10:00:00Z'),
+      }),
+      row('Beets', { recipe: borscht }),
+      row('dill', { recipe: borscht }),
+      row('Milk'),
+    ])
+  ).toEqual({ count: 4, line: 'Borscht needs Beets and dill' });
 });
 it('counts each kind once and skips ticked rows', () => {
-  expect(summarizeShoppingCard([
-    row('Milk'), row(' milk '), row('Bread', { checked: true }),
-  ])).toEqual({ count: 1, line: 'Milk' });
+  expect(
+    summarizeShoppingCard([
+      row('Milk'),
+      row(' milk '),
+      row('Bread', { checked: true }),
+    ])
+  ).toEqual({ count: 1, line: 'Milk' });
 });
 it('shortens a long line', () => {
-  expect(summarizeShoppingCard([row('A'), row('B'), row('C'), row('D')]).line)
-    .toBe('A, B and 2 more');
+  expect(
+    summarizeShoppingCard([row('A'), row('B'), row('C'), row('D')]).line
+  ).toBe('A, B and 2 more');
 });
 it('ignores a recipe whose rows are all ticked', () => {
-  expect(summarizeShoppingCard([
-    row('Beets', { recipe: borscht, checked: true }), row('Milk'), row('Eggs'),
-  ])).toEqual({ count: 2, line: 'Milk and Eggs' });
+  expect(
+    summarizeShoppingCard([
+      row('Beets', { recipe: borscht, checked: true }),
+      row('Milk'),
+      row('Eggs'),
+    ])
+  ).toEqual({ count: 2, line: 'Milk and Eggs' });
 });
 it('says nothing for an empty list', () => {
   expect(summarizeShoppingCard([])).toEqual({ count: 0, line: null });
 });
 // queries/shopping.test.ts
-it("reads the household's open rows for the card", async () => { /* assert findMany where { householdId: 'h', tripId: null } and the mapping of checkedAt to checked */ });
+it("reads the household's open rows for the card", async () => {
+  /* assert findMany where { householdId: 'h', tripId: null } and the mapping of checkedAt to checked */
+});
 ```
 
 - [ ] **Step 2: Run both files, expected FAIL.**
@@ -409,7 +478,7 @@ Layout, top to bottom, as in the mockup's left phone:
    phone's only way there). No accounts: one tile "Add an account" linking
    to `/accounts/new`.
 3. **Shopping card** (`shopping-card.tsx`): `bg-shopping
-   text-shopping-foreground`, a link to `/shopping`; "On the shopping
+text-shopping-foreground`, a link to `/shopping`; "On the shopping
    list" with `count` large on the right, `line` below. Count 0: "The
    shopping list is empty" and "Add what you need on the Shopping tab".
 4. **Latest entries** (`latest-entries.tsx`): a `bg-card` list headed
