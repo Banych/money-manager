@@ -2,6 +2,7 @@ import { TransactionType } from '@/generated/prisma';
 import { accountsKeys } from '@/hooks/useAccounts';
 import { accountStatisticsKeys } from '@/hooks/useAccountStatistics';
 import type { TransactionAuthor } from '@/lib/author';
+import type { DayTotal } from '@/lib/queries/transactions';
 import { TransactionWithAccount } from '@/lib/db';
 import { TransactionTotals } from '@/lib/transactions/totals';
 import {
@@ -9,7 +10,6 @@ import {
   EditTransactionData,
 } from '@/lib/validators/transaction.validator';
 import {
-  DefinedInitialDataInfiniteOptions,
   QueryOptions,
   useInfiniteQuery,
   useMutation,
@@ -61,6 +61,8 @@ export interface TransactionsListResponse {
   page: number;
   limit: number;
   pages: number;
+  /** Each listed day's whole total (the Spending list's day headers). */
+  days?: DayTotal[];
 }
 
 async function fetchAccountTransactions(
@@ -178,27 +180,35 @@ export function useTransactionTotals(
   });
 }
 
+/**
+ * The household-wide list, page after page (the Spending list). The server's
+ * first page is used only for the filters it was rendered with; other
+ * filters fetch their own.
+ */
 export function useInfiniteAllTransactions(
-  options: UseTransactionsOptions = {},
-  queryInitialOptions: Omit<
-    DefinedInitialDataInfiniteOptions<TransactionsListResponse, Error>,
-    'queryKey'
-  >
+  filters: Omit<UseTransactionsOptions, 'page' | 'enabled'> & { limit: number },
+  initialPage?: TransactionsListResponse
 ) {
   return useInfiniteQuery({
     queryKey: transactionsKeys.globalList({
-      limit: options.limit,
-      type: options.type,
-      category: options.category,
-      currency: options.currency,
-      from: options.from?.toISOString(),
-      to: options.to?.toISOString(),
-    } as Record<string, unknown>),
-    queryFn: ({ pageParam = 1 }) =>
-      fetchAllTransactions({ ...options, page: String(pageParam) }),
-    enabled: options.enabled ?? true,
+      infinite: true,
+      limit: filters.limit,
+      type: filters.type,
+      category: filters.category,
+      currency: filters.currency,
+      search: filters.search,
+      from: filters.from?.toISOString(),
+      to: filters.to?.toISOString(),
+    }),
+    queryFn: ({ pageParam }) =>
+      fetchAllTransactions({ ...filters, page: String(pageParam) }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, _pages, lastPageParam) =>
+      lastPage.data.length < filters.limit ? undefined : lastPageParam + 1,
+    initialData: initialPage
+      ? { pages: [initialPage], pageParams: [1] }
+      : undefined,
     staleTime: 5 * 60 * 1000, // 5 minutes
-    ...queryInitialOptions,
   });
 }
 
