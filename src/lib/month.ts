@@ -1,7 +1,8 @@
 /**
- * A calendar month for the report, in UTC. The dashboard's month uses the
- * server's local time (UTC on Vercel) and ends a second early, so the two
- * can differ at the edges; neither uses the family's own time zone (parked).
+ * A calendar month for the report, in UTC. Home counts its month in the
+ * phone's own zone (`zonedMonth()` in `src/lib/time-zone.ts`), so the two can
+ * differ at the month's edges until the report moves to the phone's zone in
+ * its own PR (UI redesign spec, "Settled after the builder check").
  * `from` is its first instant and `to` its last millisecond, matching the
  * transaction list's inclusive `from`/`to` filter.
  */
