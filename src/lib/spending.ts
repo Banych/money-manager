@@ -220,13 +220,42 @@ export function groupByDay<T extends { date: Date | string }>(
   return groups;
 }
 
-/** A row's second line: category · account · author, skipping what is missing. */
-export function entryDetail(entry: {
-  category: string | null;
-  account: { name: string };
-  user?: TransactionAuthor;
-}): string {
-  return [entry.category, entry.account.name, authorName(entry.user)]
+/**
+ * A row's second line: category · account · author, skipping what is
+ * missing. The account page leaves its own account out (`account: false`).
+ */
+export function entryDetail(
+  entry: {
+    category: string | null;
+    account: { name: string };
+    user?: TransactionAuthor;
+  },
+  options: { account?: boolean } = {}
+): string {
+  const account = options.account === false ? null : entry.account.name;
+  return [entry.category, account, authorName(entry.user)]
     .filter(Boolean)
     .join(' · ');
+}
+
+/** An entry's title: its description, else its category, else a placeholder. */
+export function entryTitle(entry: {
+  description: string | null;
+  category: string | null;
+}): string {
+  return entry.description || entry.category || 'No description';
+}
+
+/**
+ * The day totals of every loaded page, one per day and currency. A day split
+ * across two pages comes with both; either answer is the whole day.
+ */
+export function mergeDayTotals(pages: { days?: DayTotal[] }[]): DayTotal[] {
+  const days = new Map<string, DayTotal>();
+  for (const page of pages) {
+    for (const day of page.days ?? []) {
+      days.set(`${day.day} ${day.currency}`, day);
+    }
+  }
+  return [...days.values()];
 }

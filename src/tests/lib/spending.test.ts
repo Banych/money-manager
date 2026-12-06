@@ -5,9 +5,11 @@ import {
   dayLabel,
   dayTotalLine,
   entryDetail,
+  entryTitle,
   filtersFromParams,
   filtersToQuery,
   groupByDay,
+  mergeDayTotals,
   pickCategory,
   pickType,
   withoutChip,
@@ -205,5 +207,43 @@ describe('chips', () => {
     expect(pickType({ category: 'Shopping' }, undefined)).toEqual({
       category: 'Shopping',
     });
+  });
+});
+
+describe('mergeDayTotals', () => {
+  it('counts a day that two pages both carry once', () => {
+    const day = { day: '2026-12-05', currency: 'EUR', expenses: 9, income: 0 };
+    expect(mergeDayTotals([{ days: [day] }, { days: [day] }])).toEqual([day]);
+  });
+
+  it('keeps each currency of a day and tolerates a page without days', () => {
+    const eur = { day: 'd', currency: 'EUR', expenses: 1, income: 0 };
+    const uah = { day: 'd', currency: 'UAH', expenses: 2, income: 0 };
+    expect(mergeDayTotals([{ days: [eur, uah] }, {}])).toEqual([eur, uah]);
+  });
+});
+
+describe('entryTitle', () => {
+  it('falls back from the description to the category to a placeholder', () => {
+    expect(entryTitle({ description: 'Lidl', category: 'Food' })).toBe('Lidl');
+    expect(entryTitle({ description: '', category: 'Food' })).toBe('Food');
+    expect(entryTitle({ description: null, category: null })).toBe(
+      'No description'
+    );
+  });
+});
+
+describe('entryDetail on the account page', () => {
+  it('leaves the account out', () => {
+    expect(
+      entryDetail(
+        {
+          category: 'Food',
+          account: { name: 'Card' },
+          user: { name: 'Vlad B', email: 'v@x' },
+        },
+        { account: false }
+      )
+    ).toBe('Food · Vlad');
   });
 });

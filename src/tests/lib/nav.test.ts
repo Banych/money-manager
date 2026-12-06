@@ -1,4 +1,4 @@
-import { DESKTOP_LINKS, MOBILE_TABS, isActivePath } from '@/lib/nav';
+import { DESKTOP_LINKS, MOBILE_TABS, canGoBack, isActivePath } from '@/lib/nav';
 import { describe, expect, it } from 'vitest';
 
 describe('navigation', () => {
@@ -26,5 +26,16 @@ describe('navigation', () => {
     expect(isActivePath('/transactionsx', '/transactions')).toBe(false);
     expect(isActivePath('/shopping/recipes/1', '/shopping')).toBe(true);
     expect(isActivePath('/accounts', '/transactions')).toBe(false);
+  });
+});
+
+describe('canGoBack', () => {
+  // A page opened from a link, a reload in a new tab or the installed app's
+  // first screen has only itself in the history: Back there would leave the
+  // app, so the back link falls back to its own target.
+  it('goes back only when there is an earlier entry', () => {
+    expect(canGoBack(1)).toBe(false);
+    expect(canGoBack(0)).toBe(false);
+    expect(canGoBack(2)).toBe(true);
   });
 });

@@ -28,3 +28,12 @@ export function isActivePath(pathname: string, href: string): boolean {
   if (pathname === href) return true;
   return href !== '/dashboard' && pathname.startsWith(`${href}/`);
 }
+
+/**
+ * Whether a back link can return to the previous page: with only the page
+ * itself in the history (opened from a link, a new tab, the installed app's
+ * first screen), going back would leave the app.
+ */
+export function canGoBack(historyLength: number): boolean {
+  return historyLength > 1;
+}
