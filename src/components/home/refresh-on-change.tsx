@@ -10,8 +10,10 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
 // Shared by every instance, so a page that was unmounted while a change was
-// saved elsewhere (the account page while one of its entries is deleted on
-// the entry's own page) still renders again when `router.back()` restores it.
+// saved on another page that mounts this component (the account page while
+// one of its entries is deleted on the entry's own page) still renders again
+// when `router.back()` restores it. A change saved where no instance is
+// mounted (Spending, Shopping) is not counted (parked).
 let changes = 0;
 const seen = new Map<string, number>();
 
@@ -48,7 +50,7 @@ export default function RefreshOnChange({
   }, [queryClient, router]);
 
   useEffect(() => {
-    const stale = pageIsStale(seen.get(page) ?? changes, changes);
+    const stale = pageIsStale(seen.get(page), changes);
     if (pathname === page) seen.set(page, changes);
     if (!refreshOnArrival(pathname, stale, page)) return;
     router.refresh();

@@ -10,6 +10,7 @@ import {
   filtersToQuery,
   groupByDay,
   mergeDayTotals,
+  nextListPage,
   pickCategory,
   pickType,
   withoutChip,
@@ -245,5 +246,15 @@ describe('entryDetail on the account page', () => {
         { account: false }
       )
     ).toBe('Food · Vlad');
+  });
+});
+
+describe('nextListPage', () => {
+  // The server's page count, not a full last page: an account with exactly
+  // 20 entries must not offer "Show more" for an empty page.
+  it('asks for the next page only while the server has one', () => {
+    expect(nextListPage({ page: 1, pages: 2 })).toBe(2);
+    expect(nextListPage({ page: 2, pages: 2 })).toBeUndefined();
+    expect(nextListPage({ page: 1, pages: 1 })).toBeUndefined();
   });
 });

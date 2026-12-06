@@ -2,7 +2,11 @@ import { TransactionType } from '@/generated/prisma';
 import { accountsKeys } from '@/hooks/useAccounts';
 import type { TransactionAuthor } from '@/lib/author';
 import type { DayTotal, WeekTotals } from '@/lib/queries/transactions';
-import { filtersToQuery, type SpendingFilters } from '@/lib/spending';
+import {
+  filtersToQuery,
+  nextListPage,
+  type SpendingFilters,
+} from '@/lib/spending';
 import { TransactionWithAccount } from '@/lib/db';
 import { TransactionTotals } from '@/lib/transactions/totals';
 import {
@@ -226,8 +230,7 @@ export function useInfiniteAllTransactions(
     queryFn: ({ pageParam }) =>
       fetchAllTransactions({ ...filters, page: String(pageParam) }),
     initialPageParam: 1,
-    getNextPageParam: (lastPage, _pages, lastPageParam) =>
-      lastPage.data.length < filters.limit ? undefined : lastPageParam + 1,
+    getNextPageParam: (lastPage) => nextListPage(lastPage),
     initialData: initialPage
       ? { pages: [initialPage], pageParams: [1] }
       : undefined,

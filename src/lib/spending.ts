@@ -259,3 +259,14 @@ export function mergeDayTotals(pages: { days?: DayTotal[] }[]): DayTotal[] {
   }
   return [...days.values()];
 }
+
+/**
+ * The page after `lastPage`, or none: read from the server's page count, so
+ * a list whose last page is exactly full offers no empty "Show more".
+ */
+export function nextListPage(lastPage: {
+  page: number;
+  pages: number;
+}): number | undefined {
+  return lastPage.page < lastPage.pages ? lastPage.page + 1 : undefined;
+}

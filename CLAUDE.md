@@ -663,7 +663,13 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `RefreshOnChange` with its own path so an edit in the modal shows on
   return. Back links on detail pages are `BackLink`
   (`src/components/back-link.tsx`); with `back` it goes back only when
-  `canGoBack(history.length)` (`src/lib/nav.ts`), else to its `href`.
+  `browserCanGoBack()` (`src/lib/nav.ts`: the Navigation API's
+  `canGoBack`, which counts only this site's entries, else
+  `history.length > 1`), else to its `href`. `RefreshOnChange` counts
+  saved changes in module scope and keeps, per page, the count it last
+  showed (`pageIsStale()`), so a page `router.back()` restores after a
+  change on another page that mounts it renders again; a change saved
+  where none is mounted (Spending, Shopping) is not counted (parked).
 - The monthly report, `/reports` (`src/app/reports/page.tsx`, the
   redesign's Report PR; `?month=YYYY-MM` in the phone's zone from
   `parseMonth()` in `src/lib/month.ts`, `?currency=`): one currency at a
