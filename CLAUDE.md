@@ -270,7 +270,18 @@ Paths are relative to the repository root.
   `balance = openingBalance + Σ income − Σ expense`, rounded to cents. Any
   write that derives one of the two columns from the transaction sums (the
   recompute, `PUT /api/accounts/[id]` with a balance) calls
-  `lockAccountForBalanceWrite()` first, inside `db.$transaction`.
+  `lockAccountForBalanceWrite()` first, inside `db.$transaction`. Entry creates (`POST
+/api/transactions`, a trip that logs its expense) take it before they
+  insert, so a check made under it sees every entry.
+- An account's currency is fixed once it has an entry: `PUT
+/api/accounts/[id]` answers 409 to a different `currency` (the same one
+  is accepted, so a rename saves), checked under the account lock against
+  the row read there (`refusesCurrencyChange()`,
+  `src/lib/account-currency.ts`). The edit pages read
+  `getAccountForEdit()` (`src/lib/queries/accounts.ts`) and show the
+  currency as fixed text then. The forms' list is `currencyOptions()`
+  (PLN and UAH included; an account's unlisted currency first, so the select
+  is never blank).
 - Money (`src/lib/money.ts`): money columns are `DECIMAL(14,2)` and read as
   `Prisma.Decimal`; server arithmetic stays in `Decimal` (`.plus`,
   `.isZero()`; `Decimal + number` concatenates strings, and `tsc` does not
@@ -587,7 +598,13 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   (Havana 2026-03-08). A headless browser runs in the host's zone and
   `TimeZoneSync` rewrites the cookie to it: give Playwright's context a
   `timezoneId` to check another zone. The report's months are the
-  phone's too (`parseMonth(param, now, zone)` over `monthRange()`).
+  phone's too (`parseMonth(param, now, zone)` over `monthRange()`). Dates a
+  server page renders through a client component go through
+  `formatDateTime(date, timeZone)` with the request's zone passed down as
+  a prop (the transaction details, `DateTimePicker`'s `timeZone`):
+  without it the server prints in its own zone and the browser in the
+  phone's, and React fails hydration with error 418 (seen 2026-12-06 on
+  the three transaction pages).
 - Installing: `src/app/manifest.ts` (standalone, starts at `/dashboard`),
   icons drawn with `next/og` (`src/app/icon.tsx` → `/icon/192` and
   `/icon/512`, on first request and cached a year, unhashed;
@@ -625,7 +642,10 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `RefreshOnChange page="/accounts"`, so an account added in the modal
   shows on return. The account page (`/accounts/[id]`) still uses
   `account-overview.tsx`, `account-insights.ts` and the statistics API
-  (`src/hooks/useAccountStatistics.ts`).
+  (`src/hooks/useAccountStatistics.ts`). Its
+  trend percentage is `null` without a last month to compare (no entries,
+  or a net of zero), and a shown one goes through `signedPercent()`
+  (`src/lib/percent.ts`, the Report's too).
 - The monthly report, `/reports` (`src/app/reports/page.tsx`, the
   redesign's Report PR; `?month=YYYY-MM` in the phone's zone from
   `parseMonth()` in `src/lib/month.ts`, `?currency=`): one currency at a
