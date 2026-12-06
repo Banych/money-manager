@@ -1,6 +1,7 @@
 import { Prisma, type QuantityUnit } from '@/generated/prisma';
 import { authorName, authorSelect } from '@/lib/author';
 import { db } from '@/lib/db';
+import type { ShoppingCardRow } from '@/lib/shopping/home-card';
 
 /**
  * What every read of a list item loads: the list, a create, a tick. Pass it
@@ -97,6 +98,31 @@ export async function getShoppingList(
         categoryOrder(a) - categoryOrder(b) ||
         a.createdAt.localeCompare(b.createdAt)
     );
+}
+
+/**
+ * The household's open rows (no trip has taken them), oldest first, with
+ * just what Home's shopping card needs (`summarizeShoppingCard()`).
+ */
+export async function getShoppingCardRows(
+  householdId: string
+): Promise<ShoppingCardRow[]> {
+  const rows = await db.shoppingListItem.findMany({
+    where: { householdId, tripId: null },
+    select: {
+      kind: { select: { name: true } },
+      checkedAt: true,
+      createdAt: true,
+      recipe: { select: { id: true, name: true } },
+    },
+    orderBy: { createdAt: 'asc' },
+  });
+  return rows.map((row) => ({
+    kindName: row.kind.name,
+    checked: row.checkedAt !== null,
+    createdAt: row.createdAt,
+    recipe: row.recipe,
+  }));
 }
 
 /** A product category as the API sends it. */

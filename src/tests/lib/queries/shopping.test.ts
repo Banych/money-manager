@@ -14,6 +14,7 @@ vi.mock('@/lib/db', () => ({
 
 import {
   getProductCategories,
+  getShoppingCardRows,
   getShoppingList,
   shoppingListItemInclude,
   toShoppingListItemJson,
@@ -202,5 +203,33 @@ describe('getProductCategories', () => {
       select: { id: true, name: true, sortOrder: true },
       orderBy: { sortOrder: 'asc' },
     });
+  });
+});
+
+describe('getShoppingCardRows', () => {
+  it("reads the household's open rows for the home card", async () => {
+    const createdAt = new Date('2026-12-05T10:00:00.000Z');
+    findMany.mockResolvedValue([
+      {
+        kind: { name: 'Beets' },
+        checkedAt: null,
+        createdAt,
+        recipe: { id: 'r1', name: 'Borscht' },
+      },
+      { kind: { name: 'Milk' }, checkedAt: createdAt, createdAt, recipe: null },
+    ]);
+
+    expect(await getShoppingCardRows('h')).toEqual([
+      {
+        kindName: 'Beets',
+        checked: false,
+        createdAt,
+        recipe: { id: 'r1', name: 'Borscht' },
+      },
+      { kindName: 'Milk', checked: true, createdAt, recipe: null },
+    ]);
+    const args = findMany.mock.calls[0][0];
+    expect(args.where).toEqual({ householdId: 'h', tripId: null });
+    expect(args.orderBy).toEqual({ createdAt: 'asc' });
   });
 });
