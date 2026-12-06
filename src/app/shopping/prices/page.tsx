@@ -1,3 +1,4 @@
+import ShoppingTabs from '@/components/shopping/shopping-tabs';
 import { getAuthSession } from '@/lib/auth';
 import { getPriceIndex } from '@/lib/queries/shopping-prices';
 import { formatUnitPrice } from '@/lib/shopping/prices';
@@ -17,13 +18,8 @@ export default async function PricesPage() {
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-6">
-      <Link
-        href="/shopping"
-        className="text-muted-foreground text-sm"
-      >
-        ← Shopping list
-      </Link>
-      <PageHeading className="mt-2 mb-4">Prices</PageHeading>
+      <PageHeading className="mb-3">Prices</PageHeading>
+      <ShoppingTabs current="prices" />
       {categories.length === 0 ? (
         <p className="text-muted-foreground">
           Nothing here yet: items added to the list show here, and prices come

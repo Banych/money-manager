@@ -1,4 +1,5 @@
 import RecipeListClient from '@/components/recipes/recipe-list-client';
+import ShoppingTabs from '@/components/shopping/shopping-tabs';
 import { Button } from '@/components/ui/button';
 import { getAuthSession } from '@/lib/auth';
 import { getRecipes } from '@/lib/queries/recipes';
@@ -15,13 +16,7 @@ export default async function RecipesPage() {
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-6">
-      <Link
-        href="/shopping"
-        className="text-muted-foreground text-sm"
-      >
-        ← Shopping list
-      </Link>
-      <div className="mt-2 mb-4 flex items-center justify-between gap-3">
+      <div className="mb-3 flex items-center justify-between gap-3">
         <PageHeading>Recipes</PageHeading>
         <Button
           asChild
@@ -33,6 +28,7 @@ export default async function RecipesPage() {
           </Link>
         </Button>
       </div>
+      <ShoppingTabs current="recipes" />
       <RecipeListClient recipes={recipes} />
     </div>
   );

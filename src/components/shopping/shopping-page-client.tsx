@@ -86,7 +86,8 @@ export default function ShoppingPageClient({
   const progress = shoppingProgress(lines, userId);
   const shopping = isShopMode(lines, userId);
   const sections = shopSections(groups, userId);
-  const { data: pendingTrips = [] } = usePendingTrips(initialPendingTrips);
+  // Seeds the pending trips the tab row counts.
+  usePendingTrips(initialPendingTrips);
   const [view, setView] = useListView();
   const [partnerOpen, setPartnerOpen] = useState(false);
 
@@ -185,11 +186,7 @@ export default function ShoppingPageClient({
         Shopping list
       </PageHeading>
       {shopping && <ShoppingHero progress={progress} />}
-      <ShoppingTabs
-        current="list"
-        listCount={lines.length}
-        receiptCount={pendingTrips.length}
-      />
+      <ShoppingTabs current="list" />
 
       {waiting > 0 && (
         <div className="border-shopping bg-shopping/25 text-foreground mb-3 flex items-center justify-between rounded-xl border px-3 py-2 text-sm">
