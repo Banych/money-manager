@@ -63,7 +63,16 @@ and that major ignore: the first run (2026-11-12, right after the config
 merged, not on the Monday) opened zod 3 → 4 as a security update.
 Bring a Dependabot PR that is behind up to date with an `@dependabot rebase`
 comment, not `gh pr update-branch`: Dependabot stops rebasing a PR once someone
-else pushes to it. Its PRs come from branches in this repository, so Vercel
+else pushes to it.
+Every Dependabot PR edits `yarn.lock`, so with up-to-date branches required
+each merge puts the rest behind: merge them one at a time, rebasing each
+(about 5 minutes a PR with CI; 2026-12-05, 10 PRs). Read the title again
+after a rebase: Dependabot re-resolves the version, and the setup-node PR
+went from "4 to 7" to "4 to 6" (PR 63). A rebase can also close a PR that
+fixes an alert as "no longer updatable" while its alert stays open (minimatch, PR 132):
+deleting that entry from `yarn.lock` and running `yarn install` gave the
+same lockfile change, and the alert closed on merge (PR 137).
+Dependabot's PRs come from branches in this repository, so Vercel
 builds their previews with the project's Preview variables: the `nonprod`
 database and a non-production `NEXTAUTH_SECRET`, but production's Google
 client (parked).
