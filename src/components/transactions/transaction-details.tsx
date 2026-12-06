@@ -101,8 +101,8 @@ const TransactionDetails: FC<TransactionDetailsProps> = ({
                   <span
                     className={`text-lg font-semibold ${
                       transaction.type === 'INCOME'
-                        ? 'text-green-600'
-                        : 'text-red-600'
+                        ? 'text-income'
+                        : 'text-destructive'
                     }`}
                   >
                     {transaction.type === 'INCOME' ? '+' : '-'}

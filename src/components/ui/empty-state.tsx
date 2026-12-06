@@ -17,9 +17,9 @@ export default function EmptyState({
 }: EmptyStateProps) {
   return (
     <div className="py-8 text-center">
-      <div className="mx-auto mb-4 h-12 w-12 text-gray-400">{icon}</div>
-      <h3 className="mb-2 text-lg font-medium text-gray-900">{title}</h3>
-      <p className="mb-4 text-gray-500">{description}</p>
+      <div className="text-muted-foreground mx-auto mb-4 h-12 w-12">{icon}</div>
+      <h3 className="text-foreground mb-2 text-lg font-medium">{title}</h3>
+      <p className="text-muted-foreground mb-4">{description}</p>
       {action}
     </div>
   );

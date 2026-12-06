@@ -15,7 +15,7 @@ export default function RecipeListClient({
   const [query, setQuery] = useState('');
 
   if (recipes.length === 0) {
-    return <p className="text-gray-600">No recipes yet.</p>;
+    return <p className="text-muted-foreground">No recipes yet.</p>;
   }
 
   const shown = filterRecipes(recipes, query);
@@ -31,17 +31,21 @@ export default function RecipeListClient({
         className="h-11"
       />
       {shown.length === 0 ? (
-        <p className="text-gray-600">No recipe matches “{query.trim()}”.</p>
+        <p className="text-muted-foreground">
+          No recipe matches “{query.trim()}”.
+        </p>
       ) : (
-        <ul className="divide-y rounded-lg border bg-white">
+        <ul className="bg-card divide-y rounded-lg border">
           {shown.map((recipe) => (
             <li key={recipe.id}>
               <Link
                 href={`/shopping/recipes/${recipe.id}`}
                 className="flex min-h-14 flex-col justify-center px-3 py-2"
               >
-                <span className="font-medium text-gray-900">{recipe.name}</span>
-                <span className="text-sm text-gray-500">
+                <span className="text-foreground font-medium">
+                  {recipe.name}
+                </span>
+                <span className="text-muted-foreground text-sm">
                   Serves {recipe.servings} · {recipe.ingredientCount}{' '}
                   {recipe.ingredientCount === 1 ? 'ingredient' : 'ingredients'}
                 </span>

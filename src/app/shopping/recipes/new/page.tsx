@@ -13,11 +13,13 @@ export default async function NewRecipePage() {
     <div className="container mx-auto max-w-2xl px-4 py-6">
       <Link
         href="/shopping/recipes"
-        className="text-sm text-gray-500"
+        className="text-muted-foreground text-sm"
       >
         ← Recipes
       </Link>
-      <h1 className="mt-2 mb-4 text-2xl font-bold text-gray-900">New recipe</h1>
+      <h1 className="text-foreground mt-2 mb-4 text-2xl font-bold">
+        New recipe
+      </h1>
       <RecipeForm categories={categories} />
     </div>
   );

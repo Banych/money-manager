@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (@media (prefers-color-scheme: dark));
 
 @theme inline {
   --color-background: var(--background);
@@ -11,6 +11,7 @@
   --color-shopping-foreground: var(--shopping-foreground);
   --color-income: var(--income);
   --color-rise: var(--rise);
+  --color-link: var(--link);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -63,7 +64,7 @@
   --muted-foreground: #6b6f7a;
   --accent: #eceef2;
   --accent-foreground: #000000;
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: #c10007;
   --destructive-foreground: #ffffff;
   --border: #e3e5ea;
   --input: #e3e5ea;
@@ -85,50 +86,60 @@
   --shopping-foreground: #000000;
   --income: #167c44;
   --rise: #c2410c;
+  /* Text in the primary colour on cards; the fill stays --primary. */
+  --link: #1f3bd9;
 }
 
-.dark {
-  --background: #111318;
-  --foreground: #f4f5f7;
-  --card: #1b1e26;
-  --card-foreground: #f4f5f7;
-  --popover: #1b1e26;
-  --popover-foreground: #f4f5f7;
-  --primary: #4c66f0;
-  --primary-foreground: #ffffff;
-  --secondary: #262a34;
-  --secondary-foreground: #f4f5f7;
-  --muted: #262a34;
-  --muted-foreground: #9aa0ad;
-  --accent: #262a34;
-  --accent-foreground: #f4f5f7;
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: #ffffff;
-  --border: #2c303b;
-  --input: #2c303b;
-  --ring: #4c66f0;
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
-  --shopping: #ffd43b;
-  --shopping-foreground: #000000;
-  --income: #3fbf74;
-  --rise: #f08a4b;
+/* Dark mode follows the phone (redesign spec). */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #111318;
+    --foreground: #f4f5f7;
+    --card: #1b1e26;
+    --card-foreground: #f4f5f7;
+    --popover: #1b1e26;
+    --popover-foreground: #f4f5f7;
+    --primary: #4c66f0;
+    --primary-foreground: #ffffff;
+    --secondary: #262a34;
+    --secondary-foreground: #f4f5f7;
+    --muted: #262a34;
+    --muted-foreground: #9aa0ad;
+    --accent: #262a34;
+    --accent-foreground: #f4f5f7;
+    --destructive: oklch(0.704 0.191 22.216);
+    /* Dark ink: white on the light dark-mode red is 2.9:1. */
+    --destructive-foreground: #111318;
+    --border: #2c303b;
+    --input: #2c303b;
+    --ring: #4c66f0;
+    --chart-1: oklch(0.488 0.243 264.376);
+    --chart-2: oklch(0.696 0.17 162.48);
+    --chart-3: oklch(0.769 0.188 70.08);
+    --chart-4: oklch(0.627 0.265 303.9);
+    --chart-5: oklch(0.645 0.246 16.439);
+    --sidebar: oklch(0.205 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.488 0.243 264.376);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.556 0 0);
+    --shopping: #ffd43b;
+    --shopping-foreground: #000000;
+    --income: #3fbf74;
+    --rise: #f08a4b;
+    --link: #8597ff;
+  }
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+  :root {
+    color-scheme: light dark;
   }
   body {
     @apply bg-background text-foreground;

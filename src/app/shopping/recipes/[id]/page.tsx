@@ -23,17 +23,19 @@ export default async function RecipePage({
     <div className="container mx-auto max-w-2xl px-4 py-6">
       <Link
         href="/shopping/recipes"
-        className="text-sm text-gray-500"
+        className="text-muted-foreground text-sm"
       >
         ← Recipes
       </Link>
-      <h1 className="mt-2 text-2xl font-bold text-gray-900">{recipe.name}</h1>
-      <p className="mb-4 text-sm text-gray-500">Serves {recipe.servings}</p>
+      <h1 className="text-foreground mt-2 text-2xl font-bold">{recipe.name}</h1>
+      <p className="text-muted-foreground mb-4 text-sm">
+        Serves {recipe.servings}
+      </p>
 
-      <h2 className="mb-2 text-sm font-semibold tracking-wide text-gray-500 uppercase">
+      <h2 className="text-muted-foreground mb-2 text-sm font-semibold tracking-wide uppercase">
         Ingredients
       </h2>
-      <ul className="mb-6 divide-y rounded-lg border bg-white">
+      <ul className="bg-card mb-6 divide-y rounded-lg border">
         {recipe.ingredients.map((item) => {
           const amount = formatQuantity(item.quantity, item.unit);
           return (
@@ -42,13 +44,15 @@ export default async function RecipePage({
               className="flex min-h-12 flex-col justify-center px-3 py-2"
             >
               <span className="flex justify-between gap-3">
-                <span className="font-medium text-gray-900">
+                <span className="text-foreground font-medium">
                   {item.kindName}
                 </span>
-                {amount && <span className="text-gray-700">{amount}</span>}
+                {amount && <span className="text-foreground">{amount}</span>}
               </span>
               {item.note && (
-                <span className="text-sm text-gray-500">{item.note}</span>
+                <span className="text-muted-foreground text-sm">
+                  {item.note}
+                </span>
               )}
             </li>
           );
@@ -57,10 +61,10 @@ export default async function RecipePage({
 
       {recipe.method && (
         <>
-          <h2 className="mb-2 text-sm font-semibold tracking-wide text-gray-500 uppercase">
+          <h2 className="text-muted-foreground mb-2 text-sm font-semibold tracking-wide uppercase">
             Method
           </h2>
-          <p className="mb-6 whitespace-pre-wrap text-gray-800">
+          <p className="text-foreground mb-6 whitespace-pre-wrap">
             {recipe.method}
           </p>
         </>

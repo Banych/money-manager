@@ -120,15 +120,15 @@ export default function ReceiptPageClient({
     <div className="container mx-auto max-w-2xl px-4 py-6">
       <button
         type="button"
-        className="min-h-11 text-sm text-gray-500"
+        className="text-muted-foreground min-h-11 text-sm"
         onClick={finishReceipt}
       >
         ← Shopping list
       </button>
-      <h1 className="mt-2 text-2xl font-bold text-gray-900">
+      <h1 className="text-foreground mt-2 text-2xl font-bold">
         {receipt.shop.name}
       </h1>
-      <p className="text-sm text-gray-600">
+      <p className="text-muted-foreground text-sm">
         {receipt.payment
           ? `${formatDateTime(receipt.payment.date)} · paid ${money(receipt.payment.amount)} from ${receipt.payment.account.name}`
           : 'Payment deleted: prices are kept but not compared.'}
@@ -136,13 +136,13 @@ export default function ReceiptPageClient({
       {receipt.payment && (
         <Link
           href={`/transactions/${receipt.payment.transactionId}`}
-          className="text-sm text-gray-700 underline underline-offset-4"
+          className="text-foreground text-sm underline underline-offset-4"
         >
           Open the expense
         </Link>
       )}
 
-      <ul className="mt-4 divide-y rounded-lg border bg-white">
+      <ul className="bg-card mt-4 divide-y rounded-lg border">
         {receipt.lines.map((line) => (
           <ReceiptLineRow
             key={line.id}
@@ -166,7 +166,7 @@ export default function ReceiptPageClient({
       </div>
 
       {receipt.totals && receipt.payment && (
-        <div className="mt-4 rounded-lg border bg-white p-3 text-sm">
+        <div className="bg-card mt-4 rounded-lg border p-3 text-sm">
           <div className="flex justify-between">
             <span>Items</span>
             <span>{money(receipt.totals.itemsTotal)}</span>
@@ -178,7 +178,7 @@ export default function ReceiptPageClient({
           <div
             className={cn(
               'flex justify-between font-medium',
-              difference !== 0 && 'text-amber-700'
+              difference !== 0 && 'text-rise'
             )}
           >
             <span className="flex items-center gap-1">
@@ -188,7 +188,7 @@ export default function ReceiptPageClient({
             <span>{money(difference)}</span>
           </div>
           {receipt.totals.unpriced > 0 && (
-            <p className="mt-1 text-gray-500">
+            <p className="text-muted-foreground mt-1">
               {receipt.totals.unpriced} without a price yet.
             </p>
           )}
