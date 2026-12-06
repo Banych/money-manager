@@ -179,9 +179,11 @@ cookie (2026-12-04); these need a real browser and two phones.
 - [ ] "Quantity and note": the quantity field opens the decimal keypad;
       "1,5" kg is accepted and shows as "1.5 kg"; "1.2345" shows the error
       and Add stays disabled.
-- [x] Your partner's tick shows on your phone as theirs (passed 2026-12-06 in the recipe phone run).
+- [x] Your partner's tick shows on your phone as theirs (passed
+      2026-12-06 in the recipe phone run).
 - [ ] Tick and untick your own item (the row strikes through and back).
-      Your partner's tick shows "✓ <their name>" and its button does nothing.
+      Your partner's tick is labelled "✓ <their name>" and tapping it does
+      nothing.
 - [ ] Two phones: an item added on one appears on the other within about
       15 seconds with the page open, and at once on returning to the app.
 - [x] Delete a one-row item: it disappears at once and the toast offers
@@ -240,7 +242,8 @@ The queue was run against `nonprod` from the phone through the real
 modules (2026-12-04: send in order, resend without duplicates); these need
 a phone in airplane mode.
 
-- [x] Ticks made in airplane mode all arrive after reconnecting (passed 2026-12-06 in the recipe phone run).
+- [x] Ticks made in airplane mode all arrive after reconnecting (passed
+      2026-12-06 in the recipe phone run).
 - [ ] Open the list, switch on airplane mode: tick and untick items, add
       "bread"; each shows at once, with "N changes waiting to send".
 - [ ] Still offline, tick "bread" and Finish trip: only "Log it now" is
