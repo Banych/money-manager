@@ -135,6 +135,13 @@ hard-coded grey is left anywhere (shopping included). The order is now
 1 Base, 2 Home, 3 Spending, 5 Report, 6 Accounts list, 4 Shopping (with the
 dark-mode switch), 7 Balance check; the numbers below are names, not the
 order.
+Revised again 2026-12-06 (Vlad): the recipes work merged, so Shopping went
+next, without the dark-mode switch: 182 palette colours were left in 42
+files, most outside shopping. The order is now 1, 2, 3, 4 Shopping,
+5 Report, 6 Accounts list, then a final PR that clears the remaining
+hard-coded colours and switches dark mode on (the media query and
+`themeColor` per scheme); 7 Balance check needs its own spec and a
+production migration first.
 
 1. **Base.** (As built, 2026-12-05: the shared pieces below go into the
    screen PR that first uses them, and dark mode's switch to the media query
