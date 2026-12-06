@@ -71,7 +71,11 @@ merge of the PR that carries them.
 
 **Second PR (the drop).**
 
-- A migration `<timestamp>_drop_purchase_line_list_item` that drops the
+- A migration `<timestamp>_drop_purchase_line_list_item` that first refills
+  any row whose `purchaseLineId` is still null from the old link (the
+  recipes migration's backfill, rerun: a trip finished on `prod` between
+  that migration and the recipes deploy was written by the old code, which
+  set only `listItemId`; plan-checker finding, 2026-12-06), then drops the
   foreign key, the unique index and the column, in that order. The SQL is
   what `prisma migrate diff` gives between the two schema files (no
   database needed); hand-checked so that it touches nothing else (the
@@ -81,9 +85,10 @@ merge of the PR that carries them.
   three objects and nothing else.
 - `scripts/migration-checks/<migration name>.cjs`, read-only in one
   transaction like the recipes one:
-  - before: the number of lines with a `listItemId`, and how many of them
-    their row does not link back through `purchaseLineId` (expected 0; a
-    non-zero count stops the run, and Vlad does not type `deploy`);
+  - before: among lines with a `listItemId`, how many rows are unfilled
+    (`purchaseLineId` null, which the migration refills) and how many
+    conflict (`purchaseLineId` set to another line; expected 0, and a
+    non-zero count stops the run, so Vlad does not type `deploy`);
   - after: the column, the index and the foreign key are absent (each
     expected 0), and the number of receipt lines, to compare with "before".
 - Applied to `nonprod` first with `yarn prisma migrate deploy`, checks run
