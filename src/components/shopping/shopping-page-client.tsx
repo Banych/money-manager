@@ -2,8 +2,10 @@
 
 import AddListItemForm from '@/components/shopping/add-list-item-form';
 import FinishTripDialog from '@/components/shopping/finish-trip-dialog';
-import PendingTrips from '@/components/shopping/pending-trips';
+import ShoppingHero from '@/components/shopping/shopping-hero';
 import ShoppingListLine from '@/components/shopping/shopping-list-line';
+import ShoppingListTile from '@/components/shopping/shopping-list-tile';
+import ShoppingTabs from '@/components/shopping/shopping-tabs';
 import { Button } from '@/components/ui/button';
 import EmptyState from '@/components/ui/empty-state';
 import { useAccounts } from '@/hooks/useAccounts';
@@ -17,17 +19,28 @@ import {
   useProductCategories,
   useShoppingList,
 } from '@/hooks/useShoppingList';
-import { useShops } from '@/hooks/useShoppingTrips';
+import { usePendingTrips, useShops } from '@/hooks/useShoppingTrips';
+import { useListView } from '@/hooks/useListView';
+import { aisleColor } from '@/lib/colors';
+import { cn } from '@/lib/utils';
 import { applyQueueToList } from '@/lib/shopping/offline-queue';
 import type {
   ProductCategoryJson,
   ShoppingListItemJson,
 } from '@/lib/queries/shopping';
 import type { PendingTripJson } from '@/lib/queries/shopping-trips';
-import { groupShoppingList } from '@/lib/shopping/list-view';
-import { ShoppingCart } from 'lucide-react';
-import Link from 'next/link';
-import { useState } from 'react';
+import {
+  groupShoppingList,
+  type ShoppingListLine as Line,
+} from '@/lib/shopping/list-view';
+import {
+  basketLabel,
+  isShopMode,
+  shoppingProgress,
+  shopSections,
+} from '@/lib/shopping/shop-view';
+import { ChevronDown, LayoutGrid, List, ShoppingCart } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 interface ShoppingPageClientProps {
   userId: string;
@@ -38,7 +51,12 @@ interface ShoppingPageClientProps {
   initialPendingTrips: PendingTripJson[];
 }
 
-/** The shared shopping list: add at the top, sections by category below. */
+/**
+ * The shared shopping list (UI redesign, Shopping): tabs, the add form, the
+ * list by aisle as rows or tiles; in shop mode (an own tick not on a trip)
+ * the cobalt progress block, your basket, the partner's collapsed, and
+ * "Finish trip" kept at the bottom.
+ */
 export default function ShoppingPageClient({
   userId,
   userName,
@@ -64,40 +82,121 @@ export default function ShoppingPageClient({
 
   const groups = groupShoppingList(items);
   const lines = groups.flatMap((group) => group.lines);
-  // Counted in lines, as the list shows them (one line per kind).
-  const ticked = lines.filter((line) => line.checked).length;
-  // A trip takes only your own ticks (shopping spec, both shopping at once).
-  const myTicked = lines.filter(
-    (line) => line.checked && line.checkedById === userId
-  ).length;
+  const progress = shoppingProgress(lines, userId);
+  const shopping = isShopMode(lines, userId);
+  const sections = shopSections(groups, userId);
+  const { data: pendingTrips = [] } = usePendingTrips(initialPendingTrips);
+  const [view, setView] = useListView();
+  const [partnerOpen, setPartnerOpen] = useState(false);
+
+  // Entering shop mode puts the cobalt block above the list, and leaving it
+  // takes the block away: scroll by the same amount, so the list stays under
+  // the finger and a quick second tap lands on the line it was meant for.
+  const listRef = useRef<HTMLDivElement>(null);
+  const listOffset = useRef<{ shopping: boolean; offset: number } | null>(null);
+  // The scroll position as of the last scroll event, so the effect below
+  // starts from where the page was before this render changed it.
+  const lastScroll = useRef(0);
+  useEffect(() => {
+    const track = () => {
+      lastScroll.current = window.scrollY;
+    };
+    track();
+    window.addEventListener('scroll', track, { passive: true });
+    return () => window.removeEventListener('scroll', track);
+  }, []);
+  useLayoutEffect(() => {
+    const node = listRef.current;
+    if (!node) {
+      // An empty list: nothing to hold in place, and an old offset must not
+      // carry over to the list that comes back.
+      listOffset.current = null;
+      return;
+    }
+    const offset = () => node.getBoundingClientRect().top + window.scrollY;
+    const previous = listOffset.current;
+    if (previous && previous.shopping !== shopping) {
+      // An absolute position from before this render: at the end of the
+      // page the browser has already pulled the scroll back to the shorter
+      // page, and its scroll anchoring may have moved it too. Anchoring stays
+      // on for everything else (a banner above the list, the partner's lines).
+      window.scrollTo(0, lastScroll.current + offset() - previous.offset);
+      lastScroll.current = window.scrollY;
+    }
+    listOffset.current = { shopping, offset: offset() };
+  });
+
+  const renderLines = (sectionLines: Line[]) =>
+    view === 'tiles' ? (
+      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+        {sectionLines.map((line) => (
+          <ShoppingListTile
+            key={line.key}
+            line={line}
+            userId={userId}
+          />
+        ))}
+      </ul>
+    ) : (
+      <ul className="bg-card divide-y rounded-2xl border">
+        {sectionLines.map((line) => (
+          <ShoppingListLine
+            key={line.key}
+            line={line}
+            userId={userId}
+            onDeleteItem={(item) => deleteItem(item)}
+          />
+        ))}
+      </ul>
+    );
+
+  const section = (
+    key: string,
+    label: string,
+    dot: string,
+    sectionLines: Line[]
+  ) => (
+    <section
+      key={key}
+      aria-labelledby={`shopping-group-${key}`}
+    >
+      <h2
+        id={`shopping-group-${key}`}
+        className="mb-2 flex items-center gap-2 text-sm font-bold"
+      >
+        <span
+          aria-hidden
+          className="h-2.5 w-2.5 shrink-0 rounded-sm"
+          style={{ background: dot }}
+        />
+        <span className="flex-1">{label}</span>
+        <span className="text-muted-foreground font-medium">
+          {sectionLines.length}
+        </span>
+      </h2>
+      {renderLines(sectionLines)}
+    </section>
+  );
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-6">
-      <div className="mb-4 flex items-baseline justify-between">
-        <div className="flex items-baseline gap-3">
-          <h1 className="text-2xl font-bold text-gray-900">Shopping list</h1>
-          <Link
-            href="/shopping/prices"
-            className="inline-flex min-h-11 items-center text-sm font-medium text-gray-700 underline underline-offset-4"
-          >
-            Prices
-          </Link>
-          <Link
-            href="/shopping/recipes"
-            className="inline-flex min-h-11 items-center text-sm font-medium text-gray-700 underline underline-offset-4"
-          >
-            Recipes
-          </Link>
-        </div>
-        {lines.length > 0 && (
-          <p className="text-sm text-gray-500">
-            {ticked} of {lines.length} ticked
-          </p>
+      <h1
+        className={cn(
+          'mb-3 text-3xl font-extrabold [font-stretch:75%]',
+          shopping && 'sr-only'
         )}
-      </div>
+      >
+        Shopping list
+      </h1>
+      {shopping && <ShoppingHero progress={progress} />}
+      <ShoppingTabs
+        current="list"
+        listCount={lines.length}
+        receiptCount={pendingTrips.length}
+      />
 
       {waiting > 0 && (
-        <div className="mb-3 flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <div className="border-shopping bg-shopping/25 text-foreground mb-3 flex items-center justify-between rounded-xl border px-3 py-2 text-sm">
           <span>
             {waiting} {waiting === 1 ? 'change' : 'changes'} waiting to send
           </span>
@@ -115,7 +214,7 @@ export default function ShoppingPageClient({
         change.type === 'finish' ? (
           <p
             key={change.id}
-            className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+            className="border-shopping bg-shopping/25 text-foreground mb-3 rounded-xl border px-3 py-2 text-sm"
           >
             Trip at {change.shopName}: waiting to send.
           </p>
@@ -133,7 +232,7 @@ export default function ShoppingPageClient({
           <div
             key={failed.id}
             role="alert"
-            className="mb-3 space-y-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900"
+            className="border-destructive/40 bg-destructive/10 text-foreground mb-3 space-y-2 rounded-xl border px-3 py-2 text-sm"
           >
             <p>
               The trip at {failed.shopName} made without signal was not saved:{' '}
@@ -195,23 +294,39 @@ export default function ShoppingPageClient({
         items={items}
       />
 
-      {myTicked > 0 && (
-        <Button
-          type="button"
-          className="mt-4 h-11 w-full"
-          onClick={() => setFinishing(true)}
+      {lines.length > 0 && (
+        <div
+          role="group"
+          aria-label="Show the list as"
+          className="mt-4 flex justify-end gap-1"
         >
-          Finish trip ({myTicked})
-        </Button>
+          {(
+            [
+              ['rows', 'Rows', List],
+              ['tiles', 'Tiles', LayoutGrid],
+            ] as const
+          ).map(([value, label, Icon]) => (
+            <Button
+              key={value}
+              type="button"
+              variant={view === value ? 'secondary' : 'ghost'}
+              className="h-11 gap-1.5"
+              aria-pressed={view === value}
+              onClick={() => setView(value)}
+            >
+              <Icon className="h-4 w-4" />
+              {label}
+            </Button>
+          ))}
+        </div>
       )}
+
       <FinishTripDialog
         userId={userId}
         open={finishing}
         onOpenChange={setFinishing}
-        tickedCount={myTicked}
+        tickedCount={progress.mine}
       />
-
-      <PendingTrips initialTrips={initialPendingTrips} />
 
       {groups.length === 0 ? (
         <EmptyState
@@ -219,31 +334,89 @@ export default function ShoppingPageClient({
           title="Nothing on the list"
           description="Add what the household needs above; it shows up on both phones."
         />
-      ) : (
-        <div className="mt-6 space-y-6">
-          {groups.map((group) => (
-            <section
-              key={group.key}
-              aria-labelledby={`shopping-group-${group.key}`}
-            >
-              <h2
-                id={`shopping-group-${group.key}`}
-                className="mb-2 text-sm font-semibold tracking-wide text-gray-500 uppercase"
-              >
-                {group.label}
-              </h2>
-              <ul className="divide-y rounded-lg border bg-white">
-                {group.lines.map((line) => (
-                  <ShoppingListLine
-                    key={line.key}
-                    line={line}
-                    userId={userId}
-                    onDeleteItem={(item) => deleteItem(item)}
+      ) : shopping ? (
+        <div
+          ref={listRef}
+          className="mt-2 space-y-6"
+        >
+          {sections.aisles.length > 0 ? (
+            sections.aisles.map((group) =>
+              section(
+                group.key,
+                group.label,
+                aisleColor(group.label),
+                group.lines
+              )
+            )
+          ) : (
+            <p className="text-muted-foreground">Everything is in a basket.</p>
+          )}
+          {section('mine', 'Your basket', 'var(--primary)', sections.mine)}
+          {sections.partner.length > 0 && (
+            <section aria-labelledby="shopping-group-partner">
+              <h2 id="shopping-group-partner">
+                <button
+                  type="button"
+                  aria-expanded={partnerOpen}
+                  aria-controls="shopping-partner-lines"
+                  onClick={() => setPartnerOpen((open) => !open)}
+                  className="flex min-h-11 w-full items-center gap-2 text-sm font-bold"
+                >
+                  <span
+                    aria-hidden
+                    className="bg-shopping h-2.5 w-2.5 shrink-0 rounded-sm"
                   />
-                ))}
-              </ul>
+                  <span className="flex-1 text-left">
+                    {basketLabel(progress.partnerName)}
+                  </span>
+                  <span className="text-muted-foreground font-medium">
+                    {sections.partner.length}
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      'text-muted-foreground h-4 w-4 transition-transform',
+                      partnerOpen && 'rotate-180'
+                    )}
+                  />
+                </button>
+              </h2>
+              <div
+                id="shopping-partner-lines"
+                hidden={!partnerOpen}
+              >
+                {renderLines(sections.partner)}
+              </div>
             </section>
-          ))}
+          )}
+        </div>
+      ) : (
+        <div
+          ref={listRef}
+          className="mt-2 space-y-6"
+        >
+          {groups.map((group) =>
+            section(
+              group.key,
+              group.label,
+              aisleColor(group.label),
+              group.lines
+            )
+          )}
+        </div>
+      )}
+
+      {progress.mine > 0 && (
+        <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 mt-6 md:bottom-4">
+          <Button
+            type="button"
+            className="h-14 w-full justify-between rounded-2xl px-5 text-base font-bold shadow-lg"
+            onClick={() => setFinishing(true)}
+          >
+            <span>Finish trip</span>
+            <span>
+              {progress.mine} {progress.mine === 1 ? 'item' : 'items'} →
+            </span>
+          </Button>
         </div>
       )}
     </div>
