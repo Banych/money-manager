@@ -217,7 +217,8 @@ its pre-commit hook, and GitHub secret scanning, and keeps all of them.
   risk on iOS).
 - Done 2026-12-03 (PR 105); installed and signed in on Android on
   2026-12-03. The iPhone install and sign-in are left to the dry run (no
-  separate iPhone pass, 2026-12-04).
+  separate iPhone pass, 2026-12-04); both passed there on 2026-12-06, on the
+  partner's iPhone.
 
 ### Week 4: monthly report and dry run
 
@@ -236,6 +237,9 @@ its pre-commit hook, and GitHub secret scanning, and keeps all of them.
 
 - Both partners install the app, sign in and log 3 transactions each.
 - Every problem found is either fixed or recorded with a decision.
+- Done 2026-12-06 (Vlad's report): both partners installed the app, signed
+  in on their own phones (the partner's is the iPhone) and logged 3
+  transactions each. It found no problem not already fixed or parked.
 
 ## Milestone 2: the trial (4 weeks, ~2026-12-09 to ~2027-01-06)
 
