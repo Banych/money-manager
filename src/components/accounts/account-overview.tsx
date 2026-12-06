@@ -45,7 +45,7 @@ export default function AccountOverview({ account }: AccountOverviewProps) {
           <div className="flex flex-row flex-wrap items-center justify-between gap-3">
             <div className="flex items-center space-x-3">
               <div className="bg-primary/10 flex h-12 w-12 items-center justify-center rounded-full">
-                <Icon className="text-primary h-6 w-6" />
+                <Icon className="text-link h-6 w-6" />
               </div>
               <div>
                 <CardTitle className="text-xl">
@@ -139,7 +139,7 @@ export default function AccountOverview({ account }: AccountOverviewProps) {
           stats && (
             <div className="grid grid-cols-2 gap-4">
               <div className="bg-muted/50 flex flex-col items-center justify-center rounded-lg p-2 text-center">
-                <div className="text-primary text-2xl font-bold">
+                <div className="text-link text-2xl font-bold">
                   {stats.transactionsCount}
                 </div>
                 <div className="text-muted-foreground text-sm">
@@ -147,7 +147,7 @@ export default function AccountOverview({ account }: AccountOverviewProps) {
                 </div>
               </div>
               <div className="bg-muted/50 flex flex-col items-center justify-center rounded-lg p-2 text-center">
-                <div className="text-primary text-2xl font-bold">
+                <div className="text-link text-2xl font-bold">
                   {formatMoney(
                     stats.averageTransaction,
                     accountData?.currency || account.currency
@@ -158,7 +158,7 @@ export default function AccountOverview({ account }: AccountOverviewProps) {
                 </div>
               </div>
               <div className="bg-muted/50 flex flex-col items-center justify-center rounded-lg p-2 text-center">
-                <div className="text-primary text-2xl font-bold">
+                <div className="text-link text-2xl font-bold">
                   {formatMoney(
                     stats.monthlyIncome,
                     accountData?.currency || account.currency
@@ -170,7 +170,7 @@ export default function AccountOverview({ account }: AccountOverviewProps) {
                 </div>
               </div>
               <div className="bg-muted/50 flex flex-col items-center justify-center rounded-lg p-2 text-center">
-                <div className="text-primary text-2xl font-bold">
+                <div className="text-link text-2xl font-bold">
                   {formatMoney(
                     stats.monthlyExpenses,
                     accountData?.currency || account.currency

@@ -1,5 +1,6 @@
 'use client';
 
+import { categoryColor, readableTextOn } from '@/lib/colors';
 import { formatMoney } from '@/lib/format-money';
 import { Badge } from '@/components/ui/badge';
 import { TransactionType } from '@/generated/prisma';
@@ -52,13 +53,11 @@ const TransactionListItem = forwardRef<HTMLLIElement, TransactionListItemProps>(
         <ArrowDownIcon className="text-destructive h-4 w-4" />
       );
 
-    const getCategoryColor = (categoryName?: string) => {
-      const income = ['Income', 'Salary', 'Freelance'];
-      if (categoryName && income.includes(categoryName))
-        return 'bg-income/10 text-income';
-      if (categoryName === 'Healthcare')
-        return 'bg-destructive/10 text-destructive';
-      return 'bg-muted text-muted-foreground';
+    // The category's colour, as on the redesigned screens.
+    const background = categoryColor(transaction.category, transaction.type);
+    const categoryStyle = {
+      background,
+      color: readableTextOn(background),
     };
 
     if (!displayAccount) {
@@ -129,10 +128,8 @@ const TransactionListItem = forwardRef<HTMLLIElement, TransactionListItemProps>(
                 <div className="mt-1">
                   <Badge
                     variant="secondary"
-                    className={cn(
-                      'text-xs',
-                      getCategoryColor(transaction.category)
-                    )}
+                    className="border-transparent text-xs"
+                    style={categoryStyle}
                   >
                     {transaction.category}
                   </Badge>
@@ -156,10 +153,8 @@ const TransactionListItem = forwardRef<HTMLLIElement, TransactionListItemProps>(
                 {transaction.category && (
                   <Badge
                     variant="secondary"
-                    className={cn(
-                      'flex-shrink-0 text-xs',
-                      getCategoryColor(transaction.category)
-                    )}
+                    className="flex-shrink-0 border-transparent text-xs"
+                    style={categoryStyle}
                   >
                     {transaction.category}
                   </Badge>

@@ -504,10 +504,16 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `next/font` with its width axis (`font-stretch` works), tabular figures on
   `body`. Category and aisle colours are `src/constants/colors.ts`, looked up
   with `categoryColor()` and `aisleColor()` (`src/lib/colors.ts`), with
-  `readableTextOn()` for text on them. Dark tokens exist under `.dark`, which
-  nothing sets: the last screen PR switches the variant to the media query
-  once no hard-coded `text-gray-*`/`bg-white` is left. Use tokens, never
-  Tailwind palette colours, in new code.
+  `readableTextOn()` for text on them. Dark mode follows the phone: the dark
+  tokens sit under `@media (prefers-color-scheme: dark)`, the `dark:`
+  variant is that media query, and `themeColor` is set per scheme in the
+  root layout. Text in the primary colour is `text-link` (cobalt in light,
+  `#8597FF` in dark, where cobalt on the dark card is 3.5:1); `text-primary`
+  stays only on a white chip over the cobalt hero. The dialog scrims keep
+  `bg-black/50` on purpose. Use tokens, never Tailwind palette colours, in
+  new code; a colour that comes from data (a category, an aisle, an
+  account) is an inline style with `readableTextOn()` for its text. To
+  check a screen in dark, give Playwright's context `colorScheme: 'dark'`.
 - The add-transaction form (`create-transaction-form.tsx`) is tuned for
   phones: the amount is a text input with `inputMode="decimal"` that starts
   empty (`parseAmountInput()` takes a comma too), type is a two-button

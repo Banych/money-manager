@@ -68,8 +68,12 @@ export const metadata: Metadata = {
   },
 };
 
+// The browser bar: cobalt in light mode, the dark ground in dark mode.
 export const viewport: Viewport = {
-  themeColor: APP_ICON_BACKGROUND,
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: APP_ICON_BACKGROUND },
+    { media: '(prefers-color-scheme: dark)', color: '#111318' },
+  ],
 };
 
 export default function RootLayout({

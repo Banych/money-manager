@@ -10,10 +10,11 @@ import type { CurrencyBalance } from '@/lib/transactions/totals';
 
 /**
  * Account colours: derived from the id, so no schema change is needed. Each
- * is at least 3:1 against the white card, so the balance line shows.
+ * is at least 3:1 against both the white and the dark card, so the balance
+ * line shows in either.
  */
 export const ACCOUNT_PALETTE = [
-  '#1F3BD9',
+  '#4C66F0',
   '#1E8A50',
   '#D9622B',
   '#6B57E8',

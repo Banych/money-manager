@@ -158,7 +158,7 @@ function SignInContent() {
         {/* Features */}
         <div className="mt-8 space-y-4">
           <div className="text-muted-foreground flex items-center space-x-3">
-            <Shield className="text-primary h-5 w-5" />
+            <Shield className="text-link h-5 w-5" />
             <span className="text-sm">Secure authentication with Google</span>
           </div>
           <div className="text-muted-foreground flex items-center space-x-3">
@@ -166,11 +166,11 @@ function SignInContent() {
             <span className="text-sm">Manage multiple financial accounts</span>
           </div>
           <div className="text-muted-foreground flex items-center space-x-3">
-            <ChartPie className="text-primary h-5 w-5" />
+            <ChartPie className="text-link h-5 w-5" />
             <span className="text-sm">Monthly report by category</span>
           </div>
           <div className="text-muted-foreground flex items-center space-x-3">
-            <ShoppingCart className="text-primary h-5 w-5" />
+            <ShoppingCart className="text-link h-5 w-5" />
             <span className="text-sm">
               Shared shopping list, with prices from your receipts
             </span>

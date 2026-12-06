@@ -39,7 +39,7 @@ export default function Home() {
             <Card className="transition-shadow hover:shadow-lg">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Wallet className="text-primary h-5 w-5" />
+                  <Wallet className="text-link h-5 w-5" />
                   Financial Accounts
                 </CardTitle>
                 <CardDescription>
@@ -81,7 +81,7 @@ export default function Home() {
             <Card className="transition-shadow hover:shadow-lg">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <ChartPie className="text-primary h-5 w-5" />
+                  <ChartPie className="text-link h-5 w-5" />
                   Monthly Report
                 </CardTitle>
                 <CardDescription>
@@ -102,7 +102,7 @@ export default function Home() {
             <Card className="transition-shadow hover:shadow-lg">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <ShoppingCart className="text-primary h-5 w-5" />
+                  <ShoppingCart className="text-link h-5 w-5" />
                   Shopping List
                 </CardTitle>
                 <CardDescription>

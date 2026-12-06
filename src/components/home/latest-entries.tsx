@@ -28,7 +28,7 @@ export default function LatestEntries({
         </h2>
         <Link
           href="/transactions"
-          className="text-primary flex min-h-11 items-center px-2 text-sm font-semibold"
+          className="text-link flex min-h-11 items-center px-2 text-sm font-semibold"
         >
           All
         </Link>

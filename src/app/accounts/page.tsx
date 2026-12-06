@@ -83,7 +83,7 @@ export default async function AccountsPage() {
 
         <Link
           href="/accounts/new"
-          className="text-primary border-border flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-dashed font-semibold"
+          className="text-link border-border flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-dashed font-semibold"
         >
           <Plus
             aria-hidden
