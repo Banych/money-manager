@@ -68,7 +68,9 @@ export default function RecentTransactions({
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-red-600">Failed to load transactions.</p>
+          <p className="text-destructive text-sm">
+            Failed to load transactions.
+          </p>
         </CardContent>
       </Card>
     );

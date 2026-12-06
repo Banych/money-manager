@@ -116,9 +116,9 @@ export default function AddReceiptLineForm({
     <form
       onSubmit={submit}
       aria-label="Add a line"
-      className="space-y-2 rounded-lg border bg-white p-3"
+      className="bg-card space-y-2 rounded-lg border p-3"
     >
-      <p className="text-sm font-medium text-gray-700">Not on the list</p>
+      <p className="text-foreground text-sm font-medium">Not on the list</p>
       <Input
         value={kindText}
         onChange={(event) => {

@@ -53,7 +53,7 @@ function ModalErrorBoundary({ children, fallback }: ModalErrorBoundaryProps) {
       fallback || (
         <div className="flex items-center justify-center p-8">
           <div className="text-center">
-            <p className="mb-2 text-red-600">
+            <p className="text-destructive mb-2">
               Something went wrong with the modal.
             </p>
             <BackButton label="Go Back" />

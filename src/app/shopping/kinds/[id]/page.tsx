@@ -39,19 +39,19 @@ export default async function KindPricesPage({
     cn(
       'inline-flex min-h-11 items-center rounded-full border px-3 text-sm',
       active
-        ? 'border-gray-900 bg-gray-900 text-white'
-        : 'bg-white text-gray-700'
+        ? 'border-foreground bg-foreground text-background'
+        : 'bg-card text-foreground'
     );
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-6">
       <Link
         href="/shopping/prices"
-        className="text-sm text-gray-500"
+        className="text-muted-foreground text-sm"
       >
         ← Prices
       </Link>
-      <h1 className="mt-2 mb-4 text-2xl font-bold text-gray-900">
+      <h1 className="text-foreground mt-2 mb-4 text-2xl font-bold">
         {comparison.kind.name}
       </h1>
 
@@ -79,7 +79,7 @@ export default async function KindPricesPage({
       )}
 
       {groups.length === 0 ? (
-        <p className="text-gray-600">
+        <p className="text-muted-foreground">
           No prices {tag ? 'with this tag ' : ''}yet.
         </p>
       ) : (
@@ -88,29 +88,29 @@ export default async function KindPricesPage({
             key={`${group.currency}-${group.per}`}
             className="mb-6"
           >
-            <h2 className="mb-2 text-sm font-semibold tracking-wide text-gray-500 uppercase">
+            <h2 className="text-muted-foreground mb-2 text-sm font-semibold tracking-wide uppercase">
               {group.currency} · per {group.per}
             </h2>
-            <ol className="divide-y rounded-lg border bg-white">
+            <ol className="bg-card divide-y rounded-lg border">
               {group.rows.map((row, index) => (
                 <li key={`${row.productId}-${row.shopName}`}>
                   <Link
                     href={`/shopping/products/${row.productId}`}
                     className="flex min-h-14 items-center gap-3 px-3 py-2"
                   >
-                    <span className="w-6 text-sm text-gray-400">
+                    <span className="text-muted-foreground w-6 text-sm">
                       {index + 1}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium text-gray-900">
+                      <span className="text-foreground block truncate font-medium">
                         {productLabel(row)}
                       </span>
-                      <span className="text-sm text-gray-500">
+                      <span className="text-muted-foreground text-sm">
                         {row.shopName} · {formatShort(row.date)}
                         {row.tags.length > 0 && ` · ${row.tags.join(', ')}`}
                       </span>
                     </span>
-                    <span className="font-medium text-gray-900">
+                    <span className="text-foreground font-medium">
                       {formatUnitPrice(row.unitPrice, row.currency)}
                     </span>
                   </Link>
@@ -127,25 +127,25 @@ export default async function KindPricesPage({
       >
         <h2
           id="kind-products"
-          className="mb-2 text-sm font-semibold tracking-wide text-gray-500 uppercase"
+          className="text-muted-foreground mb-2 text-sm font-semibold tracking-wide uppercase"
         >
           Products
         </h2>
         {comparison.products.length === 0 ? (
-          <p className="text-gray-600">None yet.</p>
+          <p className="text-muted-foreground">None yet.</p>
         ) : (
-          <ul className="divide-y rounded-lg border bg-white">
+          <ul className="bg-card divide-y rounded-lg border">
             {comparison.products.map((product) => (
               <li key={product.id}>
                 <Link
                   href={`/shopping/products/${product.id}`}
                   className="flex min-h-11 flex-col justify-center px-3 py-2"
                 >
-                  <span className="font-medium text-gray-900">
+                  <span className="text-foreground font-medium">
                     {productLabel(product)}
                   </span>
                   {product.tags.length > 0 && (
-                    <span className="text-sm text-gray-500">
+                    <span className="text-muted-foreground text-sm">
                       {product.tags.join(', ')}
                     </span>
                   )}
@@ -159,7 +159,7 @@ export default async function KindPricesPage({
       <section aria-labelledby="kind-category">
         <h2
           id="kind-category"
-          className="mb-2 text-sm font-semibold tracking-wide text-gray-500 uppercase"
+          className="text-muted-foreground mb-2 text-sm font-semibold tracking-wide uppercase"
         >
           Category on the list
         </h2>

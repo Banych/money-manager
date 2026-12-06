@@ -85,7 +85,7 @@ export default function AccountOverview({ account }: AccountOverviewProps) {
           <div
             className={cn(
               'mb-2 text-4xl font-bold',
-              isNegative ? 'text-red-600' : 'text-green-600'
+              isNegative ? 'text-destructive' : 'text-income'
             )}
           >
             {accountData
@@ -98,16 +98,16 @@ export default function AccountOverview({ account }: AccountOverviewProps) {
             ) : (
               stats &&
               (stats.netChange >= 0 ? (
-                <div
-                  className={cn('flex items-center space-x-1 text-green-600')}
-                >
+                <div className={cn('text-income flex items-center space-x-1')}>
                   <TrendingUp className="h-4 w-4" />
                   <span className="font-medium">
                     +{stats.trendPercentage.toFixed(1)}% this month
                   </span>
                 </div>
               ) : (
-                <div className={cn('flex items-center space-x-1 text-red-600')}>
+                <div
+                  className={cn('text-destructive flex items-center space-x-1')}
+                >
                   <TrendingDown className="h-4 w-4" />
                   <span className="font-medium">
                     {stats.trendPercentage.toFixed(1)}% this month
@@ -166,7 +166,7 @@ export default function AccountOverview({ account }: AccountOverviewProps) {
                 </div>
                 <div className="text-muted-foreground flex items-center gap-2 text-sm">
                   Monthly income
-                  <ArrowUpIcon className="h-4 w-4 text-green-600" />
+                  <ArrowUpIcon className="text-income h-4 w-4" />
                 </div>
               </div>
               <div className="bg-muted/50 flex flex-col items-center justify-center rounded-lg p-2 text-center">
@@ -178,7 +178,7 @@ export default function AccountOverview({ account }: AccountOverviewProps) {
                 </div>
                 <div className="text-muted-foreground flex items-center gap-2 text-sm">
                   Monthly expenses
-                  <ArrowDownIcon className="h-4 w-4 text-red-600" />
+                  <ArrowDownIcon className="text-destructive h-4 w-4" />
                 </div>
               </div>
             </div>
