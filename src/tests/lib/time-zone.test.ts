@@ -1,10 +1,14 @@
 import {
+  addDays,
   dayRange,
+  isCalendarDay,
   localDay,
   readCookie,
   resolveTimeZone,
   sameDayLastMonth,
   timeZoneCookie,
+  weekRange,
+  weekStart,
   zonedMonth,
 } from '@/lib/time-zone';
 import { describe, expect, it } from 'vitest';
@@ -129,5 +133,45 @@ describe('dayRange', () => {
     expect(dayRange('2026-03-07', 'America/Havana').to).toEqual(
       new Date('2026-03-08T04:59:59.999Z')
     );
+  });
+});
+
+describe('weeks', () => {
+  it('starts a week on its Monday', () => {
+    expect(weekStart('2026-12-06')).toBe('2026-11-30'); // a Sunday
+    expect(weekStart('2026-12-07')).toBe('2026-12-07'); // a Monday
+    expect(weekStart('2026-12-03')).toBe('2026-11-30');
+    expect(weekStart('2027-01-01')).toBe('2026-12-28'); // across a year
+  });
+
+  it('moves by calendar days across months and years', () => {
+    expect(addDays('2026-11-30', 7)).toBe('2026-12-07');
+    expect(addDays('2026-12-28', 7)).toBe('2027-01-04');
+    expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
+  });
+
+  it("spans Monday's first to Sunday's last instant across a clock change", () => {
+    // Berlin goes to summer time on Sunday 2026-03-29.
+    expect(weekRange('2026-03-23', 'Europe/Berlin')).toEqual({
+      from: new Date('2026-03-22T23:00:00.000Z'),
+      to: new Date('2026-03-29T21:59:59.999Z'),
+    });
+    expect(weekRange('2026-11-30', 'UTC')).toEqual({
+      from: new Date('2026-11-30T00:00:00.000Z'),
+      to: new Date('2026-12-06T23:59:59.999Z'),
+    });
+  });
+
+  it('accepts only real calendar days', () => {
+    expect(isCalendarDay('2026-12-07')).toBe(true);
+    expect(isCalendarDay('2028-02-29')).toBe(true);
+    expect(isCalendarDay('2026-02-29')).toBe(false);
+    expect(isCalendarDay('2026-13-01')).toBe(false);
+    expect(isCalendarDay('2026-12-7')).toBe(false);
+    expect(isCalendarDay('2026-12-07T00:00')).toBe(false);
+    expect(isCalendarDay("2026-12-07' OR 1=1")).toBe(false);
+    expect(isCalendarDay('0000-01-01')).toBe(false);
+    expect(isCalendarDay('0050-06-01')).toBe(false);
+    expect(isCalendarDay('1970-01-01')).toBe(true);
   });
 });

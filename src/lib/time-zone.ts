@@ -177,3 +177,38 @@ export function sameDayLastMonth(now: Date, zone: string): ZonedRange {
     label: monthLabel(year, month),
   };
 }
+
+const dayMs = (day: string) => Date.parse(`${day}T00:00:00.000Z`);
+const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+/** `day` (`YYYY-MM-DD`) moved by `n` calendar days. */
+export function addDays(day: string, n: number): string {
+  return isoDay(dayMs(day) + n * 86_400_000);
+}
+
+/** The Monday of the week `day` falls in; weeks run Monday to Sunday. */
+export function weekStart(day: string): string {
+  const weekday = new Date(dayMs(day)).getUTCDay(); // 0 is Sunday
+  return addDays(day, -((weekday + 6) % 7));
+}
+
+/** The week starting on `monday`, from its first to its last millisecond in `zone`. */
+export function weekRange(
+  monday: string,
+  zone: string
+): { from: Date; to: Date } {
+  return {
+    from: dayRange(monday, zone).from,
+    to: dayRange(addDays(monday, 6), zone).to,
+  };
+}
+
+/**
+ * Whether `raw` is a real calendar day written as `YYYY-MM-DD`, from 1970 on:
+ * `Date.UTC` reads years 0–99 as 1900–1999, and year 0 formats as `-000001`.
+ */
+export function isCalendarDay(raw: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw) || raw < '1970') return false;
+  const ms = dayMs(raw);
+  return !isNaN(ms) && isoDay(ms) === raw;
+}
