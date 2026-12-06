@@ -241,7 +241,7 @@ Paths are relative to the repository root.
   `/transactions/[id]` and the edit pages and modals → `redirect('/auth/signin')`; `/dashboard` →
   `redirect('/')`; `/accounts/[id]` → `notFound()`; `/accounts/new` and
   `/transactions/new` (and their modals) have no check, their APIs 401.
-  Server widgets in `src/components/dashboard/widgets/` call it too.
+  Home's page calls it once and passes data down.
 - A middleware would have to live in `src/middleware.ts` (a root
   `middleware.ts` is never compiled with `src/app`); see `docs/auth.md`.
   next-auth is on 4.24.15, the version the middleware needed first.
@@ -485,20 +485,32 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   validator reads a missing amount as "keep it". The success toast after an
   add is the form's (`transactionAddedMessage()`, the account's currency),
   not `useCreateTransaction()`'s.
-- `/dashboard` (`src/app/dashboard/page.tsx`) composes two widgets from
-  `src/components/dashboard/widgets/`, both on real data:
-  `server-accounts-widget.tsx` (one balance total per currency over every
-  account, `getBalanceTotals()`; the list shows the 3 with the latest
-  `lastActivity`) and `server-expenses-income-widget.tsx` (month income and
-  expenses per currency from `getTransactionTotals()`, a database `groupBy`
-  with no page size; the client refetches them from
-  `GET /api/transactions/totals`, keyed under `transactionsKeys.lists()` so
-  mutations refresh it). Both helpers are in `src/lib/queries/transactions.ts`
-  over `src/lib/transactions/totals.ts`; amounts in different currencies are
-  never added together. The mock widgets and dead buttons
-  were removed by issue 2; the landing page (`src/app/page.tsx`) and the
+- Home is `/dashboard` (`src/app/dashboard/page.tsx`, the redesign's Home
+  PR), a server page over `getCategoryTotals()` for this month,
+  `getTransactionTotals()` for last month up to the same day,
+  `getBalanceTotals()`, `getAllTransactions({ limit: 3 })` and
+  `getShoppingCardRows()` (`src/lib/queries/shopping.ts`, summed by
+  `summarizeShoppingCard()` in `src/lib/shopping/home-card.ts`). Components
+  in `src/components/home/`; every rule (hero currency, comparison, bar,
+  entry dates, refresh) is in `src/lib/home.ts`. The hero's currency is the
+  one with the most expense entries this month, not the largest total
+  (amounts in two currencies don't compare); `?currency=` switches it.
+  `RefreshOnChange` re-renders Home after a saved change and on refocus:
+  a change saved in the "+" modal needs a refresh on returning, since
+  `router.back()` restores the Home rendered before it (seen 2026-12-06).
+  `GET /api/transactions/totals` and `useTransactionTotals()` have no
+  caller since (parked). The landing page (`src/app/page.tsx`) and the
   sign-in page list only features that exist. Add a feature to them when it
   ships, not before.
+- Time zone: the phone's zone decides days and months on new screens. The
+  root layout's `TimeZoneSync` keeps a `tz` cookie on
+  `Intl.DateTimeFormat().resolvedOptions().timeZone` (a first visit
+  renders once more in it); server pages read it with
+  `getRequestTimeZone()` (`src/lib/time-zone-server.ts`), which falls back
+  to UTC. Month bounds are `zonedMonth()` and `sameDayLastMonth()`
+  (`src/lib/time-zone.ts`, plain `Intl`: dayjs's `.tz().startOf()` keeps
+  the starting offset across a clock change). The report is still UTC
+  (`src/lib/month.ts`) until its PR.
 - Installing: `src/app/manifest.ts` (standalone, starts at `/dashboard`),
   icons drawn with `next/og` (`src/app/icon.tsx` → `/icon/192` and
   `/icon/512`, on first request and cached a year, unhashed;
