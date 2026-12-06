@@ -2,6 +2,7 @@ import MobileNav from '@/components/mobile-nav';
 import Navigation from '@/components/navigation';
 import Providers from '@/components/providers/';
 import ShoppingQueueSync from '@/components/shopping/shopping-queue-sync';
+import TimeZoneSync from '@/components/time-zone-sync';
 import { APP_ICON_BACKGROUND } from '@/lib/app-icon';
 import type { Metadata, Viewport } from 'next';
 import { Archivo } from 'next/font/google';
@@ -90,6 +91,7 @@ export default function RootLayout({
         <Providers>
           <Navigation />
           <ShoppingQueueSync />
+          <TimeZoneSync />
           {children}
           <MobileNav />
           {newAccountModal}

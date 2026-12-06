@@ -1,0 +1,155 @@
+/**
+ * The phone's own time zone decides "today", a month and "the same day last
+ * month" (UI redesign spec, "Settled after the builder check"). The browser
+ * sends its zone in the `tz` cookie (`TimeZoneSync` in the root layout);
+ * the cookie is untrusted, so every reader goes through
+ * {@link resolveTimeZone}, which falls back to UTC.
+ *
+ * Plain `Intl`, no dayjs: `dayjs().tz().startOf('month')` keeps the offset of
+ * the instant it started from, so a month that crosses a clock change would
+ * start an hour off.
+ */
+
+export const TIME_ZONE_COOKIE = 'tz';
+
+/** The zone if `Intl` knows it, else `'UTC'`. */
+export function resolveTimeZone(raw: string | undefined | null): string {
+  if (!raw) return 'UTC';
+  try {
+    return new Intl.DateTimeFormat('en-US', { timeZone: raw }).resolvedOptions()
+      .timeZone;
+  } catch {
+    return 'UTC';
+  }
+}
+
+/** The `document.cookie` assignment that stores the zone for a year. */
+export function timeZoneCookie(zone: string): string {
+  return `${TIME_ZONE_COOKIE}=${zone}; path=/; max-age=31536000; samesite=lax`;
+}
+
+/** One cookie's value from a `Cookie` header or `document.cookie`. */
+export function readCookie(
+  cookieHeader: string,
+  name: string
+): string | undefined {
+  for (const pair of cookieHeader.split(';')) {
+    const at = pair.indexOf('=');
+    if (at < 0) continue;
+    if (pair.slice(0, at).trim() === name) return pair.slice(at + 1).trim();
+  }
+  return undefined;
+}
+
+/** A span of instants; `to` is its last millisecond (the lists' `lte`). */
+export interface ZonedRange {
+  from: Date;
+  to: Date;
+  /** The month's English name, "November". */
+  label: string;
+}
+
+export interface CalendarDate {
+  year: number;
+  /** 0-based, as `Date.UTC` takes it; may run past 11 or below 0. */
+  month: number;
+  day: number;
+}
+
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+function formatterFor(zone: string): Intl.DateTimeFormat {
+  let formatter = formatters.get(zone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone: zone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      second: 'numeric',
+    });
+    formatters.set(zone, formatter);
+  }
+  return formatter;
+}
+
+/** The wall clock in `zone` at `instant`, read as if it were UTC. */
+function wallClockAsUtc(instant: number, zone: string): number {
+  const parts: Record<string, number> = {};
+  for (const part of formatterFor(zone).formatToParts(new Date(instant))) {
+    if (part.type !== 'literal') parts[part.type] = Number(part.value);
+  }
+  return Date.UTC(
+    parts.year,
+    parts.month - 1,
+    parts.day,
+    parts.hour,
+    parts.minute,
+    parts.second
+  );
+}
+
+/** The calendar date in `zone` at `now`. */
+export function calendarDate(now: Date, zone: string): CalendarDate {
+  const wall = new Date(wallClockAsUtc(now.getTime(), zone));
+  return {
+    year: wall.getUTCFullYear(),
+    month: wall.getUTCMonth(),
+    day: wall.getUTCDate(),
+  };
+}
+
+/** The first instant of a calendar date in `zone`. */
+function startOfDay({ year, month, day }: CalendarDate, zone: string): Date {
+  const wall = Date.UTC(year, month, day);
+  // The offset at the wall time read as UTC can differ from the offset at the
+  // real instant across a clock change; a second pass settles it.
+  const guess = wall - (wallClockAsUtc(wall, zone) - wall);
+  const offset = wallClockAsUtc(guess, zone) - guess;
+  return new Date(wall - offset);
+}
+
+function monthLabel(year: number, month: number): string {
+  return new Date(Date.UTC(year, month, 1)).toLocaleDateString('en-GB', {
+    month: 'long',
+    timeZone: 'UTC',
+  });
+}
+
+const daysIn = (year: number, month: number) =>
+  new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+
+/** The month `now` falls in, in `zone`. */
+export function zonedMonth(now: Date, zone: string): ZonedRange {
+  const { year, month } = calendarDate(now, zone);
+  const from = startOfDay({ year, month, day: 1 }, zone);
+  const next = startOfDay({ year, month: month + 1, day: 1 }, zone);
+  return {
+    from,
+    to: new Date(next.getTime() - 1),
+    label: monthLabel(year, month),
+  };
+}
+
+/**
+ * Last month from its 1st to the end of today's day number, in `zone`; the
+ * day is clamped to last month's length (31 March compares with 1 to 28
+ * February).
+ */
+export function sameDayLastMonth(now: Date, zone: string): ZonedRange {
+  const today = calendarDate(now, zone);
+  const last = new Date(Date.UTC(today.year, today.month - 1, 1));
+  const year = last.getUTCFullYear();
+  const month = last.getUTCMonth();
+  const day = Math.min(today.day, daysIn(year, month));
+  const from = startOfDay({ year, month, day: 1 }, zone);
+  const after = startOfDay({ year, month, day: day + 1 }, zone);
+  return {
+    from,
+    to: new Date(after.getTime() - 1),
+    label: monthLabel(year, month),
+  };
+}

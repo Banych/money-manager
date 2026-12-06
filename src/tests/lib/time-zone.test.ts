@@ -1,0 +1,81 @@
+import {
+  readCookie,
+  resolveTimeZone,
+  sameDayLastMonth,
+  timeZoneCookie,
+  zonedMonth,
+} from '@/lib/time-zone';
+import { describe, expect, it } from 'vitest';
+
+describe('resolveTimeZone', () => {
+  it('keeps a real zone and falls back to UTC otherwise', () => {
+    expect(resolveTimeZone('Europe/Berlin')).toBe('Europe/Berlin');
+    expect(resolveTimeZone('Mars/Base')).toBe('UTC');
+    expect(resolveTimeZone('')).toBe('UTC');
+    expect(resolveTimeZone(undefined)).toBe('UTC');
+    expect(resolveTimeZone(null)).toBe('UTC');
+  });
+});
+
+describe('the time zone cookie', () => {
+  it('writes and reads the cookie', () => {
+    expect(timeZoneCookie('Europe/Berlin')).toBe(
+      'tz=Europe/Berlin; path=/; max-age=31536000; samesite=lax'
+    );
+    expect(readCookie('a=1; tz=Europe/Berlin; b=2', 'tz')).toBe(
+      'Europe/Berlin'
+    );
+    expect(readCookie('xtz=1', 'tz')).toBeUndefined();
+    expect(readCookie('', 'tz')).toBeUndefined();
+  });
+});
+
+describe('zonedMonth', () => {
+  it("takes the month from the phone's zone, not UTC", () => {
+    const now = new Date('2026-11-30T23:30:00.000Z'); // 00:30 on 1 Dec in Berlin
+    expect(zonedMonth(now, 'Europe/Berlin')).toEqual({
+      from: new Date('2026-11-30T23:00:00.000Z'),
+      to: new Date('2026-12-31T22:59:59.999Z'),
+      label: 'December',
+    });
+    expect(zonedMonth(now, 'UTC').label).toBe('November');
+  });
+
+  it('follows a clock change inside the month', () => {
+    const now = new Date('2026-12-01T03:00:00.000Z'); // 22:00 on 30 Nov in New York
+    expect(zonedMonth(now, 'America/New_York')).toEqual({
+      from: new Date('2026-11-01T04:00:00.000Z'),
+      to: new Date('2026-12-01T04:59:59.999Z'),
+      label: 'November',
+    });
+  });
+});
+
+describe('sameDayLastMonth', () => {
+  it('compares with last month up to the same day, in the zone', () => {
+    expect(
+      sameDayLastMonth(new Date('2026-11-30T23:30:00.000Z'), 'Europe/Berlin')
+    ).toEqual({
+      from: new Date('2026-10-31T23:00:00.000Z'),
+      to: new Date('2026-11-01T22:59:59.999Z'),
+      label: 'November',
+    });
+  });
+
+  it("clamps the day to last month's length and crosses the year", () => {
+    expect(
+      sameDayLastMonth(new Date('2026-03-31T10:00:00.000Z'), 'UTC')
+    ).toEqual({
+      from: new Date('2026-02-01T00:00:00.000Z'),
+      to: new Date('2026-02-28T23:59:59.999Z'),
+      label: 'February',
+    });
+    expect(
+      sameDayLastMonth(new Date('2027-01-15T12:00:00.000Z'), 'UTC')
+    ).toEqual({
+      from: new Date('2026-12-01T00:00:00.000Z'),
+      to: new Date('2026-12-15T23:59:59.999Z'),
+      label: 'December',
+    });
+  });
+});

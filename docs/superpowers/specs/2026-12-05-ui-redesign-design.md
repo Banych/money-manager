@@ -171,6 +171,10 @@ order.
 2. **Home.** As decided above; the Quick Actions card goes. The hero shows
    one currency: the one with the most spending this month, with chips to
    switch when more than one currency has spending (my call, revisitable).
+   (As built, 2026-12-06: "most spending" is the most expense entries, not
+   the largest total, since amounts in two currencies don't compare: UAH
+   572.90 outranked €338.04 on `nonprod`. Report's chips follow the same
+   rule, `spendingCurrencies()` in `src/lib/home.ts`.)
    The comparison is last month's spending up to the same day of the
    month. Three latest entries.
 3. **Spending.** As decided. Day totals per currency (a day with two

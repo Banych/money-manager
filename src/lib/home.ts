@@ -1,0 +1,123 @@
+import { categoryColor } from '@/lib/colors';
+import { formatMoney } from '@/lib/format-money';
+import { calendarDate } from '@/lib/time-zone';
+import type {
+  CategoryTotal,
+  CurrencyCategoryTotals,
+} from '@/lib/transactions/totals';
+
+/**
+ * Home's rules (UI redesign spec, Home), kept out of the components so
+ * Vitest can test them.
+ */
+
+const expenseCount = (t: CurrencyCategoryTotals) =>
+  t.expenses.categories.reduce((sum, c) => sum + c.count, 0);
+
+/**
+ * Currencies with spending this month, the one with the most expense entries
+ * first: amounts in two currencies do not compare (UAH 572.90 is less than
+ * €338.04), so "the most spending" is read as the most entries.
+ */
+export function spendingCurrencies(totals: CurrencyCategoryTotals[]): string[] {
+  return totals
+    .filter((t) => t.expenses.total > 0)
+    .sort(
+      (a, b) =>
+        expenseCount(b) - expenseCount(a) ||
+        a.currency.localeCompare(b.currency)
+    )
+    .map((t) => t.currency);
+}
+
+/**
+ * The hero's currency: the one `?currency=` asks for when it has spending,
+ * else the one with the most expense entries, else `fallback` (the household's main
+ * balance currency), else none.
+ */
+export function pickHeroCurrency(
+  spending: string[],
+  requested: string | undefined,
+  fallback: string | undefined
+): string | null {
+  if (requested && spending.includes(requested)) return requested;
+  return spending[0] ?? fallback ?? null;
+}
+
+/** The line under the hero's bar: last month by the same day, and the gap. */
+export function heroComparison(p: {
+  thisMonth: number;
+  lastMonth: number;
+  lastLabel: string;
+  currency: string;
+}): { left: string; right: string | null } {
+  if (p.lastMonth <= 0) {
+    return { left: `Nothing spent in ${p.lastLabel} by today`, right: null };
+  }
+  const left = `${p.lastLabel} by today: ${formatMoney(p.lastMonth, p.currency)}`;
+  const gap = Math.round((p.thisMonth - p.lastMonth) * 100) / 100;
+  if (gap === 0) return { left, right: `Same as ${p.lastLabel}` };
+  const amount = formatMoney(Math.abs(gap), p.currency);
+  return { left, right: `${amount} ${gap < 0 ? 'under' : 'over'}` };
+}
+
+export interface BarSegment {
+  key: string;
+  label: string;
+  color: string;
+  /** Share of the bar, to one decimal. */
+  percent: number;
+}
+
+/** The hero bar: one segment per expense category with spending. */
+export function categoryBarSegments(categories: CategoryTotal[]): BarSegment[] {
+  const spent = categories.filter((c) => c.total > 0);
+  const sum = spent.reduce((total, c) => total + c.total, 0);
+  return spent.map((c) => ({
+    key: c.category ?? 'none',
+    label: c.category ?? 'No category',
+    color: categoryColor(c.category, 'EXPENSE'),
+    percent: Math.round((c.total / sum) * 1000) / 10,
+  }));
+}
+
+const dayKey = (d: { year: number; month: number; day: number }) =>
+  Date.UTC(d.year, d.month, d.day);
+
+/** "today", "yesterday" or "3 Dec", by the calendar day in `zone`. */
+export function entryWhen(
+  date: Date | string,
+  now: Date,
+  zone: string
+): string {
+  const entry = calendarDate(new Date(date), zone);
+  const today = dayKey(calendarDate(now, zone));
+  const day = dayKey(entry);
+  if (day === today) return 'today';
+  if (day === today - 86_400_000) return 'yesterday';
+  const monthName = new Date(day).toLocaleDateString('en-GB', {
+    month: 'short',
+    timeZone: 'UTC',
+  });
+  return `${entry.day} ${monthName}`;
+}
+
+/**
+ * Whether Home renders again on arriving at `pathname`: a change saved while
+ * a modal covered it (on `/transactions/new`) is not in the Home that
+ * `router.back()` restores.
+ */
+export function refreshOnArrival(
+  pathname: string,
+  changedSinceRender: boolean
+): boolean {
+  return changedSinceRender && pathname === '/dashboard';
+}
+
+/** A mutation cache event after which Home renders again. */
+export function isSuccessfulMutation(event: {
+  type: string;
+  action?: { type: string };
+}): boolean {
+  return event.type === 'updated' && event.action?.type === 'success';
+}

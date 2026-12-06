@@ -8,6 +8,7 @@ import { DEFAULT_CATEGORIES } from '@/constants/categories';
 import {
   aisleColor,
   categoryColor,
+  categoryTile,
   contrastRatio,
   readableTextOn,
 } from '@/lib/colors';
@@ -38,6 +39,20 @@ describe('aisleColor', () => {
     expect(aisleColor('Fruit & veg')).toBe('#2BB673');
     expect(aisleColor('Snacks')).toBe('#A9A3B8');
     expect(aisleColor(undefined)).toBe('#A9A3B8');
+  });
+});
+
+describe('categoryTile', () => {
+  it('gives a category tile its letter and readable text', () => {
+    expect(categoryTile('Food & Groceries', 'EXPENSE')).toEqual({
+      letter: 'F',
+      background: '#FF8A5B',
+      foreground: '#000000',
+    });
+    expect(categoryTile(null, 'EXPENSE').letter).toBe('?');
+    expect(categoryTile('  ', 'EXPENSE').letter).toBe('?');
+    expect(categoryTile('salary', 'INCOME').background).toBe('#1A8A4A');
+    expect(categoryTile('salary', 'INCOME').letter).toBe('S');
   });
 });
 

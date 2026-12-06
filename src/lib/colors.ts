@@ -15,6 +15,19 @@ export function categoryColor(
   return (category && EXPENSE_CATEGORY_COLORS[category]) || FALLBACK_COLOR;
 }
 
+/** A category tile: the category's letter on its colour, in readable text. */
+export function categoryTile(
+  category: string | null | undefined,
+  type: TransactionType
+): { letter: string; background: string; foreground: '#000000' | '#FFFFFF' } {
+  const background = categoryColor(category, type);
+  return {
+    letter: category?.trim().charAt(0).toUpperCase() || '?',
+    background,
+    foreground: readableTextOn(background),
+  };
+}
+
 /** A shopping aisle's colour, matched by name ignoring case and spaces. */
 export function aisleColor(name: string | null | undefined): string {
   const key = name?.trim().toLowerCase();
