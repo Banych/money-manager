@@ -49,7 +49,7 @@ export interface ZonedRange {
   label: string;
 }
 
-interface CalendarDate {
+export interface CalendarDate {
   year: number;
   /** 0-based, as `Date.UTC` takes it; may run past 11 or below 0. */
   month: number;
@@ -93,7 +93,7 @@ function wallClockAsUtc(instant: number, zone: string): number {
 }
 
 /** The calendar date in `zone` at `now`. */
-function calendarDate(now: Date, zone: string): CalendarDate {
+export function calendarDate(now: Date, zone: string): CalendarDate {
   const wall = new Date(wallClockAsUtc(now.getTime(), zone));
   return {
     year: wall.getUTCFullYear(),
