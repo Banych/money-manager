@@ -146,6 +146,12 @@ describe('refreshOnArrival', () => {
     expect(refreshOnArrival('/accounts', true, '/accounts')).toBe(true);
     expect(refreshOnArrival('/accounts/new', true, '/accounts')).toBe(false);
     expect(refreshOnArrival('/dashboard', true, '/accounts')).toBe(false);
+    // The account page passes its own path.
+    expect(refreshOnArrival('/accounts/a1', true, '/accounts/a1')).toBe(true);
+    expect(refreshOnArrival('/accounts/a1/edit', true, '/accounts/a1')).toBe(
+      false
+    );
+    expect(refreshOnArrival('/accounts/a1', false, '/accounts/a1')).toBe(false);
   });
 });
 

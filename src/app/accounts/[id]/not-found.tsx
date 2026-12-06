@@ -1,26 +1,20 @@
-import { Button } from '@/components/ui/button';
-import { FileQuestion } from 'lucide-react';
-import Link from 'next/link';
+import BackLink from '@/components/back-link';
 
 export default function AccountNotFound() {
   return (
-    <div className="container mx-auto max-w-2xl px-4 py-12">
-      <div className="text-center">
-        <FileQuestion className="text-muted-foreground mx-auto mb-6 h-24 w-24" />
-        <h1 className="text-foreground mb-4 text-3xl font-bold">
-          Account Not Found
-        </h1>
-        <p className="text-muted-foreground mb-8 text-lg">
-          The account you&apos;re looking for doesn&apos;t exist or you
-          don&apos;t have permission to view it.
-        </p>
-        <div className="space-x-4">
-          <Link href="/accounts">
-            <Button>Back to Accounts</Button>
-          </Link>
-          <Link href="/dashboard">
-            <Button variant="outline">Go to Dashboard</Button>
-          </Link>
+    <div className="bg-background min-h-screen px-4 py-4 sm:px-6 md:py-8 lg:px-8">
+      <div className="mx-auto flex max-w-2xl flex-col gap-4">
+        <BackLink
+          label="Accounts"
+          href="/accounts"
+        />
+        <div className="bg-card text-card-foreground rounded-2xl p-6">
+          <h1 className="text-2xl font-extrabold [font-stretch:75%]">
+            Account not found
+          </h1>
+          <p className="text-muted-foreground mt-2">
+            It may have been deleted, or it belongs to another household.
+          </p>
         </div>
       </div>
     </div>

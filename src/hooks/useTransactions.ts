@@ -1,6 +1,5 @@
 import { TransactionType } from '@/generated/prisma';
 import { accountsKeys } from '@/hooks/useAccounts';
-import { accountStatisticsKeys } from '@/hooks/useAccountStatistics';
 import type { TransactionAuthor } from '@/lib/author';
 import type { DayTotal, WeekTotals } from '@/lib/queries/transactions';
 import { filtersToQuery, type SpendingFilters } from '@/lib/spending';
@@ -299,17 +298,13 @@ export function useCreateTransaction() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createTransaction,
-    onSuccess: (newTransaction, variables) => {
+    onSuccess: (newTransaction) => {
       // Invalidate account list (balance, lastActivity, etc.)
       queryClient.invalidateQueries({ queryKey: accountsKeys.lists() });
       // Invalidate transactions lists (all variations)
       queryClient.invalidateQueries({ queryKey: transactionsKeys.lists() });
       queryClient.invalidateQueries({
         queryKey: accountsKeys.detail(newTransaction.accountId),
-      });
-      // Invalidate statistics for that account
-      queryClient.invalidateQueries({
-        queryKey: accountStatisticsKeys.detail(variables.accountId),
       });
     },
     onError: (error) => {
@@ -328,9 +323,6 @@ export function useRefreshTransactions() {
     if (accountId) {
       queryClient.invalidateQueries({
         queryKey: transactionsKeys.account(accountId),
-      });
-      queryClient.invalidateQueries({
-        queryKey: accountStatisticsKeys.detail(accountId),
       });
     }
     queryClient.invalidateQueries({ queryKey: accountsKeys.lists() });
@@ -386,9 +378,8 @@ export function useUpdateTransaction() {
       queryClient.invalidateQueries({ queryKey: accountsKeys.lists() });
       queryClient.invalidateQueries({ queryKey: transactionsKeys.lists() });
       // Every account, not only the transaction's: a move changes the balance
-      // and statistics of the account it left as well.
+      // of the account it left as well.
       queryClient.invalidateQueries({ queryKey: accountsKeys.details() });
-      queryClient.invalidateQueries({ queryKey: accountStatisticsKeys.all });
       queryClient.setQueryData(
         transactionsKeys.detail(updatedTransaction.id),
         updatedTransaction
@@ -433,9 +424,6 @@ export function useDeleteTransaction() {
       if (transaction) {
         queryClient.invalidateQueries({
           queryKey: accountsKeys.detail(transaction.accountId),
-        });
-        queryClient.invalidateQueries({
-          queryKey: accountStatisticsKeys.detail(transaction.accountId),
         });
       }
 
