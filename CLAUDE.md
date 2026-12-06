@@ -522,6 +522,22 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   caller since (parked). The landing page (`src/app/page.tsx`) and the
   sign-in page list only features that exist. Add a feature to them when it
   ships, not before.
+- Spending is `/transactions` (the redesign's Spending list PR; the week
+  strip is the next PR): `src/app/transactions/page.tsx` →
+  `src/components/spending/` (the page client and `filter-chips.tsx`).
+  Entries are grouped by the day in the phone's zone; each day header is
+  the whole day's total per currency from the server, never the rows
+  loaded so far: `getAllTransactions({ timeZone })` and
+  `GET /api/transactions` add `days` for the days a page touches (one
+  unpaged read of those days under the list's own `where`, summed in
+  `Decimal`). Every filter goes through `transactionListWhere()`
+  (`src/lib/queries/transactions.ts`), shared by the page, the route and
+  the day totals. The rules (day labels and groups, the total line, chips,
+  URL params) are `src/lib/spending.ts`. The filters live in client state
+  and reach the URL through `history.replaceState`, so a filter change
+  fetches from the API without a server render. The row is
+  `src/components/transactions/entry-row.tsx`, shared with Home's latest
+  entries; the account page still uses the old `transaction-list-item.tsx`.
 - Time zone: the phone's zone decides days and months on new screens. The
   root layout's `TimeZoneSync` keeps a `tz` cookie on
   `Intl.DateTimeFormat().resolvedOptions().timeZone` (a first visit
@@ -529,7 +545,11 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `getRequestTimeZone()` (`src/lib/time-zone-server.ts`), which falls back
   to UTC. Month bounds are `zonedMonth()` and `sameDayLastMonth()`
   (`src/lib/time-zone.ts`, plain `Intl`: dayjs's `.tz().startOf()` keeps
-  the starting offset across a clock change). The report is still UTC
+  the starting offset across a clock change); a day is `localDay()` and
+  `dayRange()`, which starts at the clock's jump where midnight is skipped
+  (Havana 2026-03-08). A headless browser runs in the host's zone and
+  `TimeZoneSync` rewrites the cookie to it: give Playwright's context a
+  `timezoneId` to check another zone. The report is still UTC
   (`src/lib/month.ts`) until its PR.
 - Installing: `src/app/manifest.ts` (standalone, starts at `/dashboard`),
   icons drawn with `next/og` (`src/app/icon.tsx` → `/icon/192` and
@@ -562,7 +582,8 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   currency and dates (`reportListHref()`, `src/lib/report-link.ts`), so its
   total equals that list's sum. The list's `currency` filter (the account's)
   exists for these links only: `getAllTransactions()` and
-  `GET /api/transactions` apply it, the list page has no control for it.
+  `GET /api/transactions` apply it; Spending shows it as a removable
+  "EUR only" chip, with no control to set it.
 
 **Config**
 
