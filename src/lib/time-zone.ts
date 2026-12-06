@@ -102,14 +102,38 @@ export function calendarDate(now: Date, zone: string): CalendarDate {
   };
 }
 
-/** The first instant of a calendar date in `zone`. */
+/**
+ * The first instant of a calendar date in `zone`. Where the clock skips
+ * midnight (Havana on 2026-03-08 goes from 23:59:59 to 01:00), that is the
+ * instant of the jump.
+ */
 function startOfDay({ year, month, day }: CalendarDate, zone: string): Date {
   const wall = Date.UTC(year, month, day);
   // The offset at the wall time read as UTC can differ from the offset at the
   // real instant across a clock change; a second pass settles it.
   const guess = wall - (wallClockAsUtc(wall, zone) - wall);
   const offset = wallClockAsUtc(guess, zone) - guess;
-  return new Date(wall - offset);
+  const start = wall - offset;
+  // Midnight did not happen: `start` reads as the evening before; move on
+  // by the gap to the jump.
+  const shown = wallClockAsUtc(start, zone);
+  return new Date(shown < wall ? start + (wall - shown) : start);
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** The calendar day in `zone` at `instant`, as `YYYY-MM-DD`. */
+export function localDay(instant: Date, zone: string): string {
+  const { year, month, day } = calendarDate(instant, zone);
+  return `${year}-${pad(month + 1)}-${pad(day)}`;
+}
+
+/** A `YYYY-MM-DD` day in `zone`, from its first to its last millisecond. */
+export function dayRange(day: string, zone: string): { from: Date; to: Date } {
+  const [year, month, date] = day.split('-').map(Number);
+  const from = startOfDay({ year, month: month - 1, day: date }, zone);
+  const next = startOfDay({ year, month: month - 1, day: date + 1 }, zone);
+  return { from, to: new Date(next.getTime() - 1) };
 }
 
 function monthLabel(year: number, month: number): string {

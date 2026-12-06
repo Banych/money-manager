@@ -1,7 +1,8 @@
 import { Prisma, Transaction, TransactionType } from '@/generated/prisma';
 import { db } from '@/lib/db';
 import { authorSelect, TransactionAuthor } from '@/lib/author';
-import { MoneyAsNumber, toJsonMoney } from '@/lib/money';
+import { MoneyAsNumber, moneyToNumber, toJsonMoney, ZERO } from '@/lib/money';
+import { dayRange, localDay } from '@/lib/time-zone';
 import {
   CurrencyBalance,
   CurrencyCategoryTotals,
@@ -111,29 +112,23 @@ export async function getAccountTransactions(
   };
 }
 
-export async function getAllTransactions(
-  params: Omit<TransactionListParams, 'accountId'>
-): Promise<TransactionListResult> {
-  const { householdId } = params;
-  const page = params.page && params.page > 0 ? params.page : 1;
-  const limit =
-    params.limit && params.limit > 0 ? Math.min(params.limit, 100) : 20;
-  const skip = (page - 1) * limit;
-
-  const where: Prisma.TransactionWhereInput = {
+/**
+ * The household-wide list's filters: the household through each row's
+ * account, then the list's own. The list, its day totals and the monthly
+ * report's links all go through this, so their sums agree.
+ */
+export function transactionListWhere(
+  params: Omit<TransactionListParams, 'accountId' | 'page' | 'limit'>
+): Prisma.TransactionWhereInput {
+  return {
     account: {
-      householdId,
+      householdId: params.householdId,
       ...(params.currency ? { currency: params.currency } : {}),
     },
     ...(params.type ? { type: params.type } : {}),
     ...(params.category ? { category: params.category } : {}),
     ...(params.search
-      ? {
-          description: {
-            contains: params.search,
-            mode: 'insensitive',
-          },
-        }
+      ? { description: { contains: params.search, mode: 'insensitive' } }
       : {}),
     ...(params.from || params.to
       ? {
@@ -143,7 +138,107 @@ export async function getAllTransactions(
           },
         }
       : {}),
-  } as const;
+  };
+}
+
+/** One day's total in one currency, the day in the phone's zone. */
+export interface DayTotal {
+  /** `YYYY-MM-DD` */
+  day: string;
+  currency: string;
+  expenses: number;
+  income: number;
+}
+
+/**
+ * The whole total of each of `days` (in `zone`) under the list's `where`,
+ * per currency, newest day first. It reads every row from the first day's
+ * start to the last day's end, unpaged, so a day split across two pages of
+ * the list still gets its full total.
+ */
+async function getDayTotals(
+  where: Prisma.TransactionWhereInput,
+  days: string[],
+  zone: string
+): Promise<DayTotal[]> {
+  if (days.length === 0) return [];
+  const sorted = [...days].sort();
+  const rows = await db.transaction.findMany({
+    where: {
+      AND: [
+        where,
+        {
+          date: {
+            gte: dayRange(sorted[0], zone).from,
+            lte: dayRange(sorted[sorted.length - 1], zone).to,
+          },
+        },
+      ],
+    },
+    select: {
+      amount: true,
+      type: true,
+      date: true,
+      account: { select: { currency: true } },
+    },
+  });
+
+  const wanted = new Set(days);
+  const sums = new Map<
+    string,
+    {
+      day: string;
+      currency: string;
+      expenses: Prisma.Decimal;
+      income: Prisma.Decimal;
+    }
+  >();
+  for (const row of rows) {
+    const day = localDay(row.date, zone);
+    if (!wanted.has(day)) continue;
+    const currency = row.account.currency;
+    const key = `${day} ${currency}`;
+    const entry = sums.get(key) ?? {
+      day,
+      currency,
+      expenses: ZERO,
+      income: ZERO,
+    };
+    if (row.type === TransactionType.INCOME) {
+      entry.income = entry.income.plus(row.amount);
+    } else {
+      entry.expenses = entry.expenses.plus(row.amount);
+    }
+    sums.set(key, entry);
+  }
+
+  return [...sums.values()]
+    .sort(
+      (a, b) =>
+        b.day.localeCompare(a.day) || a.currency.localeCompare(b.currency)
+    )
+    .map((entry) => ({
+      day: entry.day,
+      currency: entry.currency,
+      expenses: moneyToNumber(entry.expenses),
+      income: moneyToNumber(entry.income),
+    }));
+}
+
+export async function getAllTransactions(
+  params: Omit<TransactionListParams, 'accountId'> & {
+    /**
+     * The phone's zone, already checked by `resolveTimeZone()`; given, the
+     * result carries each listed day's total (`days`).
+     */
+    timeZone?: string;
+  }
+): Promise<TransactionListResult & { days?: DayTotal[] }> {
+  const page = params.page && params.page > 0 ? params.page : 1;
+  const limit =
+    params.limit && params.limit > 0 ? Math.min(params.limit, 100) : 20;
+  const skip = (page - 1) * limit;
+  const where = transactionListWhere(params);
 
   const [data, total] = await Promise.all([
     db.transaction.findMany({
@@ -159,20 +254,25 @@ export async function getAllTransactions(
         },
         user: authorSelect,
       },
-      orderBy: { date: 'desc' },
+      orderBy: [{ date: 'desc' }, { id: 'desc' }],
       skip,
       take: limit,
     }),
     db.transaction.count({ where }),
   ]);
 
-  return {
+  const result = {
     data: toJsonMoney(data),
     total,
     page,
     limit,
     pages: Math.ceil(total / limit) || 1,
   };
+  if (!params.timeZone) return result;
+
+  const zone = params.timeZone;
+  const days = [...new Set(data.map((row) => localDay(row.date, zone)))];
+  return { ...result, days: await getDayTotals(where, days, zone) };
 }
 
 /**
