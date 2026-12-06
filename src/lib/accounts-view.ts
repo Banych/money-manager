@@ -8,8 +8,10 @@ import type { CurrencyBalance } from '@/lib/transactions/totals';
  * the components so Vitest can test them.
  */
 
-/** Account colours: derived from the id, so no schema change is needed. */
-/** Each is at least 3:1 against the white card, so the balance line shows. */
+/**
+ * Account colours: derived from the id, so no schema change is needed. Each
+ * is at least 3:1 against the white card, so the balance line shows.
+ */
 export const ACCOUNT_PALETTE = [
   '#1F3BD9',
   '#1E8A50',
@@ -82,12 +84,12 @@ export function lastDayEnds(now: Date, zone: string, n = 30): Date[] {
 
 /** "Last entry today", "Last entry 3 Dec", or "No entries yet". */
 export function lastEntryLabel(
-  lastActivity: Date | string | null,
+  lastEntry: Date | string | null,
   now: Date,
   zone: string
 ): string {
-  return lastActivity
-    ? `Last entry ${entryWhen(lastActivity, now, zone)}`
+  return lastEntry
+    ? `Last entry ${entryWhen(lastEntry, now, zone)}`
     : 'No entries yet';
 }
 
