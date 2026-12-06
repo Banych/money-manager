@@ -9,15 +9,16 @@ import type { CurrencyBalance } from '@/lib/transactions/totals';
  */
 
 /** Account colours: derived from the id, so no schema change is needed. */
+/** Each is at least 3:1 against the white card, so the balance line shows. */
 export const ACCOUNT_PALETTE = [
   '#1F3BD9',
-  '#2BB673',
-  '#FF8A5B',
-  '#8E7CFF',
-  '#22B8CF',
-  '#FF5C8A',
-  '#FFC93C',
-  '#A3C93A',
+  '#1E8A50',
+  '#D9622B',
+  '#6B57E8',
+  '#0E8AA0',
+  '#D6336C',
+  '#B07800',
+  '#5E8A12',
 ] as const;
 
 /** An account's colour, the same on every load and every phone. */

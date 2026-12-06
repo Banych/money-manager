@@ -73,11 +73,7 @@ export default async function AccountsPage() {
                     currency={account.currency}
                     balance={account.balance}
                     line={account.line}
-                    lastEntry={lastEntryLabel(
-                      account.lastActivity,
-                      now,
-                      timeZone
-                    )}
+                    lastEntry={lastEntryLabel(account.lastEntry, now, timeZone)}
                   />
                 </li>
               ))}

@@ -597,10 +597,14 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   two decimals. It takes a number, so a `Decimal` goes through
   `moneyToNumber()` first.
 - Accounts is `/accounts` (the redesign's Accounts PR), a server page over
-  `getAccountsOverview()` (`src/lib/queries/accounts.ts`: the accounts and
-  every entry since the first of 30 days, two reads; each day's closing
-  balance is worked back from the stored balance by `dailyBalances()`,
-  `src/lib/transactions/daily-balances.ts`) and `getBalanceTotals()`,
+  `getAccountsOverview()` (`src/lib/queries/accounts.ts`, three reads: the
+  accounts, every entry since the first of 30 days, and each account's
+  newest entry up to today; each day's closing balance is worked back from
+  the stored balance by `dailyBalances()`,
+  `src/lib/transactions/daily-balances.ts`, so a future-dated entry is in
+  the balance figure but not yet in the line). "Last entry" comes from the
+  entries, never `lastActivity`: that column defaults to the account's
+  creation and counts future-dated entries and `getBalanceTotals()`,
   grouped by currency. The rules (colour from the id over
   `ACCOUNT_PALETTE`, the line's points, day ends in the phone's zone, the
   last-entry label) are `src/lib/accounts-view.ts`; the row is

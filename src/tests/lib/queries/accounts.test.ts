@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const { db } = vi.hoisted(() => ({
   db: {
     financialAccount: { findMany: vi.fn() },
-    transaction: { findMany: vi.fn() },
+    transaction: { findMany: vi.fn(), groupBy: vi.fn() },
   },
 }));
 vi.mock('@/lib/db', () => ({ db }));
@@ -19,6 +19,7 @@ const ends = [
 beforeEach(() => {
   db.financialAccount.findMany.mockReset();
   db.transaction.findMany.mockReset();
+  db.transaction.groupBy.mockReset();
 });
 
 describe('getAccountsOverview', () => {
@@ -30,7 +31,6 @@ describe('getAccountsOverview', () => {
         type: 'BANK_ACCOUNT',
         currency: 'EUR',
         balance: new Prisma.Decimal('957.70'),
-        lastActivity: new Date('2026-12-06T09:00:00Z'),
       },
       {
         id: 'a2',
@@ -38,7 +38,6 @@ describe('getAccountsOverview', () => {
         type: 'BANK_ACCOUNT',
         currency: 'EUR',
         balance: new Prisma.Decimal('500'),
-        lastActivity: null,
       },
     ]);
     db.transaction.findMany.mockResolvedValue([
@@ -50,6 +49,10 @@ describe('getAccountsOverview', () => {
       },
     ]);
 
+    db.transaction.groupBy.mockResolvedValue([
+      { accountId: 'a1', _max: { date: new Date('2026-12-06T09:00:00Z') } },
+    ]);
+
     const overview = await getAccountsOverview('h', ends);
 
     expect(db.financialAccount.findMany.mock.calls[0][0].where).toEqual({
@@ -59,15 +62,23 @@ describe('getAccountsOverview', () => {
       account: { householdId: 'h' },
       date: { gt: ends[0] },
     });
-    expect(overview.map((a) => [a.id, a.balance, a.line])).toEqual([
-      ['a1', 957.7, [1000, 957.7]],
-      ['a2', 500, [500, 500]],
-    ]);
+    expect(db.transaction.groupBy.mock.calls[0][0].where).toEqual({
+      account: { householdId: 'h' },
+      date: { lte: ends[1] },
+    });
+    expect(overview.map((a) => [a.id, a.balance, a.line, a.lastEntry])).toEqual(
+      [
+        ['a1', 957.7, [1000, 957.7], new Date('2026-12-06T09:00:00Z')],
+        // No entries: no last entry, whatever the account's stored lastActivity.
+        ['a2', 500, [500, 500], null],
+      ]
+    );
   });
 
   it('skips the entries read without accounts', async () => {
     db.financialAccount.findMany.mockResolvedValue([]);
     expect(await getAccountsOverview('h', ends)).toEqual([]);
     expect(db.transaction.findMany).not.toHaveBeenCalled();
+    expect(db.transaction.groupBy).not.toHaveBeenCalled();
   });
 });
