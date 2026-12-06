@@ -33,3 +33,9 @@ filed.
   before changing anything.
 - The plan's "Both must install and work" still holds as the goal; only the
   pre-trial check on the iPhone is skipped.
+
+## Update 2026-12-06
+
+The dry run discharged the open iPhone check: the partner installed the app
+on the iPhone and signed in from it, and logged 3 transactions (Vlad's
+report). Nothing was reopened.
