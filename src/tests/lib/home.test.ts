@@ -3,6 +3,7 @@ import {
   entryWhen,
   heroComparison,
   isSuccessfulMutation,
+  refreshOnArrival,
   pickHeroCurrency,
   spendingCurrencies,
 } from '@/lib/home';
@@ -131,5 +132,15 @@ describe('isSuccessfulMutation', () => {
       isSuccessfulMutation({ type: 'updated', action: { type: 'error' } })
     ).toBe(false);
     expect(isSuccessfulMutation({ type: 'added' })).toBe(false);
+  });
+});
+
+describe('refreshOnArrival', () => {
+  it('renders Home again on returning to it after a saved change', () => {
+    // The add modal saves on /transactions/new, then router.back() restores
+    // the Home rendered before the change.
+    expect(refreshOnArrival('/dashboard', true)).toBe(true);
+    expect(refreshOnArrival('/dashboard', false)).toBe(false);
+    expect(refreshOnArrival('/transactions/new', true)).toBe(false);
   });
 });

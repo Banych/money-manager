@@ -102,6 +102,18 @@ export function entryWhen(
   return `${entry.day} ${monthName}`;
 }
 
+/**
+ * Whether Home renders again on arriving at `pathname`: a change saved while
+ * a modal covered it (on `/transactions/new`) is not in the Home that
+ * `router.back()` restores.
+ */
+export function refreshOnArrival(
+  pathname: string,
+  changedSinceRender: boolean
+): boolean {
+  return changedSinceRender && pathname === '/dashboard';
+}
+
 /** A mutation cache event after which Home renders again. */
 export function isSuccessfulMutation(event: {
   type: string;
