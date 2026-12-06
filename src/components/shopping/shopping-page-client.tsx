@@ -1,12 +1,14 @@
 'use client';
 
 import AddListItemForm from '@/components/shopping/add-list-item-form';
+import AisleHeading from '@/components/shopping/aisle-heading';
 import FinishTripDialog from '@/components/shopping/finish-trip-dialog';
 import ShoppingHero from '@/components/shopping/shopping-hero';
 import ShoppingListLine from '@/components/shopping/shopping-list-line';
 import ShoppingListTile from '@/components/shopping/shopping-list-tile';
 import ShoppingTabs from '@/components/shopping/shopping-tabs';
 import { Button } from '@/components/ui/button';
+import PageHeading from '@/components/ui/page-heading';
 import EmptyState from '@/components/ui/empty-state';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useCreateTransaction } from '@/hooks/useTransactions';
@@ -85,7 +87,8 @@ export default function ShoppingPageClient({
   const progress = shoppingProgress(lines, userId);
   const shopping = isShopMode(lines, userId);
   const sections = shopSections(groups, userId);
-  const { data: pendingTrips = [] } = usePendingTrips(initialPendingTrips);
+  // Seeds the pending trips the tab row counts.
+  usePendingTrips(initialPendingTrips);
   const [view, setView] = useListView();
   const [partnerOpen, setPartnerOpen] = useState(false);
 
@@ -160,40 +163,23 @@ export default function ShoppingPageClient({
       key={key}
       aria-labelledby={`shopping-group-${key}`}
     >
-      <h2
+      <AisleHeading
         id={`shopping-group-${key}`}
-        className="mb-2 flex items-center gap-2 text-sm font-bold"
-      >
-        <span
-          aria-hidden
-          className="h-2.5 w-2.5 shrink-0 rounded-sm"
-          style={{ background: dot }}
-        />
-        <span className="flex-1">{label}</span>
-        <span className="text-muted-foreground font-medium">
-          {sectionLines.length}
-        </span>
-      </h2>
+        label={label}
+        color={dot}
+        count={sectionLines.length}
+      />
       {renderLines(sectionLines)}
     </section>
   );
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-6">
-      <h1
-        className={cn(
-          'mb-3 text-3xl font-extrabold [font-stretch:75%]',
-          shopping && 'sr-only'
-        )}
-      >
+      <PageHeading className={cn('mb-3', shopping && 'sr-only')}>
         Shopping list
-      </h1>
+      </PageHeading>
       {shopping && <ShoppingHero progress={progress} />}
-      <ShoppingTabs
-        current="list"
-        listCount={lines.length}
-        receiptCount={pendingTrips.length}
-      />
+      <ShoppingTabs current="list" />
 
       {waiting > 0 && (
         <div className="border-shopping bg-shopping/25 text-foreground mb-3 flex items-center justify-between rounded-xl border px-3 py-2 text-sm">

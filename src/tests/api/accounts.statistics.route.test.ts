@@ -44,8 +44,8 @@ beforeEach(() => {
     ])
     // last month
     .mockResolvedValueOnce([
-      { type: 'INCOME', _sum: { amount: D('0.10') } },
-      { type: 'EXPENSE', _sum: { amount: null } },
+      { type: 'INCOME', _sum: { amount: D('0.10') }, _count: { _all: 1 } },
+      { type: 'EXPENSE', _sum: { amount: null }, _count: { _all: 0 } },
     ])
     // before the last 7 days
     .mockResolvedValueOnce([{ type: 'INCOME', _sum: { amount: D('0.20') } }]);
@@ -84,5 +84,64 @@ describe('GET /api/accounts/[id]/statistics', () => {
       (point: { balance: number }) => point.balance
     );
     expect(balances).toEqual([100.3, 100.3, 100.3, 100.3, 100.3, 130.4, 130.4]);
+  });
+  function mockMonths(
+    current: { type: string; amount: string; count: number }[],
+    previous: { type: string; amount: string; count: number }[]
+  ) {
+    groupBy.mockReset();
+    const rows = (list: { type: string; amount: string; count: number }[]) =>
+      list.map((r) => ({
+        type: r.type,
+        _sum: { amount: D(r.amount) },
+        _count: { _all: r.count },
+      }));
+    groupBy
+      .mockResolvedValueOnce(rows(current))
+      .mockResolvedValueOnce(rows(previous))
+      .mockResolvedValueOnce([]);
+  }
+
+  async function trendOf() {
+    const response = await GET(new Request('http://localhost') as never, {
+      params: Promise.resolve({ id: 'acc-1' }),
+    });
+    return (await response.json()) as {
+      trend: string;
+      trendPercentage: number | null;
+    };
+  }
+
+  it('answers a null trend when last month had no entries', async () => {
+    mockMonths([{ type: 'INCOME', amount: '50', count: 1 }], []);
+    const body = await trendOf();
+    expect(body.trendPercentage).toBeNull();
+    expect(body.trend).toBe('stable');
+  });
+
+  it('answers a null trend when last month netted to zero', async () => {
+    mockMonths(
+      [{ type: 'INCOME', amount: '50', count: 1 }],
+      [
+        { type: 'INCOME', amount: '20', count: 1 },
+        { type: 'EXPENSE', amount: '20', count: 1 },
+      ]
+    );
+    const body = await trendOf();
+    expect(body.trendPercentage).toBeNull();
+    expect(body.trend).toBe('stable');
+  });
+
+  it('answers a negative trend when the net fell', async () => {
+    mockMonths(
+      [
+        { type: 'INCOME', amount: '10', count: 1 },
+        { type: 'EXPENSE', amount: '10', count: 1 },
+      ],
+      [{ type: 'INCOME', amount: '100', count: 1 }]
+    );
+    const body = await trendOf();
+    expect(body.trendPercentage).toBe(-100);
+    expect(body.trend).toBe('down');
   });
 });

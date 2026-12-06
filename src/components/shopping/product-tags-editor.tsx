@@ -39,24 +39,38 @@ export default function ProductTagsEditor({
   return (
     <form
       onSubmit={save}
-      className="flex gap-2"
-      aria-label="Tags"
+      className="space-y-1"
     >
-      <Input
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        placeholder="Tags, e.g. marinated, premium"
-        aria-label="Tags, separated by commas"
-        className="h-11"
-      />
-      <Button
-        type="submit"
-        className="h-11 shrink-0"
-        disabled={!changed || saving}
+      <label
+        htmlFor="product-tags"
+        className="text-foreground text-sm font-medium"
       >
-        {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-        Save
-      </Button>
+        Tags
+      </label>
+      <div className="flex gap-2">
+        <Input
+          id="product-tags"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          placeholder="e.g. marinated, premium"
+          aria-describedby="product-tags-hint"
+          className="h-11"
+        />
+        <Button
+          type="submit"
+          className="h-11 shrink-0"
+          disabled={!changed || saving}
+        >
+          {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+          Save
+        </Button>
+      </div>
+      <p
+        id="product-tags-hint"
+        className="text-muted-foreground text-sm"
+      >
+        Separated by commas
+      </p>
     </form>
   );
 }

@@ -1,9 +1,12 @@
 import { TransactionType } from '@/generated/prisma';
 import { accountsKeys } from '@/hooks/useAccounts';
-import { accountStatisticsKeys } from '@/hooks/useAccountStatistics';
 import type { TransactionAuthor } from '@/lib/author';
 import type { DayTotal, WeekTotals } from '@/lib/queries/transactions';
-import { filtersToQuery, type SpendingFilters } from '@/lib/spending';
+import {
+  filtersToQuery,
+  nextListPage,
+  type SpendingFilters,
+} from '@/lib/spending';
 import { TransactionWithAccount } from '@/lib/db';
 import { TransactionTotals } from '@/lib/transactions/totals';
 import {
@@ -45,6 +48,8 @@ export interface UseTransactionsOptions {
   category?: string;
   /** The account's currency; only the household-wide list applies it. */
   currency?: string;
+  /** One account's entries through the household-wide list (the account page). */
+  accountId?: string;
   from?: Date;
   to?: Date;
   search?: string;
@@ -100,6 +105,7 @@ async function fetchAllTransactions(
   if (params.type) search.set('type', params.type);
   if (params.category) search.set('category', params.category);
   if (params.currency) search.set('currency', params.currency);
+  if (params.accountId) search.set('accountId', params.accountId);
   if (params.search) search.set('search', params.search);
   if (params.from) search.set('from', params.from.toISOString());
   if (params.to) search.set('to', params.to.toISOString());
@@ -184,34 +190,47 @@ export function useTransactionTotals(
   });
 }
 
+type InfiniteListFilters = Omit<UseTransactionsOptions, 'page' | 'enabled'> & {
+  limit: number;
+};
+
 /**
- * The household-wide list, page after page (the Spending list). The server's
+ * The cache key of a paged list. It carries the account, so the account
+ * page's list never shares an entry with Spending's.
+ */
+export function infiniteListKey(filters: InfiniteListFilters) {
+  return transactionsKeys.globalList({
+    infinite: true,
+    limit: filters.limit,
+    type: filters.type,
+    category: filters.category,
+    currency: filters.currency,
+    accountId: filters.accountId,
+    search: filters.search,
+    from: filters.from?.toISOString(),
+    to: filters.to?.toISOString(),
+  });
+}
+
+/**
+ * The household-wide list, page after page (the Spending list, and one
+ * account's entries with `accountId`). The server's
  * first page is used only for the filters it was rendered with; other
  * filters fetch their own.
  */
 export function useInfiniteAllTransactions(
-  filters: Omit<UseTransactionsOptions, 'page' | 'enabled'> & { limit: number },
+  filters: InfiniteListFilters,
   initialPage?: TransactionsListResponse,
   /** When the server read `initialPage`; without it, a cache entry rebuilt
    * from that page later would count as fresh. */
   initialPageAt?: number
 ) {
   return useInfiniteQuery({
-    queryKey: transactionsKeys.globalList({
-      infinite: true,
-      limit: filters.limit,
-      type: filters.type,
-      category: filters.category,
-      currency: filters.currency,
-      search: filters.search,
-      from: filters.from?.toISOString(),
-      to: filters.to?.toISOString(),
-    }),
+    queryKey: infiniteListKey(filters),
     queryFn: ({ pageParam }) =>
       fetchAllTransactions({ ...filters, page: String(pageParam) }),
     initialPageParam: 1,
-    getNextPageParam: (lastPage, _pages, lastPageParam) =>
-      lastPage.data.length < filters.limit ? undefined : lastPageParam + 1,
+    getNextPageParam: (lastPage) => nextListPage(lastPage),
     initialData: initialPage
       ? { pages: [initialPage], pageParams: [1] }
       : undefined,
@@ -282,17 +301,13 @@ export function useCreateTransaction() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createTransaction,
-    onSuccess: (newTransaction, variables) => {
+    onSuccess: (newTransaction) => {
       // Invalidate account list (balance, lastActivity, etc.)
       queryClient.invalidateQueries({ queryKey: accountsKeys.lists() });
       // Invalidate transactions lists (all variations)
       queryClient.invalidateQueries({ queryKey: transactionsKeys.lists() });
       queryClient.invalidateQueries({
         queryKey: accountsKeys.detail(newTransaction.accountId),
-      });
-      // Invalidate statistics for that account
-      queryClient.invalidateQueries({
-        queryKey: accountStatisticsKeys.detail(variables.accountId),
       });
     },
     onError: (error) => {
@@ -311,9 +326,6 @@ export function useRefreshTransactions() {
     if (accountId) {
       queryClient.invalidateQueries({
         queryKey: transactionsKeys.account(accountId),
-      });
-      queryClient.invalidateQueries({
-        queryKey: accountStatisticsKeys.detail(accountId),
       });
     }
     queryClient.invalidateQueries({ queryKey: accountsKeys.lists() });
@@ -369,9 +381,8 @@ export function useUpdateTransaction() {
       queryClient.invalidateQueries({ queryKey: accountsKeys.lists() });
       queryClient.invalidateQueries({ queryKey: transactionsKeys.lists() });
       // Every account, not only the transaction's: a move changes the balance
-      // and statistics of the account it left as well.
+      // of the account it left as well.
       queryClient.invalidateQueries({ queryKey: accountsKeys.details() });
-      queryClient.invalidateQueries({ queryKey: accountStatisticsKeys.all });
       queryClient.setQueryData(
         transactionsKeys.detail(updatedTransaction.id),
         updatedTransaction
@@ -416,9 +427,6 @@ export function useDeleteTransaction() {
       if (transaction) {
         queryClient.invalidateQueries({
           queryKey: accountsKeys.detail(transaction.accountId),
-        });
-        queryClient.invalidateQueries({
-          queryKey: accountStatisticsKeys.detail(transaction.accountId),
         });
       }
 

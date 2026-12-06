@@ -3,6 +3,7 @@ import InterceptedModal from '@/components/ui/intercepted-modal';
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { toJsonMoney } from '@/lib/money';
+import { getRequestTimeZone } from '@/lib/time-zone-server';
 import { notFound, redirect } from 'next/navigation';
 
 type EditTransactionPageProps = {
@@ -39,7 +40,10 @@ export default async function EditTransactionPage({
       description="Edit the details of your transaction below"
       maxWidth="md"
     >
-      <EditTransactionForm initialTransaction={toJsonMoney(transaction)} />
+      <EditTransactionForm
+        initialTransaction={toJsonMoney(transaction)}
+        timeZone={await getRequestTimeZone()}
+      />
     </InterceptedModal>
   );
 }

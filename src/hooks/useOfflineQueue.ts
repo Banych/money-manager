@@ -1,4 +1,3 @@
-import { accountStatisticsKeys } from '@/hooks/useAccountStatistics';
 import { accountsKeys } from '@/hooks/useAccounts';
 import { transactionsKeys } from '@/hooks/useTransactions';
 import { shoppingKeys } from '@/lib/shopping/client';
@@ -42,7 +41,6 @@ export async function flushShoppingQueue(
     void queryClient.invalidateQueries({ queryKey: shoppingKeys.all });
     void queryClient.invalidateQueries({ queryKey: accountsKeys.all });
     void queryClient.invalidateQueries({ queryKey: transactionsKeys.all });
-    void queryClient.invalidateQueries({ queryKey: accountStatisticsKeys.all });
   }
   return result;
 }

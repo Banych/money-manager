@@ -13,8 +13,18 @@ export function formatISO(date: Date | string | number): string {
   return dayjs(date).format('YYYY-MM-DD');
 }
 
-export function formatDateTime(date: Date | string | number): string {
-  return dayjs(date).format('YYYY-MM-DD HH:mm');
+/**
+ * 'YYYY-MM-DD HH:mm'. Pass the request's zone (getRequestTimeZone() on the
+ * server, handed down as a prop) for anything a server page renders: without
+ * it the server prints in its own zone and the browser in the phone's, and
+ * React fails hydration (error 418).
+ */
+export function formatDateTime(
+  date: Date | string | number,
+  timeZone?: string
+): string {
+  const d = timeZone ? dayjs(date).tz(timeZone) : dayjs(date);
+  return d.format('YYYY-MM-DD HH:mm');
 }
 
 export function formatDateTimeISO(date: Date | string | number): string {

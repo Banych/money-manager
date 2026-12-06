@@ -1,5 +1,6 @@
 import { categoryColor } from '@/lib/colors';
 import { formatMoney } from '@/lib/format-money';
+import { signedPercent } from '@/lib/percent';
 import { spendingCurrencies } from '@/lib/home';
 import type {
   CategoryTotal,
@@ -43,7 +44,7 @@ export function categoryChange(
   const percent = Math.round(((total - previous) / previous) * 100);
   if (percent === 0) return { label: '0%', rise: false };
   return {
-    label: percent > 0 ? `+${percent}%` : `−${Math.abs(percent)}%`,
+    label: signedPercent(percent, 0),
     rise: percent > 0,
   };
 }

@@ -1,6 +1,7 @@
 import CategoryTile from '@/components/home/category-tile';
 import type { TransactionType } from '@/generated/prisma';
-import { formatMoney } from '@/lib/format-money';
+import { formatSignedMoney } from '@/lib/format-money';
+import { entryTitle } from '@/lib/spending';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 
@@ -33,9 +34,7 @@ export default function EntryRow({
         type={entry.type}
       />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">
-          {entry.description || entry.category || 'No description'}
-        </span>
+        <span className="block truncate font-medium">{entryTitle(entry)}</span>
         <span className="text-muted-foreground block truncate text-xs">
           {detail}
         </span>
@@ -46,8 +45,11 @@ export default function EntryRow({
           income ? 'text-income' : 'text-foreground'
         )}
       >
-        {income ? '+' : '-'}
-        {formatMoney(entry.amount, entry.account.currency)}
+        {formatSignedMoney(
+          entry.amount,
+          entry.account.currency,
+          income ? 'in' : 'out'
+        )}
       </span>
     </Link>
   );

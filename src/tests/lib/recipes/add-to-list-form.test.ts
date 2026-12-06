@@ -6,6 +6,7 @@ import {
   editRow,
   scaleQuantity,
   setServings,
+  showsUnit,
   toggleRow,
   type AddToListDraft,
 } from '@/lib/recipes/add-to-list-form';
@@ -196,5 +197,17 @@ describe('addedMessage', () => {
     expect(addedMessage(1, 'Chicken curry')).toBe(
       'Added 1 item from Chicken curry'
     );
+  });
+});
+
+describe('showsUnit', () => {
+  it('hides the unit while the amount is blank', () => {
+    expect(showsUnit({ quantityText: '' })).toBe(false);
+    expect(showsUnit({ quantityText: '   ' })).toBe(false);
+  });
+
+  it('shows it once an amount is typed, readable or not', () => {
+    expect(showsUnit({ quantityText: '2' })).toBe(true);
+    expect(showsUnit({ quantityText: 'abc' })).toBe(true);
   });
 });

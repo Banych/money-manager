@@ -19,7 +19,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { accountTypeLabels, supportedCurrencies } from '@/constants/accounts';
+import { accountTypeLabels } from '@/constants/accounts';
+import { currencyOptions, isCurrencyLocked } from '@/lib/account-currency';
 import { useUpdateAccount } from '@/hooks/useAccounts';
 import {
   UpdateAccountData,
@@ -32,9 +33,16 @@ import type { FinancialAccountJson } from '@/lib/money';
 
 type EditAccountFormProps = {
   initialAccount: FinancialAccountJson;
+  /** Read at render; the server refuses a change if this went stale. */
+  hasEntries: boolean;
 };
 
-const EditAccountForm: FC<EditAccountFormProps> = ({ initialAccount }) => {
+const EditAccountForm: FC<EditAccountFormProps> = ({
+  initialAccount,
+  hasEntries,
+}) => {
+  const currencies = currencyOptions(initialAccount.currency);
+  const currencyLocked = isCurrencyLocked(hasEntries);
   const { mutate: updateAccount, isPending: isUpdateAccountPending } =
     useUpdateAccount();
   const modal = useInterceptedModal();
@@ -149,32 +157,47 @@ const EditAccountForm: FC<EditAccountFormProps> = ({ initialAccount }) => {
           <FormField
             control={form.control}
             name="currency"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Currency</FormLabel>
-                <Select
-                  onValueChange={field.onChange}
-                  defaultValue={field.value}
-                >
-                  <FormControl>
-                    <SelectTrigger disabled={isUpdateAccountPending}>
-                      <SelectValue placeholder="Currency" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {supportedCurrencies.map(({ code, label }) => (
-                      <SelectItem
-                        key={code}
-                        value={code}
-                      >
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
+            render={({ field }) =>
+              currencyLocked ? (
+                // Fixed once there are entries: a change would relabel every
+                // past amount. The value is still sent, unchanged.
+                <FormItem>
+                  <FormLabel>Currency</FormLabel>
+                  <p className="flex h-9 items-center text-sm font-medium">
+                    {currencies.find((c) => c.code === field.value)?.label ??
+                      field.value}
+                  </p>
+                  <p className="text-muted-foreground text-xs">
+                    Fixed once the account has entries
+                  </p>
+                </FormItem>
+              ) : (
+                <FormItem>
+                  <FormLabel>Currency</FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                  >
+                    <FormControl>
+                      <SelectTrigger disabled={isUpdateAccountPending}>
+                        <SelectValue placeholder="Currency" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {currencies.map(({ code, label }) => (
+                        <SelectItem
+                          key={code}
+                          value={code}
+                        >
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )
+            }
           />
         </div>
 

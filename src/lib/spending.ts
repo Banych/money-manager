@@ -1,7 +1,7 @@
 import { DEFAULT_CATEGORIES } from '@/constants/categories';
 import type { TransactionType } from '@/generated/prisma';
 import { authorName, type TransactionAuthor } from '@/lib/author';
-import { formatMoney } from '@/lib/format-money';
+import { formatSignedMoney } from '@/lib/format-money';
 import type { DayTotal } from '@/lib/queries/transactions';
 import { calendarDate, localDay } from '@/lib/time-zone';
 import { transactionQuerySchema } from '@/lib/validators/transaction.query.validator';
@@ -179,8 +179,10 @@ export function dayLabel(day: string, now: Date, zone: string): string {
 export function dayTotalLine(totals: DayTotal[]): string {
   return totals
     .flatMap((t) => [
-      ...(t.expenses > 0 ? [`-${formatMoney(t.expenses, t.currency)}`] : []),
-      ...(t.income > 0 ? [`+${formatMoney(t.income, t.currency)}`] : []),
+      ...(t.expenses > 0
+        ? [formatSignedMoney(t.expenses, t.currency, 'out')]
+        : []),
+      ...(t.income > 0 ? [formatSignedMoney(t.income, t.currency, 'in')] : []),
     ])
     .join(' · ');
 }
@@ -218,13 +220,53 @@ export function groupByDay<T extends { date: Date | string }>(
   return groups;
 }
 
-/** A row's second line: category · account · author, skipping what is missing. */
-export function entryDetail(entry: {
-  category: string | null;
-  account: { name: string };
-  user?: TransactionAuthor;
-}): string {
-  return [entry.category, entry.account.name, authorName(entry.user)]
+/**
+ * A row's second line: category · account · author, skipping what is
+ * missing. The account page leaves its own account out (`account: false`).
+ */
+export function entryDetail(
+  entry: {
+    category: string | null;
+    account: { name: string };
+    user?: TransactionAuthor;
+  },
+  options: { account?: boolean } = {}
+): string {
+  const account = options.account === false ? null : entry.account.name;
+  return [entry.category, account, authorName(entry.user)]
     .filter(Boolean)
     .join(' · ');
+}
+
+/** An entry's title: its description, else its category, else a placeholder. */
+export function entryTitle(entry: {
+  description: string | null;
+  category: string | null;
+}): string {
+  return entry.description || entry.category || 'No description';
+}
+
+/**
+ * The day totals of every loaded page, one per day and currency. A day split
+ * across two pages comes with both; either answer is the whole day.
+ */
+export function mergeDayTotals(pages: { days?: DayTotal[] }[]): DayTotal[] {
+  const days = new Map<string, DayTotal>();
+  for (const page of pages) {
+    for (const day of page.days ?? []) {
+      days.set(`${day.day} ${day.currency}`, day);
+    }
+  }
+  return [...days.values()];
+}
+
+/**
+ * The page after `lastPage`, or none: read from the server's page count, so
+ * a list whose last page is exactly full offers no empty "Show more".
+ */
+export function nextListPage(lastPage: {
+  page: number;
+  pages: number;
+}): number | undefined {
+  return lastPage.page < lastPage.pages ? lastPage.page + 1 : undefined;
 }

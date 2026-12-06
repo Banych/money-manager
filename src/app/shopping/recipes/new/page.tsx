@@ -3,6 +3,7 @@ import { getAuthSession } from '@/lib/auth';
 import { getProductCategories } from '@/lib/queries/shopping';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import PageHeading from '@/components/ui/page-heading';
 
 export default async function NewRecipePage() {
   const session = await getAuthSession();
@@ -17,9 +18,7 @@ export default async function NewRecipePage() {
       >
         ← Recipes
       </Link>
-      <h1 className="text-foreground mt-2 mb-4 text-2xl font-bold">
-        New recipe
-      </h1>
+      <PageHeading className="mt-2 mb-4">New recipe</PageHeading>
       <RecipeForm categories={categories} />
     </div>
   );

@@ -1,8 +1,7 @@
 import EditAccountForm from '@/components/accounts/edit-account-form';
 import BackButton from '@/components/back-button';
 import { getAuthSession } from '@/lib/auth';
-import { db } from '@/lib/db';
-import { toJsonMoney } from '@/lib/money';
+import { getAccountForEdit } from '@/lib/queries/accounts';
 import { notFound, redirect } from 'next/navigation';
 import { FC } from 'react';
 
@@ -21,14 +20,9 @@ const EditAccountPage: FC<EditAccountPageProps> = async ({ params }) => {
     redirect('/auth/signin');
   }
 
-  const account = await db.financialAccount.findUnique({
-    where: {
-      id,
-      householdId: session.user.householdId,
-    },
-  });
+  const found = await getAccountForEdit(id, session.user.householdId);
 
-  if (!account) {
+  if (!found) {
     return notFound();
   }
 
@@ -43,7 +37,10 @@ const EditAccountPage: FC<EditAccountPageProps> = async ({ params }) => {
           </p>
         </div>
       </div>
-      <EditAccountForm initialAccount={toJsonMoney(account)} />
+      <EditAccountForm
+        initialAccount={found.account}
+        hasEntries={found.hasEntries}
+      />
     </div>
   );
 };

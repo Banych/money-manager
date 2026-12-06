@@ -2,6 +2,7 @@ import ReceiptsPageClient from '@/components/shopping/receipts-page-client';
 import { getAuthSession } from '@/lib/auth';
 import { getPendingTrips } from '@/lib/queries/shopping-trips';
 import { redirect } from 'next/navigation';
+import PageHeading from '@/components/ui/page-heading';
 
 /** The Receipts tab: finished trips still waiting for their prices. */
 export default async function ReceiptsPage() {
@@ -11,9 +12,7 @@ export default async function ReceiptsPage() {
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-6">
-      <h1 className="mb-3 text-3xl font-extrabold [font-stretch:75%]">
-        Receipts
-      </h1>
+      <PageHeading className="mb-3">Receipts</PageHeading>
       <ReceiptsPageClient initialTrips={trips} />
     </div>
   );

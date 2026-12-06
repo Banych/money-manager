@@ -23,6 +23,7 @@ export interface TransactionListParams {
   /**
    * The account's currency; {@link getAllTransactions} and
    * {@link getWeekTotals} apply it, {@link getAccountTransactions} does not.
+   * The account page narrows {@link getAllTransactions} with `accountId`.
    */
   currency?: string;
   from?: Date;
@@ -122,9 +123,12 @@ export async function getAccountTransactions(
  * report's links all go through this, so their sums agree.
  */
 export function transactionListWhere(
-  params: Omit<TransactionListParams, 'accountId' | 'page' | 'limit'>
+  params: Omit<TransactionListParams, 'page' | 'limit'>
 ): Prisma.TransactionWhereInput {
   return {
+    // One account (the account page) still keeps the household check below:
+    // another household's account id matches nothing.
+    ...(params.accountId ? { accountId: params.accountId } : {}),
     account: {
       householdId: params.householdId,
       ...(params.currency ? { currency: params.currency } : {}),
@@ -230,7 +234,7 @@ async function getDayTotals(
 }
 
 export async function getAllTransactions(
-  params: Omit<TransactionListParams, 'accountId'> & {
+  params: TransactionListParams & {
     /**
      * The phone's zone, already checked by `resolveTimeZone()`; given, the
      * result carries each listed day's total (`days`).

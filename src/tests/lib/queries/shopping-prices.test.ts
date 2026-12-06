@@ -121,7 +121,7 @@ describe('getPriceIndex', () => {
       },
       {
         id: null,
-        name: 'No category',
+        name: 'Other items',
         kinds: [{ id: 'k2', name: 'Batteries', best: [] }],
       },
     ]);

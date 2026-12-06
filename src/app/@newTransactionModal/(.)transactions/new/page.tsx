@@ -5,6 +5,7 @@ import {
   getTransactionPageDescription,
   getTransactionPageTitle,
 } from '@/lib/utils';
+import { getRequestTimeZone } from '@/lib/time-zone-server';
 
 type NewTransactionPageProps = {
   searchParams?: Promise<{
@@ -30,6 +31,7 @@ export default async function InterceptedNewTransactionPage({
       <TransactionForm
         defaultAccountId={accountId}
         defaultType={type}
+        timeZone={await getRequestTimeZone()}
       />
     </InterceptedModal>
   );

@@ -9,6 +9,8 @@ const {
   remove,
   lockAccountForBalanceWrite,
   getAccountNetTransactions,
+  txFindUnique,
+  txFindFirst,
 } = vi.hoisted(() => ({
   getAuthSession: vi.fn(),
   findUnique: vi.fn(),
@@ -16,6 +18,8 @@ const {
   remove: vi.fn(),
   lockAccountForBalanceWrite: vi.fn(),
   getAccountNetTransactions: vi.fn(),
+  txFindUnique: vi.fn(),
+  txFindFirst: vi.fn(),
 }));
 
 vi.mock('@/lib/auth', () => ({ getAuthSession }));
@@ -25,7 +29,10 @@ vi.mock('@/lib/transactions/balance', async (importOriginal) => ({
   getAccountNetTransactions,
 }));
 
-const prisma = { financialAccount: { update } };
+const prisma = {
+  financialAccount: { update, findUnique: txFindUnique },
+  transaction: { findFirst: txFindFirst },
+};
 vi.mock('@/lib/db', () => ({
   db: {
     financialAccount: { findUnique, delete: remove },
@@ -92,6 +99,96 @@ describe('PUT /api/accounts/[id] with a balance', () => {
       balance: 0.3,
       openingBalance: 0.2,
     });
+  });
+});
+
+describe('PUT /api/accounts/[id] with a currency', () => {
+  const put = (body: unknown) =>
+    PUT(
+      new Request('http://localhost', {
+        method: 'PUT',
+        body: JSON.stringify(body),
+      }) as never,
+      context
+    );
+
+  beforeEach(() => {
+    findUnique.mockResolvedValue({ id: accountId, currency: 'EUR' });
+    lockAccountForBalanceWrite.mockResolvedValue({
+      id: accountId,
+      openingBalance: D('0'),
+    });
+    txFindUnique.mockResolvedValue({ currency: 'EUR' });
+    txFindFirst.mockResolvedValue({ id: 't1' });
+    getAccountNetTransactions.mockResolvedValue(D('0'));
+    update.mockImplementation(async ({ data }) => ({ id: accountId, ...data }));
+  });
+
+  it('answers 409 to a currency change on an account with entries', async () => {
+    const response = await put({ currency: 'USD' });
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toBe(
+      "This account has entries, so its currency can't change"
+    );
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('checks the entries after taking the account lock', async () => {
+    await put({ currency: 'USD' });
+
+    expect(lockAccountForBalanceWrite.mock.invocationCallOrder[0]).toBeLessThan(
+      txFindFirst.mock.invocationCallOrder[0]
+    );
+    expect(txFindFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { accountId, account: { householdId: 'household-1' } },
+      })
+    );
+  });
+
+  it('answers 409 when the stored row has entries though the form thought none', async () => {
+    // The row read before the lock is stale: it already shows USD.
+    findUnique.mockResolvedValue({ id: accountId, currency: 'USD' });
+
+    const response = await put({ currency: 'USD' });
+
+    expect(response.status).toBe(409);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('accepts the stored currency with a rename', async () => {
+    const response = await put({ name: 'Renamed', currency: 'EUR' });
+
+    expect(response.status).toBe(200);
+    expect(update.mock.calls[0][0].data).toEqual({
+      name: 'Renamed',
+      currency: 'EUR',
+    });
+  });
+
+  it('changes the currency of an account with no entries', async () => {
+    txFindFirst.mockResolvedValue(null);
+
+    const response = await put({ currency: 'USD' });
+
+    expect(response.status).toBe(200);
+    expect(update.mock.calls[0][0].data.currency).toBe('USD');
+  });
+
+  it('takes the lock once for a balance and a currency', async () => {
+    await put({ balance: 5, currency: 'EUR' });
+
+    expect(lockAccountForBalanceWrite).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers 404 when the account is gone by the lock', async () => {
+    lockAccountForBalanceWrite.mockResolvedValue(null);
+
+    const response = await put({ currency: 'USD' });
+
+    expect(response.status).toBe(404);
+    expect(update).not.toHaveBeenCalled();
   });
 });
 

@@ -3,6 +3,7 @@
 import IngredientRow from '@/components/recipes/ingredient-row';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { useSaveRecipe } from '@/hooks/useRecipes';
 import type { RecipeJson } from '@/lib/queries/recipes';
 import type { ProductCategoryJson } from '@/lib/queries/shopping';
@@ -171,7 +172,7 @@ export default function RecipeForm({
         >
           Method (optional)
         </label>
-        <textarea
+        <Textarea
           id="recipe-method"
           value={draft.method}
           onChange={(event) =>
@@ -179,7 +180,6 @@ export default function RecipeForm({
           }
           rows={6}
           maxLength={5000}
-          className="border-input bg-card w-full rounded-md border px-3 py-2 text-base md:text-sm"
         />
       </div>
 

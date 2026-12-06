@@ -1,6 +1,7 @@
 import ReceiptPageClient from '@/components/shopping/receipt-page-client';
 import { getAuthSession } from '@/lib/auth';
 import { getTripReceipt } from '@/lib/queries/shopping-trips';
+import { getRequestTimeZone } from '@/lib/time-zone-server';
 import { notFound, redirect } from 'next/navigation';
 
 export default async function TripReceiptPage({
@@ -16,5 +17,10 @@ export default async function TripReceiptPage({
   const receipt = await getTripReceipt(session.user.householdId, id);
   if (!receipt) notFound();
 
-  return <ReceiptPageClient initialReceipt={receipt} />;
+  return (
+    <ReceiptPageClient
+      initialReceipt={receipt}
+      timeZone={await getRequestTimeZone()}
+    />
+  );
 }

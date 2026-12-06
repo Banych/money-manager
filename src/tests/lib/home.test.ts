@@ -1,5 +1,7 @@
 import {
   categoryBarSegments,
+  currencyTileAmountClass,
+  pageIsStale,
   entryWhen,
   heroComparison,
   isSuccessfulMutation,
@@ -145,5 +147,44 @@ describe('refreshOnArrival', () => {
     expect(refreshOnArrival('/accounts', true, '/accounts')).toBe(true);
     expect(refreshOnArrival('/accounts/new', true, '/accounts')).toBe(false);
     expect(refreshOnArrival('/dashboard', true, '/accounts')).toBe(false);
+    // The transaction page passes its own path; its edit modal is not it.
+    expect(refreshOnArrival('/transactions/t1', true, '/transactions/t1')).toBe(
+      true
+    );
+    expect(
+      refreshOnArrival('/transactions/t1/edit', true, '/transactions/t1')
+    ).toBe(false);
+    // The account page passes its own path.
+    expect(refreshOnArrival('/accounts/a1', true, '/accounts/a1')).toBe(true);
+    expect(refreshOnArrival('/accounts/a1/edit', true, '/accounts/a1')).toBe(
+      false
+    );
+    expect(refreshOnArrival('/accounts/a1', false, '/accounts/a1')).toBe(false);
+  });
+});
+
+describe('currencyTileAmountClass', () => {
+  it('keeps the large figure for a short amount', () => {
+    expect(currencyTileAmountClass('€1,234.50')).toBe('text-2xl');
+    expect(currencyTileAmountClass('€19,014.70')).toBe('text-2xl');
+  });
+
+  it('steps down for a long one instead of wrapping', () => {
+    expect(currencyTileAmountClass('UAH 19,014.70')).toBe('text-xl');
+    expect(currencyTileAmountClass('UAH 190,014.70')).toBe('text-lg');
+    expect(currencyTileAmountClass('−UAH 19,014.70')).toBe('text-lg');
+  });
+});
+
+describe('pageIsStale', () => {
+  // A page left for another (an entry's page) unmounts; going back restores
+  // the render from before, so the count of saved changes is kept per page.
+  it('is stale when a change was saved since the page was last shown', () => {
+    expect(pageIsStale(3, 4)).toBe(true);
+    expect(pageIsStale(4, 4)).toBe(false);
+  });
+
+  it('is fresh on the first visit', () => {
+    expect(pageIsStale(undefined, 4)).toBe(false);
   });
 });

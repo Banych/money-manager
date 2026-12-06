@@ -12,6 +12,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useDeleteTransaction } from '@/hooks/useTransactions';
+import { browserCanGoBack } from '@/lib/nav';
+import { cn } from '@/lib/utils';
 import { AlertDialog } from '@radix-ui/react-alert-dialog';
 import { Trash } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -19,10 +21,12 @@ import { FC } from 'react';
 
 type DeleteTransactionButtonProps = {
   transactionId: string;
+  className?: string;
 };
 
 const DeleteTransactionButton: FC<DeleteTransactionButtonProps> = ({
   transactionId,
+  className,
 }) => {
   const { mutate: deleteTransaction, isPending: isDeleting } =
     useDeleteTransaction();
@@ -31,7 +35,9 @@ const DeleteTransactionButton: FC<DeleteTransactionButtonProps> = ({
   const handleDelete = () => {
     deleteTransaction(transactionId, {
       onSuccess: () => {
-        router.back();
+        // Opened from a link, there is no page to go back to.
+        if (browserCanGoBack()) router.back();
+        else router.push('/transactions');
       },
     });
   };
@@ -42,6 +48,7 @@ const DeleteTransactionButton: FC<DeleteTransactionButtonProps> = ({
         <Button
           variant="destructive"
           size="sm"
+          className={cn(className)}
           disabled={isDeleting}
         >
           <Trash className="size-4" />

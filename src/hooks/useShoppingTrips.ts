@@ -1,4 +1,3 @@
-import { accountStatisticsKeys } from '@/hooks/useAccountStatistics';
 import { accountsKeys } from '@/hooks/useAccounts';
 import { transactionsKeys } from '@/hooks/useTransactions';
 import type {
@@ -53,7 +52,6 @@ const refreshAfterTripChange = (queryClient: QueryClient, tripId?: string) => {
 const refreshMoney = (queryClient: QueryClient) => {
   void queryClient.invalidateQueries({ queryKey: accountsKeys.all });
   void queryClient.invalidateQueries({ queryKey: transactionsKeys.all });
-  void queryClient.invalidateQueries({ queryKey: accountStatisticsKeys.all });
 };
 
 export function usePendingTrips(initialData?: PendingTripJson[]) {

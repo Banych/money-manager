@@ -110,6 +110,15 @@ export function editRow(
   };
 }
 
+/**
+ * Whether the row shows its unit: only once an amount is typed, so an
+ * ingredient without one shows no unit. An unreadable amount keeps it, so
+ * the person sees what they are fixing.
+ */
+export function showsUnit(row: Pick<AddRowDraft, 'quantityText'>): boolean {
+  return row.quantityText.trim() !== '';
+}
+
 /** Ticks or unticks one row. */
 export function toggleRow(
   draft: AddToListDraft,

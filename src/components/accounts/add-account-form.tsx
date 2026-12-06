@@ -18,7 +18,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { accountTypeLabels, supportedCurrencies } from '@/constants/accounts';
+import { accountTypeLabels } from '@/constants/accounts';
+import { currencyOptions } from '@/lib/account-currency';
 import { FinancialAccountType } from '@/generated/prisma';
 import { useCreateAccount } from '@/hooks/useAccounts';
 import { createAccountValidator } from '@/lib/validators/account.validator';
@@ -149,7 +150,7 @@ export default function AddAccountForm() {
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {supportedCurrencies.map(({ code, label }) => (
+                    {currencyOptions().map(({ code, label }) => (
                       <SelectItem
                         key={code}
                         value={code}
@@ -165,14 +166,15 @@ export default function AddAccountForm() {
           />
         </div>
 
-        <div className="flex justify-end space-x-2 pt-4">
+        <div className="flex gap-3 pt-4">
           <BackButton
             label="Cancel"
-            variant="outline"
+            className="flex-1"
             disabled={isLoading}
           />
           <Button
             type="submit"
+            className="flex-1"
             disabled={isLoading}
           >
             {isLoading ? 'Creating...' : 'Create Account'}

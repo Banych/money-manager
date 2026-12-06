@@ -83,7 +83,7 @@ export default function IngredientRow({
           onChange={(event) =>
             onChange(renameIngredient(row, event.target.value))
           }
-          placeholder="Ingredient, e.g. onions"
+          placeholder="Ingredient"
           aria-label={`Ingredient ${index + 1}`}
           autoComplete="off"
           autoFocus={autoFocus}
