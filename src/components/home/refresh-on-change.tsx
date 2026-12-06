@@ -6,12 +6,17 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 
 /**
- * Renders Home again after a saved change and when the app comes back into
- * view, so the partner's entries show up. A change saved in a modal (the
- * "+") is refreshed on returning to Home: `router.back()` restores the Home
- * rendered before it.
+ * Renders a server page (Home by default, or `page`) again after a saved
+ * change and when the app comes back into view, so the partner's entries
+ * show up. A change saved in a modal (the "+", "Add account") is refreshed
+ * on returning to the page: `router.back()` restores the page rendered
+ * before it.
  */
-export default function RefreshOnChange() {
+export default function RefreshOnChange({
+  page = '/dashboard',
+}: {
+  page?: string;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const queryClient = useQueryClient();
@@ -34,10 +39,10 @@ export default function RefreshOnChange() {
   }, [queryClient, router]);
 
   useEffect(() => {
-    if (!refreshOnArrival(pathname, changed.current)) return;
+    if (!refreshOnArrival(pathname, changed.current, page)) return;
     changed.current = false;
     router.refresh();
-  }, [pathname, router]);
+  }, [pathname, router, page]);
 
   return null;
 }

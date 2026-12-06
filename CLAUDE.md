@@ -596,8 +596,18 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   (`src/constants/accounts.ts`, else the code), thousands separators, always
   two decimals. It takes a number, so a `Decimal` goes through
   `moneyToNumber()` first.
-- `account-insights.ts` holds only display helpers; the account card's trend
-  and activity come from the statistics API
+- Accounts is `/accounts` (the redesign's Accounts PR), a server page over
+  `getAccountsOverview()` (`src/lib/queries/accounts.ts`: the accounts and
+  every entry since the first of 30 days, two reads; each day's closing
+  balance is worked back from the stored balance by `dailyBalances()`,
+  `src/lib/transactions/daily-balances.ts`) and `getBalanceTotals()`,
+  grouped by currency. The rules (colour from the id over
+  `ACCOUNT_PALETTE`, the line's points, day ends in the phone's zone, the
+  last-entry label) are `src/lib/accounts-view.ts`; the row is
+  `src/components/accounts/account-row.tsx`. It mounts
+  `RefreshOnChange page="/accounts"`, so an account added in the modal
+  shows on return. The account page (`/accounts/[id]`) still uses
+  `account-overview.tsx`, `account-insights.ts` and the statistics API
   (`src/hooks/useAccountStatistics.ts`).
 - The monthly report, `/reports` (`src/app/reports/page.tsx`, the
   redesign's Report PR; `?month=YYYY-MM` in the phone's zone from

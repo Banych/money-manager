@@ -142,5 +142,8 @@ describe('refreshOnArrival', () => {
     expect(refreshOnArrival('/dashboard', true)).toBe(true);
     expect(refreshOnArrival('/dashboard', false)).toBe(false);
     expect(refreshOnArrival('/transactions/new', true)).toBe(false);
+    expect(refreshOnArrival('/accounts', true, '/accounts')).toBe(true);
+    expect(refreshOnArrival('/accounts/new', true, '/accounts')).toBe(false);
+    expect(refreshOnArrival('/dashboard', true, '/accounts')).toBe(false);
   });
 });
