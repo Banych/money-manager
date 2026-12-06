@@ -24,6 +24,9 @@ export const transactionQuerySchema = z.object({
   // for such an account must still filter.
   currency: z.string().min(1).max(16).optional(),
   search: z.string().min(1).optional(),
+  // One account's entries (the account page); the household check still
+  // applies, so another household's id lists nothing.
+  accountId: z.string().min(1).max(64).optional(),
   from: z
     .string()
     .optional()
@@ -60,7 +63,7 @@ export type TransactionTotalsQueryParams = z.infer<
  * day of the week as `YYYY-MM-DD`, read as that week's Monday.
  */
 export const transactionWeekQuerySchema = transactionQuerySchema
-  .omit({ page: true, limit: true })
+  .omit({ page: true, limit: true, accountId: true })
   .extend({
     week: z
       .string({ error: 'week is required' })

@@ -64,4 +64,16 @@ describe('transactionQuerySchema', () => {
       expect(transactionQuerySchema.safeParse(query).success).toBe(false);
     }
   );
+
+  it('takes an account id and refuses an empty or overlong one', () => {
+    expect(transactionQuerySchema.parse({ accountId: 'a1' }).accountId).toBe(
+      'a1'
+    );
+    expect(transactionQuerySchema.safeParse({ accountId: '' }).success).toBe(
+      false
+    );
+    expect(
+      transactionQuerySchema.safeParse({ accountId: 'x'.repeat(65) }).success
+    ).toBe(false);
+  });
 });

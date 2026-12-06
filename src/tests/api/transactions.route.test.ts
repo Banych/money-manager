@@ -139,6 +139,21 @@ describe('GET /api/transactions', () => {
     });
   });
 
+  it("narrows to one account, keeping the session's household", async () => {
+    const response = await GET(
+      new Request(
+        'http://localhost/api/transactions?accountId=a1&householdId=other'
+      ) as never
+    );
+
+    expect(response.status).toBe(200);
+    // The household comes from the session, never the query.
+    expect(findMany.mock.calls[0][0].where).toEqual({
+      accountId: 'a1',
+      account: { householdId: 'household-1' },
+    });
+  });
+
   it('answers 400 for an empty currency', async () => {
     const response = await GET(
       new Request('http://localhost/api/transactions?currency=') as never
