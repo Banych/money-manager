@@ -236,6 +236,10 @@ its pre-commit hook, and GitHub secret scanning, and keeps all of them.
 
 - Both partners install the app, sign in and log 3 transactions each.
 - Every problem found is either fixed or recorded with a decision.
+- Done 2026-12-06: both partners have the app installed and signed in on
+  their own phones and logged 3 transactions each (Vlad's report). The
+  problems found were fixed in the trial logging fixes (issue 110) or parked
+  in `docs/parking-lot.md`.
 
 ## Milestone 2: the trial (4 weeks, ~2026-12-09 to ~2027-01-06)
 
