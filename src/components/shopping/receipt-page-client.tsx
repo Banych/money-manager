@@ -38,8 +38,11 @@ import { toast } from 'sonner';
  */
 export default function ReceiptPageClient({
   initialReceipt,
+  timeZone,
 }: {
   initialReceipt: TripReceiptJson;
+  /** The request's zone: the server and the browser print the same date. */
+  timeZone: string;
 }) {
   const router = useRouter();
   const { data: receipt = initialReceipt, refetch } = useReceipt(
@@ -130,7 +133,7 @@ export default function ReceiptPageClient({
       </h1>
       <p className="text-muted-foreground text-sm">
         {receipt.payment
-          ? `${formatDateTime(receipt.payment.date)} · paid ${money(receipt.payment.amount)} from ${receipt.payment.account.name}`
+          ? `${formatDateTime(receipt.payment.date, timeZone)} · paid ${money(receipt.payment.amount)} from ${receipt.payment.account.name}`
           : 'Payment deleted: prices are kept but not compared.'}
       </p>
       {receipt.payment && (
