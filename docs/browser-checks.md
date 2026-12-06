@@ -173,17 +173,20 @@ cookie (2026-12-04); these need a real browser and two phones.
 
 - [ ] "Shopping" in the top bar (desktop) and the bottom bar (phone; six
       items at 375px, labels not clipped).
-- [ ] Add "milk": typing "mi" shows suggestions after a short pause; picking
-      one adds it under its section; a new name shows the category select.
+- [x] Add "milk": typing "mi" shows suggestions after a short pause; picking
+      one adds it under its section; a new name shows the category select
+      (passed 2026-12-06 in the recipe phone run).
 - [ ] "Quantity and note": the quantity field opens the decimal keypad;
       "1,5" kg is accepted and shows as "1.5 kg"; "1.2345" shows the error
       and Add stays disabled.
+- [x] Your partner's tick shows on your phone as theirs (passed 2026-12-06 in the recipe phone run).
 - [ ] Tick and untick your own item (the row strikes through and back).
       Your partner's tick shows "✓ <their name>" and its button does nothing.
 - [ ] Two phones: an item added on one appears on the other within about
       15 seconds with the page open, and at once on returning to the app.
-- [ ] Delete an item: it disappears at once and the toast offers Undo,
-      which brings it back (ticked again if it was your tick); with the
+- [x] Delete a one-row item: it disappears at once and the toast offers
+      Undo, which brings it back (passed 2026-12-06 in the recipe phone run).
+- [ ] Undo of a deleted item you had ticked brings it back ticked; with the
       network off, the delete fails and the item comes back with an error
       toast.
 - [ ] Two phones: tick an item on phone A, then add an item on phone B;
@@ -197,11 +200,12 @@ The API (log and attach, undo, prices, extra lines, the last price
 elsewhere) and the server render were checked on `nonprod` from the phone
 (2026-12-04); these need a browser.
 
+- [x] Finish a trip of ticked items: the receipt opens and the items are
+      off the list (passed 2026-12-06 in the recipe phone run).
 - [ ] Tick two items, "Finish trip (2)": the dialog offers known shops as
-      you type; "Log it now" with an account and the decimal keypad; Finish
-      opens the receipt, the items are off the list, the account's balance
-      dropped by the amount, the expense shows in Transactions as Food &
-      Groceries with the shop as description.
+      you type; "Log it now" with an account and the decimal keypad; the
+      account's balance dropped by the amount, the expense shows in
+      Transactions as Food & Groceries with the shop as description.
 - [ ] Log an expense with "+", then Finish trip → "Already logged" lists it;
       attaching it opens the receipt and logs nothing new.
 - [ ] Receipt: brand, variant, quantity with unit, price; Save appears only
@@ -209,7 +213,9 @@ elsewhere) and the server render were checked on `nonprod` from the phone
       difference turns amber and "Done" asks to confirm.
 - [ ] A known product of a kind shows as a chip on the receipt and, once
       the kind is picked, on the list's add form ("Any" or that product).
-- [ ] "Not on the list" adds a line; deleting a line removes it.
+- [x] Deleting a receipt line removes it and puts its rows back on the
+      list (passed 2026-12-06 in the recipe phone run).
+- [ ] "Not on the list" adds a line.
 - [ ] "Undo trip" (only before any price): items back on the list,
       unticked; the toast says the expense stays.
 - [ ] "Receipts to enter" on the list links each pending trip.
@@ -234,6 +240,7 @@ The queue was run against `nonprod` from the phone through the real
 modules (2026-12-04: send in order, resend without duplicates); these need
 a phone in airplane mode.
 
+- [x] Ticks made in airplane mode all arrive after reconnecting (passed 2026-12-06 in the recipe phone run).
 - [ ] Open the list, switch on airplane mode: tick and untick items, add
       "bread"; each shows at once, with "N changes waiting to send".
 - [ ] Still offline, tick "bread" and Finish trip: only "Log it now" is
