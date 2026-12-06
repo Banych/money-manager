@@ -131,6 +131,7 @@ export default function ReceiptPageClient({
       <button
         type="button"
         className="text-muted-foreground min-h-11 text-sm"
+        disabled={leaving}
         onClick={() => void finishReceipt('/shopping/trips')}
       >
         ← Receipts
