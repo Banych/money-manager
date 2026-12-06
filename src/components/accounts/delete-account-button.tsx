@@ -55,12 +55,10 @@ export function DeleteAccountButton({
         }
       },
       onError: (err: unknown) => {
-        // detect 409 shape
-        if (err instanceof Error && err.message.includes('NonZeroBalance')) {
-          setServerError('Balance must be zero before deletion.');
-        } else {
-          setServerError('Failed to delete account');
-        }
+        // accountDeleteError() wrote it (a 409: the balance is not zero).
+        setServerError(
+          err instanceof Error ? err.message : 'Failed to delete account'
+        );
       },
     });
   };
@@ -113,7 +111,11 @@ export function DeleteAccountButton({
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
           <AlertDialogAction
-            onClick={handleConfirm}
+            onClick={(event) => {
+              // Stay open: a refusal (a balance that is not zero) shows here.
+              event.preventDefault();
+              handleConfirm();
+            }}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             disabled={isPending || !canConfirm}
           >

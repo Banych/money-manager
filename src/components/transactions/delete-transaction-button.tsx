@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useDeleteTransaction } from '@/hooks/useTransactions';
-import { canGoBack } from '@/lib/nav';
+import { browserCanGoBack } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { AlertDialog } from '@radix-ui/react-alert-dialog';
 import { Trash } from 'lucide-react';
@@ -36,7 +36,7 @@ const DeleteTransactionButton: FC<DeleteTransactionButtonProps> = ({
     deleteTransaction(transactionId, {
       onSuccess: () => {
         // Opened from a link, there is no page to go back to.
-        if (canGoBack(window.history.length)) router.back();
+        if (browserCanGoBack()) router.back();
         else router.push('/transactions');
       },
     });

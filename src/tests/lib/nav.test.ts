@@ -30,12 +30,20 @@ describe('navigation', () => {
 });
 
 describe('canGoBack', () => {
-  // A page opened from a link, a reload in a new tab or the installed app's
-  // first screen has only itself in the history: Back there would leave the
-  // app, so the back link falls back to its own target.
-  it('goes back only when there is an earlier entry', () => {
-    expect(canGoBack(1)).toBe(false);
-    expect(canGoBack(0)).toBe(false);
-    expect(canGoBack(2)).toBe(true);
+  // A page opened from a link, a new tab or the installed app's first screen
+  // has nothing of this app to go back to: Back there would leave the app,
+  // so the back link falls back to its own target.
+  it("trusts the Navigation API, which counts only this site's entries", () => {
+    expect(canGoBack({ navigationCanGoBack: false, historyLength: 2 })).toBe(
+      false
+    );
+    expect(canGoBack({ navigationCanGoBack: true, historyLength: 1 })).toBe(
+      true
+    );
+  });
+
+  it('falls back to the history length without it', () => {
+    expect(canGoBack({ historyLength: 1 })).toBe(false);
+    expect(canGoBack({ historyLength: 2 })).toBe(true);
   });
 });

@@ -1,6 +1,7 @@
 import {
   categoryBarSegments,
   currencyTileAmountClass,
+  pageIsStale,
   entryWhen,
   heroComparison,
   isSuccessfulMutation,
@@ -172,5 +173,18 @@ describe('currencyTileAmountClass', () => {
     expect(currencyTileAmountClass('UAH 19,014.70')).toBe('text-xl');
     expect(currencyTileAmountClass('UAH 190,014.70')).toBe('text-lg');
     expect(currencyTileAmountClass('−UAH 19,014.70')).toBe('text-lg');
+  });
+});
+
+describe('pageIsStale', () => {
+  // A page left for another (an entry's page) unmounts; going back restores
+  // the render from before, so the count of saved changes is kept per page.
+  it('is stale when a change was saved since the page was last shown', () => {
+    expect(pageIsStale(3, 4)).toBe(true);
+    expect(pageIsStale(4, 4)).toBe(false);
+  });
+
+  it('is fresh on the first visit', () => {
+    expect(pageIsStale(undefined, 4)).toBe(false);
   });
 });

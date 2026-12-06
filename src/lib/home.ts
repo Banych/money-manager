@@ -137,3 +137,15 @@ export function currencyTileAmountClass(
   if (formatted.length <= 13) return 'text-xl';
   return 'text-lg';
 }
+
+/**
+ * Whether a page should render again on arrival: a change was saved since it
+ * was last shown (`seen`, the count of saved changes then; `changes`, the
+ * count now). Undefined on the first visit, which is fresh.
+ */
+export function pageIsStale(
+  seen: number | undefined,
+  changes: number
+): boolean {
+  return seen !== undefined && seen < changes;
+}

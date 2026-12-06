@@ -1,6 +1,6 @@
 'use client';
 
-import { canGoBack } from '@/lib/nav';
+import { browserCanGoBack } from '@/lib/nav';
 import { ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
@@ -34,7 +34,7 @@ export default function BackLink({
         )
           return;
         event.preventDefault();
-        if (back && canGoBack(window.history.length)) router.back();
+        if (back && browserCanGoBack()) router.back();
         else router.push(href);
       }}
     >
