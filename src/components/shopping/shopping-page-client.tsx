@@ -1,6 +1,7 @@
 'use client';
 
 import AddListItemForm from '@/components/shopping/add-list-item-form';
+import AisleHeading from '@/components/shopping/aisle-heading';
 import FinishTripDialog from '@/components/shopping/finish-trip-dialog';
 import ShoppingHero from '@/components/shopping/shopping-hero';
 import ShoppingListLine from '@/components/shopping/shopping-list-line';
@@ -162,20 +163,12 @@ export default function ShoppingPageClient({
       key={key}
       aria-labelledby={`shopping-group-${key}`}
     >
-      <h2
+      <AisleHeading
         id={`shopping-group-${key}`}
-        className="mb-2 flex items-center gap-2 text-sm font-bold"
-      >
-        <span
-          aria-hidden
-          className="h-2.5 w-2.5 shrink-0 rounded-sm"
-          style={{ background: dot }}
-        />
-        <span className="flex-1">{label}</span>
-        <span className="text-muted-foreground font-medium">
-          {sectionLines.length}
-        </span>
-      </h2>
+        label={label}
+        color={dot}
+        count={sectionLines.length}
+      />
       {renderLines(sectionLines)}
     </section>
   );

@@ -1,5 +1,7 @@
+import AisleHeading from '@/components/shopping/aisle-heading';
 import ShoppingTabs from '@/components/shopping/shopping-tabs';
 import { getAuthSession } from '@/lib/auth';
+import { aisleColor } from '@/lib/colors';
 import { getPriceIndex } from '@/lib/queries/shopping-prices';
 import { formatUnitPrice } from '@/lib/shopping/prices';
 import Link from 'next/link';
@@ -32,13 +34,13 @@ export default async function PricesPage() {
             aria-labelledby={`prices-${category.id ?? 'none'}`}
             className="mb-6"
           >
-            <h2
+            <AisleHeading
               id={`prices-${category.id ?? 'none'}`}
-              className="text-muted-foreground mb-2 text-sm font-semibold tracking-wide uppercase"
-            >
-              {category.name}
-            </h2>
-            <ul className="bg-card divide-y rounded-lg border">
+              label={category.name}
+              color={aisleColor(category.name)}
+              count={category.kinds.length}
+            />
+            <ul className="bg-card divide-y rounded-2xl border">
               {category.kinds.map((kind) => (
                 <li key={kind.id}>
                   <Link

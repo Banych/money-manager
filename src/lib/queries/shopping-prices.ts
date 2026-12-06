@@ -6,6 +6,7 @@ import {
   type PriceGroup,
   type PriceRow,
 } from '@/lib/shopping/compare';
+import { OTHER_ITEMS_LABEL } from '@/lib/shopping/list-view';
 import { unitPrice, type UnitBase } from '@/lib/shopping/prices';
 
 const lineSelect = {
@@ -88,8 +89,6 @@ export interface PriceCategoryJson {
   kinds: PriceKindJson[];
 }
 
-const NO_CATEGORY_NAME = 'No category';
-
 /**
  * Every kind of the household, by category (in list order, the kinds
  * without one last), each by name with its cheapest current unit prices:
@@ -131,7 +130,7 @@ export async function getPriceIndex(
     if (!group) {
       group = {
         id: key,
-        name: kind.category?.name ?? NO_CATEGORY_NAME,
+        name: kind.category?.name ?? OTHER_ITEMS_LABEL,
         sortOrder: kind.category?.sortOrder ?? Number.POSITIVE_INFINITY,
         kinds: [],
       };

@@ -5,6 +5,7 @@ import { getProductCategories } from '@/lib/queries/shopping';
 import { getKindComparison } from '@/lib/queries/shopping-prices';
 import { filterByTag } from '@/lib/shopping/compare';
 import { firstParam } from '@/lib/shopping/search-params';
+import { kindAisle } from '@/lib/shopping/list-view';
 import { formatUnitPrice } from '@/lib/shopping/prices';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
@@ -36,6 +37,7 @@ export default async function KindPricesPage({
   ]);
   if (!comparison) notFound();
   const groups = filterByTag(comparison.groups, tag);
+  const aisle = kindAisle(comparison.kind.categoryId, categories);
   const chip = (active: boolean) =>
     cn(
       'inline-flex min-h-11 items-center rounded-full border px-3 text-sm',
@@ -52,7 +54,15 @@ export default async function KindPricesPage({
       >
         ← Prices
       </Link>
-      <PageHeading className="mt-2 mb-4">{comparison.kind.name}</PageHeading>
+      <PageHeading className="mt-2">{comparison.kind.name}</PageHeading>
+      <p className="text-muted-foreground mb-4 flex items-center gap-2 text-sm">
+        <span
+          aria-hidden
+          className="h-2.5 w-2.5 shrink-0 rounded-sm"
+          style={{ background: aisle.color }}
+        />
+        {aisle.label}
+      </p>
 
       {comparison.tags.length > 0 && (
         <nav
