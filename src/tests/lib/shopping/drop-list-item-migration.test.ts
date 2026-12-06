@@ -11,6 +11,9 @@ it('refills a missing receipt link before dropping the old one', () => {
   expect(sql).toMatch(
     /UPDATE "ShoppingListItem"[\s\S]*SET "purchaseLineId"[\s\S]*"listItemId"[\s\S]*"purchaseLineId" IS NULL/
   );
+  expect(sql).toMatch(/pl\."listItemId" = li\."id"/);
+  expect(sql).toMatch(/li\."householdId" = pl\."householdId"/);
+  expect(sql).toMatch(/li\."tripId" = pl\."tripId"/);
   expect(sql.indexOf('UPDATE')).toBeLessThan(sql.indexOf('DROP'));
 });
 

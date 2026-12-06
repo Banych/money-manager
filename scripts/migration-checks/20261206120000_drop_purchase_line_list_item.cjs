@@ -54,7 +54,12 @@ async function checks(db) {
       return false;
     }
     const [link] = await db.$queryRawUnsafe(`SELECT
-      count(*) FILTER (WHERE li."purchaseLineId" IS NULL)::int AS unfilled,
+      count(*) FILTER (WHERE li."purchaseLineId" IS NULL
+        AND li."householdId" = pl."householdId"
+        AND li."tripId" = pl."tripId")::int AS unfilled,
+      count(*) FILTER (WHERE li."purchaseLineId" IS NULL
+        AND (li."householdId" <> pl."householdId"
+          OR li."tripId" IS DISTINCT FROM pl."tripId"))::int AS skipped,
       count(*) FILTER (WHERE li."purchaseLineId" IS NOT NULL
         AND li."purchaseLineId" <> pl."id")::int AS conflicting
       FROM "PurchaseLine" pl JOIN "ShoppingListItem" li ON li."id" = pl."listItemId"`);
@@ -67,7 +72,12 @@ async function checks(db) {
       link.conflicting,
       '(expected 0)'
     );
-    return link.conflicting === 0;
+    console.log(
+      'old links the refill would skip (other household or trip; lost on drop):',
+      link.skipped,
+      '(expected 0)'
+    );
+    return link.conflicting === 0 && link.skipped === 0;
   }
 
   const index = await count(
