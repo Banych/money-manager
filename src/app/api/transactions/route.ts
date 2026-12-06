@@ -4,6 +4,7 @@ import { toJsonMoney } from '@/lib/money';
 import { getAllTransactions } from '@/lib/queries/transactions';
 import { getRequestTimeZone } from '@/lib/time-zone-server';
 import {
+  lockAccountForBalanceWrite,
   recomputeAccountBalance,
   roundToCents,
 } from '@/lib/transactions/balance';
@@ -74,12 +75,15 @@ export async function POST(req: NextRequest) {
     };
 
     const transaction = await db.$transaction(async (prisma) => {
-      const account = await prisma.financialAccount.findFirst({
-        where: {
-          id: validatedTransaction.accountId,
-          householdId: session.user.householdId,
-        },
-      });
+      // Lock the account before the insert, not only in the recompute: a
+      // currency change (PUT /api/accounts/[id]) checks for entries under
+      // this lock, and would miss an uncommitted one. Nothing is locked
+      // before it here, so the lock order stays safe.
+      const account = await lockAccountForBalanceWrite(
+        prisma,
+        validatedTransaction.accountId,
+        session.user.householdId
+      );
       if (!account) throw new Error('Account not found');
 
       const created = await prisma.transaction.create({

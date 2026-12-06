@@ -39,7 +39,9 @@ export async function getAccountNetTransactions(
  * does not exist or belongs to another household. Every write that derives balance
  * or openingBalance from the transaction sums calls this first, inside a Prisma
  * transaction, so two such writes on one account run one after the other and
- * each reads the other's committed result.
+ * each reads the other's committed result. Entry creates (POST
+ * /api/transactions, a trip that logs its expense) take it before they insert,
+ * so a currency change, which checks for entries under it, cannot miss one.
  *
  * FOR NO KEY UPDATE, not FOR UPDATE: inserting a transaction takes FOR KEY
  * SHARE on the account row through the foreign key, and FOR UPDATE conflicts

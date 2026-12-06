@@ -6,17 +6,23 @@ import {
 } from '@/lib/shopping/errors';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { recomputeAccountBalance, lockTransactionForWrite, findOrCreateShop } =
-  vi.hoisted(() => ({
-    recomputeAccountBalance: vi.fn(),
-    lockTransactionForWrite: vi.fn(),
-    findOrCreateShop: vi.fn(),
-  }));
+const {
+  recomputeAccountBalance,
+  lockTransactionForWrite,
+  lockAccountForBalanceWrite,
+  findOrCreateShop,
+} = vi.hoisted(() => ({
+  recomputeAccountBalance: vi.fn(),
+  lockTransactionForWrite: vi.fn(),
+  lockAccountForBalanceWrite: vi.fn(),
+  findOrCreateShop: vi.fn(),
+}));
 
 vi.mock('@/lib/transactions/balance', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/transactions/balance')>()),
   recomputeAccountBalance,
   lockTransactionForWrite,
+  lockAccountForBalanceWrite,
 }));
 vi.mock('@/lib/shopping/shops', () => ({ findOrCreateShop }));
 
@@ -24,7 +30,6 @@ import { finishTrip, undoTrip, type TripClient } from '@/lib/shopping/trips';
 
 const fn = () => vi.fn();
 const tx = {
-  financialAccount: { findFirst: fn() },
   transaction: { create: fn(), findUnique: fn() },
   shoppingTrip: { create: fn(), findFirst: fn(), delete: fn() },
   shoppingListItem: { updateMany: fn(), findMany: fn() },
@@ -73,10 +78,14 @@ beforeEach(() => {
   dbMock.$transaction.mockClear();
   recomputeAccountBalance.mockReset();
   lockTransactionForWrite.mockReset();
+  lockAccountForBalanceWrite.mockReset();
   findOrCreateShop.mockReset();
 
   findOrCreateShop.mockResolvedValue({ id: 'shop-1', name: 'Lidl' });
-  tx.financialAccount.findFirst.mockResolvedValue({ id: 'acc-1' });
+  lockAccountForBalanceWrite.mockResolvedValue({
+    id: 'acc-1',
+    openingBalance: new Prisma.Decimal('0'),
+  });
   tx.transaction.create.mockResolvedValue({ id: 'tx-1' });
   tx.shoppingTrip.create.mockResolvedValue({ id: 'trip-1' });
   tx.shoppingListItem.updateMany.mockResolvedValue({ count: 2 });
@@ -112,10 +121,7 @@ describe('finishTrip, logging the payment', () => {
 
     expect(result).toEqual({ tripId: 'trip-1', created: true });
     expect(findOrCreateShop).toHaveBeenCalledWith(db, 'h', 'Lidl');
-    expect(tx.financialAccount.findFirst).toHaveBeenCalledWith({
-      where: { id: 'acc-1', householdId: 'h' },
-      select: { id: true },
-    });
+    expect(lockAccountForBalanceWrite).toHaveBeenCalledWith(tx, 'acc-1', 'h');
     expect(tx.transaction.create).toHaveBeenCalledWith({
       data: {
         amount: 847.51,
@@ -256,8 +262,21 @@ describe('finishTrip, logging the payment', () => {
     expect(tx.purchaseLine.createManyAndReturn).not.toHaveBeenCalled();
   });
 
+  it('locks the account before logging the expense', async () => {
+    await finishTrip(db, {
+      ...base,
+      input: { shopName: 'Lidl', payment: logPayment },
+    });
+
+    // The same lock a currency change takes (PUT /api/accounts/[id]), so
+    // that check cannot miss this entry while it is uncommitted.
+    expect(lockAccountForBalanceWrite.mock.invocationCallOrder[0]).toBeLessThan(
+      tx.transaction.create.mock.invocationCallOrder[0]
+    );
+  });
+
   it("refuses another household's account", async () => {
-    tx.financialAccount.findFirst.mockResolvedValue(null);
+    lockAccountForBalanceWrite.mockResolvedValue(null);
 
     await expect(
       finishTrip(db, {
