@@ -98,8 +98,11 @@ never changes as a side effect of saving its other fields.
    every past entry (1,000 UAH of groceries would read as €1,000 on Home
    and in the report) and breaks the rule that a transaction moves only
    between accounts of one currency. The check runs inside the update's
-   `db.$transaction`, after the account lock, so an entry added
-   concurrently cannot slip between the count and the write. Route tests
+   `db.$transaction`, after the account lock. That alone does not stop a concurrent entry
+   (the lock does not conflict with an insert's foreign-key lock), so the
+   two ways of adding an entry, `POST /api/transactions` and a trip that
+   logs its expense, take the same account lock before inserting (found by
+   the PR A plan, 2026-12-06). Route tests
    with a `db` mock, as in `accounts.route.test.ts`; a security review
    (an API route).
 4. **The hydration error.** React error 418 (server text differs from the
@@ -173,7 +176,7 @@ calls it. The statistics route itself is parked (non-goals).
 - **Accounts list names:** wrap to two lines instead of truncating to
   "Savings (s…".
 - **Account forms:** `/accounts/new` loses its raised card and right-aligned
-  buttons and matches `/accounts/[id]/edit` (flat page, full-width Save).
+  buttons and matches `/accounts/[id]/edit` (flat page, its Cancel and Save row).
 
 Done when: both pages match the frame in light and dark at 390×844 with
 no page errors; the deleted components have no imports left; the polish
