@@ -8,6 +8,7 @@ import { formatMoney } from '@/lib/format-money';
 import { useAccount } from '@/hooks/useAccounts';
 import { useAccountStatistics } from '@/hooks/useAccountStatistics';
 import { formatISO } from '@/lib/date';
+import { signedPercent } from '@/lib/percent';
 import { cn } from '@/lib/utils';
 import {
   ArrowDownIcon,
@@ -97,11 +98,12 @@ export default function AccountOverview({ account }: AccountOverviewProps) {
               <Skeleton className="h-5 w-40" />
             ) : (
               stats &&
-              (stats.netChange >= 0 ? (
+              stats.trendPercentage !== null &&
+              (stats.trendPercentage >= 0 ? (
                 <div className={cn('text-income flex items-center space-x-1')}>
                   <TrendingUp className="h-4 w-4" />
                   <span className="font-medium">
-                    +{stats.trendPercentage.toFixed(1)}% this month
+                    {signedPercent(stats.trendPercentage)} this month
                   </span>
                 </div>
               ) : (
@@ -110,7 +112,7 @@ export default function AccountOverview({ account }: AccountOverviewProps) {
                 >
                   <TrendingDown className="h-4 w-4" />
                   <span className="font-medium">
-                    {stats.trendPercentage.toFixed(1)}% this month
+                    {signedPercent(stats.trendPercentage)} this month
                   </span>
                 </div>
               ))
