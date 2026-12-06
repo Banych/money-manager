@@ -11,13 +11,20 @@ import type {
  * Vitest can test them.
  */
 
-/** Currencies with spending this month, the largest total first. */
+const expenseCount = (t: CurrencyCategoryTotals) =>
+  t.expenses.categories.reduce((sum, c) => sum + c.count, 0);
+
+/**
+ * Currencies with spending this month, the one with the most expense entries
+ * first: amounts in two currencies do not compare (UAH 572.90 is less than
+ * €338.04), so "the most spending" is read as the most entries.
+ */
 export function spendingCurrencies(totals: CurrencyCategoryTotals[]): string[] {
   return totals
     .filter((t) => t.expenses.total > 0)
     .sort(
       (a, b) =>
-        b.expenses.total - a.expenses.total ||
+        expenseCount(b) - expenseCount(a) ||
         a.currency.localeCompare(b.currency)
     )
     .map((t) => t.currency);
@@ -25,7 +32,7 @@ export function spendingCurrencies(totals: CurrencyCategoryTotals[]): string[] {
 
 /**
  * The hero's currency: the one `?currency=` asks for when it has spending,
- * else the one with the most spending, else `fallback` (the household's main
+ * else the one with the most expense entries, else `fallback` (the household's main
  * balance currency), else none.
  */
 export function pickHeroCurrency(

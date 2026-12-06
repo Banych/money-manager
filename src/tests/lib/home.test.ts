@@ -8,11 +8,14 @@ import {
 } from '@/lib/home';
 import { describe, expect, it } from 'vitest';
 
-const month = (currency: string, expenses: number) => ({
+const month = (currency: string, expenses: number, count = 1) => ({
   currency,
   net: -expenses,
   income: { total: 0, categories: [] },
-  expenses: { total: expenses, categories: [] },
+  expenses: {
+    total: expenses,
+    categories: [{ category: 'Other', total: expenses, count }],
+  },
 });
 
 describe('the hero currency', () => {
@@ -20,6 +23,13 @@ describe('the hero currency', () => {
     expect(
       spendingCurrencies([month('USD', 40), month('EUR', 900), month('PLN', 0)])
     ).toEqual(['EUR', 'USD']);
+  });
+
+  it('ranks by entries, since amounts in two currencies do not compare', () => {
+    // UAH 572.90 is about €13: the larger number is not the larger spending
+    expect(
+      spendingCurrencies([month('UAH', 572.9, 2), month('EUR', 338.04, 13)])
+    ).toEqual(['EUR', 'UAH']);
   });
 
   it('shows the asked currency only when it has spending', () => {
