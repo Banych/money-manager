@@ -1,0 +1,84 @@
+import { Prisma } from '@/generated/prisma';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { db } = vi.hoisted(() => ({
+  db: {
+    financialAccount: { findMany: vi.fn() },
+    transaction: { findMany: vi.fn(), groupBy: vi.fn() },
+  },
+}));
+vi.mock('@/lib/db', () => ({ db }));
+
+import { getAccountsOverview } from '@/lib/queries/accounts';
+
+const ends = [
+  new Date('2026-12-05T23:59:59.999Z'),
+  new Date('2026-12-06T23:59:59.999Z'),
+];
+
+beforeEach(() => {
+  db.financialAccount.findMany.mockReset();
+  db.transaction.findMany.mockReset();
+  db.transaction.groupBy.mockReset();
+});
+
+describe('getAccountsOverview', () => {
+  it("reads only the household's accounts and entries, in two reads", async () => {
+    db.financialAccount.findMany.mockResolvedValue([
+      {
+        id: 'a1',
+        name: 'Joint card',
+        type: 'BANK_ACCOUNT',
+        currency: 'EUR',
+        balance: new Prisma.Decimal('957.70'),
+      },
+      {
+        id: 'a2',
+        name: 'Savings',
+        type: 'BANK_ACCOUNT',
+        currency: 'EUR',
+        balance: new Prisma.Decimal('500'),
+      },
+    ]);
+    db.transaction.findMany.mockResolvedValue([
+      {
+        accountId: 'a1',
+        date: new Date('2026-12-06T09:00:00Z'),
+        type: 'EXPENSE',
+        amount: new Prisma.Decimal('42.30'),
+      },
+    ]);
+
+    db.transaction.groupBy.mockResolvedValue([
+      { accountId: 'a1', _max: { date: new Date('2026-12-06T09:00:00Z') } },
+    ]);
+
+    const overview = await getAccountsOverview('h', ends);
+
+    expect(db.financialAccount.findMany.mock.calls[0][0].where).toEqual({
+      householdId: 'h',
+    });
+    expect(db.transaction.findMany.mock.calls[0][0].where).toEqual({
+      account: { householdId: 'h' },
+      date: { gt: ends[0] },
+    });
+    expect(db.transaction.groupBy.mock.calls[0][0].where).toEqual({
+      account: { householdId: 'h' },
+      date: { lte: ends[1] },
+    });
+    expect(overview.map((a) => [a.id, a.balance, a.line, a.lastEntry])).toEqual(
+      [
+        ['a1', 957.7, [1000, 957.7], new Date('2026-12-06T09:00:00Z')],
+        // No entries: no last entry, whatever the account's stored lastActivity.
+        ['a2', 500, [500, 500], null],
+      ]
+    );
+  });
+
+  it('skips the entries read without accounts', async () => {
+    db.financialAccount.findMany.mockResolvedValue([]);
+    expect(await getAccountsOverview('h', ends)).toEqual([]);
+    expect(db.transaction.findMany).not.toHaveBeenCalled();
+    expect(db.transaction.groupBy).not.toHaveBeenCalled();
+  });
+});

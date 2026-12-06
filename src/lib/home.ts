@@ -103,15 +103,17 @@ export function entryWhen(
 }
 
 /**
- * Whether Home renders again on arriving at `pathname`: a change saved while
- * a modal covered it (on `/transactions/new`) is not in the Home that
+ * Whether a server page at `page` (Home by default) renders again on
+ * arriving at `pathname`: a change saved while a modal covered it (on
+ * `/transactions/new` or `/accounts/new`) is not in the page that
  * `router.back()` restores.
  */
 export function refreshOnArrival(
   pathname: string,
-  changedSinceRender: boolean
+  changedSinceRender: boolean,
+  page = '/dashboard'
 ): boolean {
-  return changedSinceRender && pathname === '/dashboard';
+  return changedSinceRender && pathname === page;
 }
 
 /** A mutation cache event after which Home renders again. */
