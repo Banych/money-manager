@@ -251,7 +251,18 @@ its pre-commit hook, and GitHub secret scanning, and keeps all of them.
   partner's for the shared-list steps (partner tick, Undo after the partner's
   tick), airplane mode included.
 - At the end, run the success test and decide: continue, prepare a release,
-  or stop.
+  or stop. Its first half and the figures for its second are one read-only
+  command, run by Vlad in a terminal of their own with a `prod` connection
+  string made for it (delete it afterwards):
+  `scripts/success-test.sh --start <first trial day> --tz <phone zone>`.
+  It prints entries logged per member in each 7-day week from that day
+  (counted by when they were logged, so backdating does not count; a week of
+  30 or more is flagged as a possible import, and fewer than two members
+  is a FAIL) with PASS, FAIL or NOT FINISHED, and each account's balance next to the one its transactions
+  give, with totals per currency to hold against the bank apps. Dry run on
+  `nonprod`: `node --env-file=.env scripts/success-test.cjs --start … --tz …`
+  (2026-12-06: it read the seeded household, all balances matching; a write
+  inside its transaction was refused, `25006`).
 
 ## Open questions for Vlad
 
