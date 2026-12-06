@@ -1,8 +1,8 @@
-import { Prisma } from '@/generated/prisma';
-import { authorSelect } from '@/lib/author';
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { toJsonMoney } from '@/lib/money';
+import { getAllTransactions } from '@/lib/queries/transactions';
+import { getRequestTimeZone } from '@/lib/time-zone-server';
 import {
   recomputeAccountBalance,
   roundToCents,
@@ -33,65 +33,15 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const { page, limit, type, category, currency, search, from, to } =
-      parsed.data;
-    const currentPage = page && page > 0 ? page : 1;
-    const currentLimit = limit && limit > 0 ? Math.min(limit, 100) : 20;
-    const skip = (currentPage - 1) * currentLimit;
-
-    const where: Prisma.TransactionWhereInput = {
-      account: {
-        householdId: session.user.householdId,
-        ...(currency ? { currency } : {}),
-      },
-      ...(type ? { type } : {}),
-      ...(category ? { category } : {}),
-      ...(search
-        ? {
-            description: {
-              contains: search,
-              mode: 'insensitive',
-            },
-          }
-        : {}),
-      ...(from || to
-        ? {
-            date: {
-              ...(from ? { gte: from } : {}),
-              ...(to ? { lte: to } : {}),
-            },
-          }
-        : {}),
-    };
-
-    const [data, total] = await Promise.all([
-      db.transaction.findMany({
-        where,
-        include: {
-          account: {
-            select: {
-              id: true,
-              name: true,
-              currency: true,
-              type: true,
-            },
-          },
-          user: authorSelect,
-        },
-        orderBy: { date: 'desc' },
-        skip,
-        take: currentLimit,
-      }),
-      db.transaction.count({ where }),
-    ]);
-
-    return NextResponse.json({
-      data: toJsonMoney(data),
-      total,
-      page: currentPage,
-      limit: currentLimit,
-      pages: Math.ceil(total / currentLimit) || 1,
+    // The phone's zone (the `tz` cookie, checked) splits the days whose
+    // totals the Spending list shows.
+    const result = await getAllTransactions({
+      ...parsed.data,
+      householdId: session.user.householdId,
+      timeZone: await getRequestTimeZone(),
     });
+
+    return NextResponse.json(result);
   } catch (error) {
     // Log the error for debugging purposes
     console.error('Error fetching transactions:', error);

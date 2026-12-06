@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Prisma } from '@/generated/prisma';
+
 const {
   getAuthSession,
   accountFindFirst,
@@ -17,6 +19,9 @@ const {
 }));
 
 vi.mock('@/lib/auth', () => ({ getAuthSession }));
+vi.mock('@/lib/time-zone-server', () => ({
+  getRequestTimeZone: async () => 'Europe/Berlin',
+}));
 vi.mock('@/lib/transactions/balance', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/transactions/balance')>()),
   recomputeAccountBalance,
@@ -141,5 +146,43 @@ describe('GET /api/transactions', () => {
     expect(findMany.mock.calls[0][0].include.user).toEqual({
       select: { name: true, email: true },
     });
+  });
+
+  it("adds each listed day's total, split in the phone's zone", async () => {
+    const account = { id: 'a1', name: 'Card', currency: 'EUR', type: 'BANK' };
+    findMany
+      .mockResolvedValueOnce([
+        {
+          id: 't1',
+          amount: new Prisma.Decimal('3.00'),
+          type: 'EXPENSE',
+          date: new Date('2026-11-30T23:30:00.000Z'),
+          account,
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          amount: new Prisma.Decimal('3.00'),
+          type: 'EXPENSE',
+          date: new Date('2026-11-30T23:30:00.000Z'),
+          account: { currency: 'EUR' },
+        },
+      ]);
+    count.mockResolvedValue(1);
+
+    const response = await GET(
+      new Request('http://localhost/api/transactions?type=EXPENSE') as never
+    );
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    // 00:30 on 1 December in Berlin.
+    expect(body.days).toEqual([
+      { day: '2026-12-01', currency: 'EUR', expenses: 3, income: 0 },
+    ]);
+    expect(body.data[0].amount).toBe(3);
+    expect(findMany.mock.calls[1][0].where.AND[0]).toEqual(
+      findMany.mock.calls[0][0].where
+    );
   });
 });
