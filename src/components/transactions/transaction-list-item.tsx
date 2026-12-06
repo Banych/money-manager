@@ -1,5 +1,6 @@
 'use client';
 
+import { categoryColor, readableTextOn } from '@/lib/colors';
 import { formatMoney } from '@/lib/format-money';
 import { Badge } from '@/components/ui/badge';
 import { TransactionType } from '@/generated/prisma';
@@ -47,31 +48,16 @@ const TransactionListItem = forwardRef<HTMLLIElement, TransactionListItemProps>(
 
     const getTransactionIcon = (type: TransactionType) =>
       type === TransactionType.INCOME ? (
-        <ArrowUpIcon className="h-4 w-4 text-green-600" />
+        <ArrowUpIcon className="text-income h-4 w-4" />
       ) : (
-        <ArrowDownIcon className="h-4 w-4 text-red-600" />
+        <ArrowDownIcon className="text-destructive h-4 w-4" />
       );
 
-    const getCategoryColor = (categoryName?: string) => {
-      if (!categoryName) return 'bg-gray-100 text-gray-800';
-
-      const colorMap: Record<string, string> = {
-        'Food & Dining': 'bg-orange-100 text-orange-800',
-        'Food & Groceries': 'bg-orange-100 text-orange-800',
-        Transportation: 'bg-blue-100 text-blue-800',
-        Shopping: 'bg-purple-100 text-purple-800',
-        Entertainment: 'bg-pink-100 text-pink-800',
-        'Bills & Utilities': 'bg-yellow-100 text-yellow-800',
-        Income: 'bg-green-100 text-green-800',
-        Salary: 'bg-green-100 text-green-800',
-        Freelance: 'bg-green-100 text-green-800',
-        Healthcare: 'bg-red-100 text-red-800',
-        Travel: 'bg-indigo-100 text-indigo-800',
-        Education: 'bg-cyan-100 text-cyan-800',
-        'Personal Care': 'bg-emerald-100 text-emerald-800',
-      };
-
-      return colorMap[categoryName] || 'bg-gray-100 text-gray-800';
+    // The category's colour, as on the redesigned screens.
+    const background = categoryColor(transaction.category, transaction.type);
+    const categoryStyle = {
+      background,
+      color: readableTextOn(background),
     };
 
     if (!displayAccount) {
@@ -118,8 +104,8 @@ const TransactionListItem = forwardRef<HTMLLIElement, TransactionListItemProps>(
                   className={cn(
                     'flex-shrink-0 text-sm font-bold',
                     transaction.type === TransactionType.INCOME
-                      ? 'text-green-600'
-                      : 'text-red-600'
+                      ? 'text-income'
+                      : 'text-destructive'
                   )}
                 >
                   {transaction.type === TransactionType.INCOME ? '+' : '-'}
@@ -142,10 +128,8 @@ const TransactionListItem = forwardRef<HTMLLIElement, TransactionListItemProps>(
                 <div className="mt-1">
                   <Badge
                     variant="secondary"
-                    className={cn(
-                      'text-xs',
-                      getCategoryColor(transaction.category)
-                    )}
+                    className="border-transparent text-xs"
+                    style={categoryStyle}
                   >
                     {transaction.category}
                   </Badge>
@@ -169,10 +153,8 @@ const TransactionListItem = forwardRef<HTMLLIElement, TransactionListItemProps>(
                 {transaction.category && (
                   <Badge
                     variant="secondary"
-                    className={cn(
-                      'flex-shrink-0 text-xs',
-                      getCategoryColor(transaction.category)
-                    )}
+                    className="flex-shrink-0 border-transparent text-xs"
+                    style={categoryStyle}
                   >
                     {transaction.category}
                   </Badge>
@@ -195,8 +177,8 @@ const TransactionListItem = forwardRef<HTMLLIElement, TransactionListItemProps>(
                 className={cn(
                   'text-lg font-bold',
                   transaction.type === TransactionType.INCOME
-                    ? 'text-green-600'
-                    : 'text-red-600'
+                    ? 'text-income'
+                    : 'text-destructive'
                 )}
               >
                 {transaction.type === TransactionType.INCOME ? '+' : '-'}

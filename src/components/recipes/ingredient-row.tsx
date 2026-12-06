@@ -74,7 +74,7 @@ export default function IngredientRow({
 
   return (
     <li
-      className="space-y-2 rounded-lg border bg-white p-3"
+      className="bg-card space-y-2 rounded-lg border p-3"
       aria-label={label}
     >
       <div className="flex gap-2">

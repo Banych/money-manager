@@ -85,7 +85,7 @@ export default function TransactionActionMenu({
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
-            className="text-red-600 focus:text-red-600"
+            className="text-destructive focus:text-destructive"
             onClick={(e) => {
               e.stopPropagation();
               setDeleteDialogOpen(true);

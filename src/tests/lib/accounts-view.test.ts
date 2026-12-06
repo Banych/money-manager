@@ -7,6 +7,7 @@ import {
   lastEntryLabel,
   sparklinePoints,
 } from '@/lib/accounts-view';
+import { contrastRatio } from '@/lib/colors';
 import { describe, expect, it } from 'vitest';
 
 describe('accountColor', () => {
@@ -23,6 +24,15 @@ describe('accountColor', () => {
       Array.from({ length: 20 }, (_, i) => accountColor(`acc-${i}`))
     );
     expect(colours.size).toBeGreaterThan(3);
+  });
+});
+
+describe('ACCOUNT_PALETTE', () => {
+  it('shows a line at 3:1 or more on the light and the dark card', () => {
+    for (const colour of ACCOUNT_PALETTE) {
+      expect(contrastRatio(colour, '#FFFFFF')).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(colour, '#1B1E26')).toBeGreaterThanOrEqual(3);
+    }
   });
 });
 

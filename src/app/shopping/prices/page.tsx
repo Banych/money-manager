@@ -18,13 +18,13 @@ export default async function PricesPage() {
     <div className="container mx-auto max-w-2xl px-4 py-6">
       <Link
         href="/shopping"
-        className="text-sm text-gray-500"
+        className="text-muted-foreground text-sm"
       >
         ← Shopping list
       </Link>
-      <h1 className="mt-2 mb-4 text-2xl font-bold text-gray-900">Prices</h1>
+      <h1 className="text-foreground mt-2 mb-4 text-2xl font-bold">Prices</h1>
       {categories.length === 0 ? (
-        <p className="text-gray-600">
+        <p className="text-muted-foreground">
           Nothing here yet: items added to the list show here, and prices come
           from the receipts of finished trips.
         </p>
@@ -37,21 +37,21 @@ export default async function PricesPage() {
           >
             <h2
               id={`prices-${category.id ?? 'none'}`}
-              className="mb-2 text-sm font-semibold tracking-wide text-gray-500 uppercase"
+              className="text-muted-foreground mb-2 text-sm font-semibold tracking-wide uppercase"
             >
               {category.name}
             </h2>
-            <ul className="divide-y rounded-lg border bg-white">
+            <ul className="bg-card divide-y rounded-lg border">
               {category.kinds.map((kind) => (
                 <li key={kind.id}>
                   <Link
                     href={`/shopping/kinds/${kind.id}`}
                     className="flex min-h-14 flex-col justify-center px-3 py-2"
                   >
-                    <span className="font-medium text-gray-900">
+                    <span className="text-foreground font-medium">
                       {kind.name}
                     </span>
-                    <span className="text-sm text-gray-500">
+                    <span className="text-muted-foreground text-sm">
                       {kind.best.length === 0
                         ? 'No prices yet'
                         : kind.best

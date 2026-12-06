@@ -16,12 +16,12 @@ export default async function RecipesPage() {
     <div className="container mx-auto max-w-2xl px-4 py-6">
       <Link
         href="/shopping"
-        className="text-sm text-gray-500"
+        className="text-muted-foreground text-sm"
       >
         ← Shopping list
       </Link>
       <div className="mt-2 mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-gray-900">Recipes</h1>
+        <h1 className="text-foreground text-2xl font-bold">Recipes</h1>
         <Button
           asChild
           className="h-11"

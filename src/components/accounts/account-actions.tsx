@@ -39,7 +39,7 @@ export default function AccountActions({ account }: AccountActionsProps) {
                 href={`/transactions/new?type=${TransactionType.INCOME}&accountId=${account.id}`}
               >
                 <div className="flex items-center space-x-2">
-                  <TrendingUp className="h-4 w-4 text-green-600" />
+                  <TrendingUp className="text-income h-4 w-4" />
                   <div className="text-left">
                     <div className="font-medium">Add Income</div>
                     <div className="text-muted-foreground text-xs">
@@ -59,7 +59,7 @@ export default function AccountActions({ account }: AccountActionsProps) {
                 href={`/transactions/new?type=${TransactionType.EXPENSE}&accountId=${account.id}`}
               >
                 <div className="flex items-center space-x-2">
-                  <TrendingDown className="h-4 w-4 text-red-600" />
+                  <TrendingDown className="text-destructive h-4 w-4" />
                   <div className="text-left">
                     <div className="font-medium">Add Expense</div>
                     <div className="text-muted-foreground text-xs">
@@ -110,7 +110,7 @@ export default function AccountActions({ account }: AccountActionsProps) {
 
         {/* Danger Zone */}
         <div className="space-y-2 border-t pt-4">
-          <h3 className="text-sm font-medium tracking-wide text-red-600 uppercase">
+          <h3 className="text-destructive text-sm font-medium tracking-wide uppercase">
             Danger Zone
           </h3>
           <DeleteAccountButton

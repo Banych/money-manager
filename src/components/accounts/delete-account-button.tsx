@@ -107,7 +107,7 @@ export function DeleteAccountButton({
             </div>
           )}
           {serverError && (
-            <p className="mt-2 text-sm text-red-600">{serverError}</p>
+            <p className="text-destructive mt-2 text-sm">{serverError}</p>
           )}
         </AlertDialogHeader>
         <AlertDialogFooter>

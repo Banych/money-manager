@@ -73,11 +73,11 @@ export default function ReceiptLineRow({
         <div className="min-w-0">
           <Link
             href={`/shopping/kinds/${line.kind.id}`}
-            className="font-medium text-gray-900 underline-offset-4 hover:underline"
+            className="text-foreground font-medium underline-offset-4 hover:underline"
           >
             {line.kind.name}
           </Link>
-          <p className="text-xs text-gray-500">
+          <p className="text-muted-foreground text-xs">
             {line.unitPrice && currency
               ? formatUnitPrice(line.unitPrice, currency)
               : 'No unit price yet'}
@@ -97,7 +97,7 @@ export default function ReceiptLineRow({
           type="button"
           variant="ghost"
           size="icon"
-          className="h-11 w-11 shrink-0 text-gray-400 hover:text-red-600"
+          className="text-muted-foreground hover:text-destructive h-11 w-11 shrink-0"
           aria-label={`Remove ${line.kind.name} from the receipt`}
           onClick={onDelete}
         >

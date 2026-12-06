@@ -45,7 +45,7 @@ export default function AccountOverview({ account }: AccountOverviewProps) {
           <div className="flex flex-row flex-wrap items-center justify-between gap-3">
             <div className="flex items-center space-x-3">
               <div className="bg-primary/10 flex h-12 w-12 items-center justify-center rounded-full">
-                <Icon className="text-primary h-6 w-6" />
+                <Icon className="text-link h-6 w-6" />
               </div>
               <div>
                 <CardTitle className="text-xl">
@@ -85,7 +85,7 @@ export default function AccountOverview({ account }: AccountOverviewProps) {
           <div
             className={cn(
               'mb-2 text-4xl font-bold',
-              isNegative ? 'text-red-600' : 'text-green-600'
+              isNegative ? 'text-destructive' : 'text-income'
             )}
           >
             {accountData
@@ -98,16 +98,16 @@ export default function AccountOverview({ account }: AccountOverviewProps) {
             ) : (
               stats &&
               (stats.netChange >= 0 ? (
-                <div
-                  className={cn('flex items-center space-x-1 text-green-600')}
-                >
+                <div className={cn('text-income flex items-center space-x-1')}>
                   <TrendingUp className="h-4 w-4" />
                   <span className="font-medium">
                     +{stats.trendPercentage.toFixed(1)}% this month
                   </span>
                 </div>
               ) : (
-                <div className={cn('flex items-center space-x-1 text-red-600')}>
+                <div
+                  className={cn('text-destructive flex items-center space-x-1')}
+                >
                   <TrendingDown className="h-4 w-4" />
                   <span className="font-medium">
                     {stats.trendPercentage.toFixed(1)}% this month
@@ -139,7 +139,7 @@ export default function AccountOverview({ account }: AccountOverviewProps) {
           stats && (
             <div className="grid grid-cols-2 gap-4">
               <div className="bg-muted/50 flex flex-col items-center justify-center rounded-lg p-2 text-center">
-                <div className="text-primary text-2xl font-bold">
+                <div className="text-link text-2xl font-bold">
                   {stats.transactionsCount}
                 </div>
                 <div className="text-muted-foreground text-sm">
@@ -147,7 +147,7 @@ export default function AccountOverview({ account }: AccountOverviewProps) {
                 </div>
               </div>
               <div className="bg-muted/50 flex flex-col items-center justify-center rounded-lg p-2 text-center">
-                <div className="text-primary text-2xl font-bold">
+                <div className="text-link text-2xl font-bold">
                   {formatMoney(
                     stats.averageTransaction,
                     accountData?.currency || account.currency
@@ -158,7 +158,7 @@ export default function AccountOverview({ account }: AccountOverviewProps) {
                 </div>
               </div>
               <div className="bg-muted/50 flex flex-col items-center justify-center rounded-lg p-2 text-center">
-                <div className="text-primary text-2xl font-bold">
+                <div className="text-link text-2xl font-bold">
                   {formatMoney(
                     stats.monthlyIncome,
                     accountData?.currency || account.currency
@@ -166,11 +166,11 @@ export default function AccountOverview({ account }: AccountOverviewProps) {
                 </div>
                 <div className="text-muted-foreground flex items-center gap-2 text-sm">
                   Monthly income
-                  <ArrowUpIcon className="h-4 w-4 text-green-600" />
+                  <ArrowUpIcon className="text-income h-4 w-4" />
                 </div>
               </div>
               <div className="bg-muted/50 flex flex-col items-center justify-center rounded-lg p-2 text-center">
-                <div className="text-primary text-2xl font-bold">
+                <div className="text-link text-2xl font-bold">
                   {formatMoney(
                     stats.monthlyExpenses,
                     accountData?.currency || account.currency
@@ -178,7 +178,7 @@ export default function AccountOverview({ account }: AccountOverviewProps) {
                 </div>
                 <div className="text-muted-foreground flex items-center gap-2 text-sm">
                   Monthly expenses
-                  <ArrowDownIcon className="h-4 w-4 text-red-600" />
+                  <ArrowDownIcon className="text-destructive h-4 w-4" />
                 </div>
               </div>
             </div>

@@ -62,7 +62,7 @@ export default function MobileNav() {
                 className={cn(
                   'flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium',
                   FOCUS,
-                  isActive(href) ? 'text-primary' : 'text-muted-foreground'
+                  isActive(href) ? 'text-link' : 'text-muted-foreground'
                 )}
               >
                 <Icon className="h-5 w-5" />

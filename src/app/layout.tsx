@@ -68,8 +68,12 @@ export const metadata: Metadata = {
   },
 };
 
+// The browser bar: cobalt in light mode, the dark ground in dark mode.
 export const viewport: Viewport = {
-  themeColor: APP_ICON_BACKGROUND,
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: APP_ICON_BACKGROUND },
+    { media: '(prefers-color-scheme: dark)', color: '#111318' },
+  ],
 };
 
 export default function RootLayout({
@@ -101,6 +105,7 @@ export default function RootLayout({
         </Providers>
         {/* Clear of the phone's bottom bar (mobile-nav.tsx). */}
         <Toaster
+          theme="system"
           position="bottom-right"
           mobileOffset={{ bottom: 88 }}
         />

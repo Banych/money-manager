@@ -142,6 +142,10 @@ files, most outside shopping. The order is now 1, 2, 3, 4 Shopping,
 hard-coded colours and switches dark mode on (the media query and
 `themeColor` per scheme); 7 Balance check needs its own spec and a
 production migration first.
+As built, 2026-12-06: the final PR switched dark mode to the media query
+and set `themeColor` per scheme (the dark ground `#111318` in dark).
+Cobalt text on the dark card was 3.5:1, so primary-coloured text became a
+`link` token (`#8597FF` in dark); the cobalt fill keeps white text.
 
 1. **Base.** (As built, 2026-12-05: the shared pieces below go into the
    screen PR that first uses them, and dark mode's switch to the media query

@@ -24,11 +24,11 @@ export default async function EditRecipePage({
     <div className="container mx-auto max-w-2xl px-4 py-6">
       <Link
         href={`/shopping/recipes/${recipe.id}`}
-        className="text-sm text-gray-500"
+        className="text-muted-foreground text-sm"
       >
         ← {recipe.name}
       </Link>
-      <h1 className="mt-2 mb-4 text-2xl font-bold text-gray-900">
+      <h1 className="text-foreground mt-2 mb-4 text-2xl font-bold">
         Edit {recipe.name}
       </h1>
       <RecipeForm
