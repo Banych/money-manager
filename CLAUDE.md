@@ -425,8 +425,9 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
 - `ShoppingListItem` gained `recipeId` (the dish it was added for, cleared
   when the recipe is deleted) and `purchaseLineId` (the receipt line it
   went into, backfilled from `PurchaseLine.listItemId` and set by
-  `finishTrip()` for every new trip; several rows can share one line). `PurchaseLine.listItemId` (relation `lineFromItem` on
-  the row) is no longer written or read; a later PR drops that column.
+  `finishTrip()` for every new trip; several rows can share one line). `PurchaseLine.listItemId` is no longer written or read;
+  the schema no longer declares it, and a later PR drops the column
+  (`docs/superpowers/plans/2026-12-06-drop-purchase-line-list-item.md`).
 - Writes in `src/lib/recipes/recipes.ts` (`createRecipe()`,
   `replaceRecipe()`, `deleteRecipe()`): the name check and kinds
   (`findOrCreateKind()`) run on `db` first, then one `db.$transaction`; a
