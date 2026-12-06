@@ -92,10 +92,19 @@ describe('habitReport', () => {
 
   it('is not finished mid-trial when no ended week was missed', () => {
     const now = new Date(weeks[1].to.getTime() + 1000);
-    const report = habitReport([vlad], weekly('u1').slice(0, 2), weeks, now);
+    const both = (n: number) => [
+      ...weekly('u1').slice(0, n),
+      ...weekly('u2').slice(0, n),
+    ];
+    const report = habitReport([vlad, partner], both(2), weeks, now);
     expect(report.verdict).toBe('NOT FINISHED');
     expect(
-      habitReport([vlad], weekly('u1').slice(1, 2), weeks, now).verdict
+      habitReport(
+        [vlad, partner],
+        [...weekly('u1').slice(1, 2), ...weekly('u2').slice(0, 2)],
+        weeks,
+        now
+      ).verdict
     ).toBe('FAIL');
   });
 
@@ -103,6 +112,12 @@ describe('habitReport', () => {
     const report = habitReport([vlad], weekly('stranger'), weeks, afterTrial);
     expect(report.rows[0].counts).toEqual([0, 0, 0, 0]);
     expect(habitReport([], [], weeks, afterTrial).verdict).toBe('FAIL');
+  });
+
+  it('fails a household where one partner has no user row', () => {
+    const report = habitReport([vlad], weekly('u1'), weeks, afterTrial);
+    expect(report.rows[0].passed).toBe(true);
+    expect(report).toMatchObject({ verdict: 'FAIL', missingMembers: true });
   });
 
   it('flags a week that looks like an import', () => {
@@ -241,6 +256,9 @@ describe('readSuccessTest', () => {
     const { fake, db } = fakeDb();
     const households = await readSuccessTest(db, weeks);
 
+    expect(fake.user.findMany.mock.calls[0][0].where).toEqual({
+      householdId: { not: null },
+    });
     expect(fake.transaction.findMany.mock.calls[0][0].where).toEqual({
       createdAt: { gte: weeks[0].from, lte: weeks[3].to },
     });
@@ -263,8 +281,8 @@ describe('formatSuccessTest', () => {
       [
         {
           householdId: 'h1',
-          members: [vlad],
-          entries: weekly('u1'),
+          members: [vlad, partner],
+          entries: [...weekly('u1'), ...weekly('u2')],
           accounts: [
             {
               id: 'a1',
@@ -286,5 +304,25 @@ describe('formatSuccessTest', () => {
     expect(text).toContain('Habit: PASS');
     expect(text).toContain('Card\tEUR\t90.00\t95.00\tOFF BY -5.00');
     expect(text).toContain('  EUR\t90.00');
+    expect(text).not.toContain('expected');
+  });
+
+  it('says when a partner is missing', () => {
+    const text = formatSuccessTest(
+      [
+        {
+          householdId: 'h1',
+          members: [vlad],
+          entries: weekly('u1'),
+          accounts: [],
+          sums: [],
+        },
+      ],
+      weeks,
+      zone,
+      afterTrial
+    );
+    expect(text).toContain('1 member(s) in this household, 2 expected');
+    expect(text).toContain('Habit: FAIL');
   });
 });

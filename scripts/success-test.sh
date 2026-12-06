@@ -5,11 +5,13 @@
 #
 # In a terminal of your own: it asks for the connection string without
 # echoing it (nothing reaches the shell history or a file) and refuses the
-# nonprod strings in .env. Read-only: every query runs in one
-# SET TRANSACTION READ ONLY transaction. Create the string in the Prisma
+# nonprod strings in .env. Read-only: every query runs in one read-only
+# REPEATABLE READ transaction. Create the string in the Prisma
 # console first and delete it afterwards, as for scripts/migrate-prod.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Also after a failed run, when a live string is likeliest to be forgotten.
+trap 'echo "Delete the connection string in the Prisma console."' EXIT
 
 read -rsp 'prod connection string: ' url
 echo
@@ -32,9 +34,10 @@ if [[ -f .env ]]; then
     fi
   done
   unset local_url
+else
+  echo 'No .env here, so the nonprod check is skipped.'
 fi
 export DATABASE_URL=$url DIRECT_URL=$url
 unset url
 
 node scripts/success-test.cjs "$@"
-echo 'Done. Delete the connection string in the Prisma console.'

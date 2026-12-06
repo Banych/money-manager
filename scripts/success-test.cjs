@@ -42,11 +42,12 @@ async function main() {
   const { PrismaClient } = await jiti.import('@/generated/prisma');
   const db = new PrismaClient();
   try {
-    // One read-only transaction: the report can never write, and its reads
-    // see one moment. Long limits for a slow link.
+    // One read-only transaction: the report can never write, and under
+    // REPEATABLE READ its reads share one snapshot, so a balance and the sums
+    // it is checked against agree. Long limits for a slow link.
     const households = await db.$transaction(
       async (tx) => {
-        await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+        await tx.$executeRaw`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`;
         return readSuccessTest(tx, weeks);
       },
       { maxWait: 30_000, timeout: 120_000 }

@@ -10,6 +10,9 @@ import { addDays, dayRange, isCalendarDay } from '@/lib/time-zone';
  * the bank apps). scripts/success-test.cjs prints it.
  */
 
+/** Both partners (docs/family-plan.md, "Users"): fewer members is a FAIL. */
+export const EXPECTED_MEMBERS = 2;
+
 /** A week with this many entries by one author reads like an import. */
 export const BULK_WEEK = 30;
 
@@ -74,14 +77,17 @@ export type Verdict = 'PASS' | 'FAIL' | 'NOT FINISHED';
 export interface HabitReport {
   rows: HabitRow[];
   verdict: Verdict;
+  /** Fewer than {@link EXPECTED_MEMBERS} members: someone never joined. */
+  missingMembers: boolean;
 }
 
 /**
  * Entries per member per week. The test passes when every member has an
  * entry in every week; while the last week has not ended a miss so far is
  * already a FAIL, and no miss is NOT FINISHED. Entries by someone outside
- * `members` are ignored. No members is a FAIL: there is nobody who
- * logged.
+ * `members` are ignored. Fewer than {@link EXPECTED_MEMBERS} members is a
+ * FAIL: a partner who never signed in has no user row, and would otherwise
+ * drop out of the test unseen.
  */
 export function habitReport(
   members: Member[],
@@ -109,13 +115,14 @@ export function habitReport(
         .map((w) => w.index),
     };
   });
+  const missingMembers = rows.length < EXPECTED_MEMBERS;
   const verdict: Verdict =
-    rows.length === 0 || rows.some((r) => !r.passed)
+    missingMembers || rows.some((r) => !r.passed)
       ? 'FAIL'
       : ended < weeks.length
         ? 'NOT FINISHED'
         : 'PASS';
-  return { rows, verdict };
+  return { rows, verdict, missingMembers };
 }
 
 export interface AccountFigures {
@@ -292,6 +299,11 @@ export function formatSuccessTest(
           `  note: ${row.member} logged ${BULK_WEEK}+ entries in week ${row.bulkWeeks.join(', ')}: an import counts as logging; check before reading it as a habit.`
         );
       }
+    }
+    if (habit.missingMembers) {
+      out.push(
+        `  note: ${habit.rows.length} member(s) in this household, ${EXPECTED_MEMBERS} expected: has everyone signed in?`
+      );
     }
     out.push(`Habit: ${habit.verdict}`);
 
