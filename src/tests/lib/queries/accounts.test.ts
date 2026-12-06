@@ -3,13 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { db } = vi.hoisted(() => ({
   db: {
-    financialAccount: { findMany: vi.fn() },
+    financialAccount: { findMany: vi.fn(), findUnique: vi.fn() },
     transaction: { findMany: vi.fn(), groupBy: vi.fn() },
   },
 }));
 vi.mock('@/lib/db', () => ({ db }));
 
-import { getAccountsOverview } from '@/lib/queries/accounts';
+import { getAccountForEdit, getAccountsOverview } from '@/lib/queries/accounts';
 
 const ends = [
   new Date('2026-12-05T23:59:59.999Z'),
@@ -18,6 +18,7 @@ const ends = [
 
 beforeEach(() => {
   db.financialAccount.findMany.mockReset();
+  db.financialAccount.findUnique.mockReset();
   db.transaction.findMany.mockReset();
   db.transaction.groupBy.mockReset();
 });
@@ -80,5 +81,49 @@ describe('getAccountsOverview', () => {
     expect(await getAccountsOverview('h', ends)).toEqual([]);
     expect(db.transaction.findMany).not.toHaveBeenCalled();
     expect(db.transaction.groupBy).not.toHaveBeenCalled();
+  });
+});
+
+describe('getAccountForEdit', () => {
+  const row = (count: number) => ({
+    id: 'a1',
+    name: 'Joint card',
+    type: 'BANK_ACCOUNT',
+    currency: 'UAH',
+    balance: new Prisma.Decimal('12.30'),
+    openingBalance: new Prisma.Decimal('0'),
+    _count: { Transaction: count },
+  });
+
+  it('reads the account for edit inside the household', async () => {
+    db.financialAccount.findUnique.mockResolvedValue(row(0));
+    await getAccountForEdit('a1', 'household-1');
+    expect(db.financialAccount.findUnique.mock.calls[0][0].where).toEqual({
+      id: 'a1',
+      householdId: 'household-1',
+    });
+  });
+
+  it('says whether the account has entries', async () => {
+    db.financialAccount.findUnique.mockResolvedValue(row(3));
+    expect((await getAccountForEdit('a1', 'household-1'))?.hasEntries).toBe(
+      true
+    );
+    db.financialAccount.findUnique.mockResolvedValue(row(0));
+    expect((await getAccountForEdit('a1', 'household-1'))?.hasEntries).toBe(
+      false
+    );
+  });
+
+  it('answers money as numbers and drops the count', async () => {
+    db.financialAccount.findUnique.mockResolvedValue(row(1));
+    const result = await getAccountForEdit('a1', 'household-1');
+    expect(result?.account.balance).toBe(12.3);
+    expect(result?.account).not.toHaveProperty('_count');
+  });
+
+  it('answers null for an account outside the household', async () => {
+    db.financialAccount.findUnique.mockResolvedValue(null);
+    expect(await getAccountForEdit('a1', 'household-1')).toBeNull();
   });
 });
