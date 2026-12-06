@@ -1,6 +1,6 @@
 import CategoryTile from '@/components/home/category-tile';
 import type { TransactionType } from '@/generated/prisma';
-import { formatMoney } from '@/lib/format-money';
+import { formatSignedMoney } from '@/lib/format-money';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 
@@ -46,8 +46,11 @@ export default function EntryRow({
           income ? 'text-income' : 'text-foreground'
         )}
       >
-        {income ? '+' : '-'}
-        {formatMoney(entry.amount, entry.account.currency)}
+        {formatSignedMoney(
+          entry.amount,
+          entry.account.currency,
+          income ? 'in' : 'out'
+        )}
       </span>
     </Link>
   );

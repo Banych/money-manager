@@ -39,7 +39,7 @@ describe('dayTotalLine', () => {
         { day: 'd', currency: 'EUR', expenses: 61.2, income: 2400 },
         { day: 'd', currency: 'UAH', expenses: 120, income: 0 },
       ])
-    ).toBe('-€61.20 · +€2,400.00 · -UAH 120.00');
+    ).toBe('−€61.20 · +€2,400.00 · −UAH 120.00');
     expect(dayTotalLine([])).toBe('');
   });
 });
@@ -67,7 +67,7 @@ describe('groupByDay', () => {
       ['2026-12-05', 'Today, Sat 5', ['a', 'b']],
       ['2026-12-04', 'Yesterday, Fri 4', ['c']],
     ]);
-    expect(groups[1].total).toBe('-€9.00');
+    expect(groups[1].total).toBe('−€9.00');
   });
 
   it('leaves the total empty for a day the server sent none for', () => {

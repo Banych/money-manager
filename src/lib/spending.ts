@@ -1,7 +1,7 @@
 import { DEFAULT_CATEGORIES } from '@/constants/categories';
 import type { TransactionType } from '@/generated/prisma';
 import { authorName, type TransactionAuthor } from '@/lib/author';
-import { formatMoney } from '@/lib/format-money';
+import { formatSignedMoney } from '@/lib/format-money';
 import type { DayTotal } from '@/lib/queries/transactions';
 import { calendarDate, localDay } from '@/lib/time-zone';
 import { transactionQuerySchema } from '@/lib/validators/transaction.query.validator';
@@ -179,8 +179,10 @@ export function dayLabel(day: string, now: Date, zone: string): string {
 export function dayTotalLine(totals: DayTotal[]): string {
   return totals
     .flatMap((t) => [
-      ...(t.expenses > 0 ? [`-${formatMoney(t.expenses, t.currency)}`] : []),
-      ...(t.income > 0 ? [`+${formatMoney(t.income, t.currency)}`] : []),
+      ...(t.expenses > 0
+        ? [formatSignedMoney(t.expenses, t.currency, 'out')]
+        : []),
+      ...(t.income > 0 ? [formatSignedMoney(t.income, t.currency, 'in')] : []),
     ])
     .join(' · ');
 }
