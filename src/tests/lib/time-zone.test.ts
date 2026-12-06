@@ -1,4 +1,6 @@
 import {
+  dayRange,
+  localDay,
   readCookie,
   resolveTimeZone,
   sameDayLastMonth,
@@ -77,5 +79,55 @@ describe('sameDayLastMonth', () => {
       to: new Date('2026-12-15T23:59:59.999Z'),
       label: 'December',
     });
+  });
+});
+
+describe('localDay', () => {
+  it('names the calendar day in the zone', () => {
+    const late = new Date('2026-11-30T23:30:00.000Z'); // 00:30 on 1 Dec in Berlin
+    expect(localDay(late, 'Europe/Berlin')).toBe('2026-12-01');
+    expect(localDay(late, 'UTC')).toBe('2026-11-30');
+    expect(localDay(new Date('2026-01-05T00:00:00.000Z'), 'UTC')).toBe(
+      '2026-01-05'
+    );
+  });
+});
+
+describe('dayRange', () => {
+  it("spans the day's first to last millisecond in the zone", () => {
+    expect(dayRange('2026-12-01', 'Europe/Berlin')).toEqual({
+      from: new Date('2026-11-30T23:00:00.000Z'),
+      to: new Date('2026-12-01T22:59:59.999Z'),
+    });
+  });
+
+  it('is 25 hours long on the day the clocks go back', () => {
+    expect(dayRange('2026-10-25', 'Europe/Berlin')).toEqual({
+      from: new Date('2026-10-24T22:00:00.000Z'),
+      to: new Date('2026-10-25T22:59:59.999Z'),
+    });
+  });
+
+  // The clock jumps from 23:59:59 to 01:00 on these days, so midnight
+  // never happens: the day starts at 01:00 (found 2026-12-06 by walking
+  // each zone's 2026 in 15-minute steps).
+  it.each([
+    ['America/Havana', '2026-03-08', '2026-03-08T05:00:00.000Z'],
+    ['America/Santiago', '2026-09-06', '2026-09-06T04:00:00.000Z'],
+    ['Atlantic/Azores', '2026-03-29', '2026-03-29T01:00:00.000Z'],
+  ])(
+    'starts at the first real instant where %s skips midnight',
+    (zone, day, first) => {
+      const { from } = dayRange(day, zone);
+      expect(from).toEqual(new Date(first));
+      expect(localDay(from, zone)).toBe(day);
+      expect(localDay(new Date(from.getTime() - 1), zone)).not.toBe(day);
+    }
+  );
+
+  it('ends the day before a skipped midnight just before the jump', () => {
+    expect(dayRange('2026-03-07', 'America/Havana').to).toEqual(
+      new Date('2026-03-08T04:59:59.999Z')
+    );
   });
 });
