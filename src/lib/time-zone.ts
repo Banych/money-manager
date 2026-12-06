@@ -149,12 +149,25 @@ const daysIn = (year: number, month: number) =>
 /** The month `now` falls in, in `zone`. */
 export function zonedMonth(now: Date, zone: string): ZonedRange {
   const { year, month } = calendarDate(now, zone);
+  return monthRange(year, month, zone);
+}
+
+/**
+ * A calendar month in `zone`, from its first to its last millisecond;
+ * `month` is 0-based and may run past 11 or below 0.
+ */
+export function monthRange(
+  year: number,
+  month: number,
+  zone: string
+): ZonedRange {
+  const first = new Date(Date.UTC(year, month, 1));
   const from = startOfDay({ year, month, day: 1 }, zone);
   const next = startOfDay({ year, month: month + 1, day: 1 }, zone);
   return {
     from,
     to: new Date(next.getTime() - 1),
-    label: monthLabel(year, month),
+    label: monthLabel(first.getUTCFullYear(), first.getUTCMonth()),
   };
 }
 
