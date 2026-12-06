@@ -242,6 +242,10 @@ its pre-commit hook, and GitHub secret scanning, and keeps all of them.
 - Both partners log for real. Fix what blocks logging first.
 - In parallel, build the shared shopping list, then recipes whose ingredients
   add to the list. Each gets acceptance criteria when it starts.
+- Recipes (pages, add to list, trip merge, merged line): the real-phone
+  checks passed on 2026-12-06 on production, on Vlad's phone with the
+  partner's for the shared-list steps (partner tick, Undo after the partner's
+  tick), airplane mode included.
 - At the end, run the success test and decide: continue, prepare a release,
   or stop.
 
