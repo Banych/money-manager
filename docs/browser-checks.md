@@ -7,6 +7,14 @@ port Google sign-in accepts), signed in with Google, `.env` pointing at
 `docs/family-plan.md` and delete the section here. A failure becomes a bug
 fix, not a tick. A check that passed on Android or desktop needs no
 separate iPhone run (`docs/decisions/2026-12-04-no-separate-iphone-pass.md`).
+Checks that need a real phone (layout above the bottom bar, the partner's
+phone, airplane mode) run on production instead, at
+`money-manager-simple.vercel.app` (a deployment's own URL and previews stop at
+Vercel's login), as the recipe sections did on 2026-12-06. Name what they
+create `Smoke …`, finish trips on a smoke account (Undo keeps the trip's
+expense) and delete it all afterwards. Prefer existing kinds and shops: the
+app cannot delete a kind, product or shop, so a new one stays on the prices
+page and in the shop suggestions.
 
 ## Setup
 
@@ -258,52 +266,6 @@ two signed-in phones:
       five and "Show all (N)".
 - [ ] Edit a trip's expense to Income: refused with "This expense pays for
       a shopping trip".
-
-## Recipe pages (PR for recipes slice 2)
-
-A headless Chromium run on the phone (2026-12-05, `nonprod`, minted cookie)
-covered the form end to end: picking a kind, a new kind with a category, an
-amount with a comma, reordering, the name clash keeping the form, the
-blank-rows message, edit, the filter and delete with its confirm. Left for a
-real phone:
-
-- [ ] `/shopping/recipes/new` on a phone: every row's buttons and the Save
-      button are reachable above the bottom bar, and the keyboard does not
-      hide the kind suggestions.
-- [ ] `/shopping`: the add form still suggests kinds and asks a new kind's
-      category (its rules moved into `pickKind()`; a review found no
-      change).
-
-## Add to list (PR for recipes slice 3)
-
-A headless Chromium run on the phone (2026-12-05, `nonprod`, minted cookie)
-covered the screen: servings 2 → 4 doubled the amounts, a hand-edited amount
-stayed when servings went back, an unticked row was left out, "Add 4 items"
-added four rows with the toast naming the dish, and Undo removed them. Left
-for a real phone:
-
-- [ ] `/shopping/recipes/<id>/add` on a phone: the rows' amount and unit
-      fit beside the name, and the Add button is reachable above the bottom
-      bar.
-- [ ] Undo after the partner ticked one of the added rows (a second signed-in
-      account): the toast names that row as staying, the others go.
-
-## Trip merge (PR for recipes slice 4a)
-
-- [ ] Tick two rows of one kind (say "Milk" 1 L and "Milk" 500 ml) and finish
-      the trip: the receipt shows one Milk line, 1.5 L.
-- [ ] Delete that receipt line: both rows come back on the list, unticked.
-
-## Merged line (PR for recipes slice 4b)
-
-- [ ] Add a dish that shares a kind with a hand-added row: one line with the
-      total and the dish name.
-- [ ] Open ▾ and delete one entry: Undo puts it back.
-- [ ] Tick the line on one phone: the partner sees it ticked by you, and a
-      dish added afterwards shows as a new unticked line.
-- [ ] Delete a line of several rows: the confirm appears, then the line is
-      gone.
-- [ ] Tick a line in airplane mode, then reconnect: every row arrives.
 
 ## Cleanup
 
