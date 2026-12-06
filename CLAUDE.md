@@ -522,9 +522,9 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   caller since (parked). The landing page (`src/app/page.tsx`) and the
   sign-in page list only features that exist. Add a feature to them when it
   ships, not before.
-- Spending is `/transactions` (the redesign's Spending list PR; the week
-  strip is the next PR): `src/app/transactions/page.tsx` →
-  `src/components/spending/` (the page client and `filter-chips.tsx`).
+- Spending is `/transactions` (the redesign's Spending PRs):
+  `src/app/transactions/page.tsx` → `src/components/spending/` (the page
+  client, `filter-chips.tsx` and `week-strip.tsx`).
   Entries are grouped by the day in the phone's zone; each day header is
   the whole day's total per currency from the server, never the rows
   loaded so far: `getAllTransactions({ timeZone })` and
@@ -538,6 +538,19 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   fetches from the API without a server render. The row is
   `src/components/transactions/entry-row.tsx`, shared with Home's latest
   entries; the account page still uses the old `transaction-list-item.tsx`.
+- The week strip on top of Spending: one week, Monday to Sunday in the
+  phone's zone (`weekStart()`, `weekRange()` in `src/lib/time-zone.ts`),
+  from `getWeekTotals()` (`src/lib/queries/transactions.ts`: one read of
+  the week under `transactionListWhere()`, summed per day, currency and
+  category in `Decimal`; income under the Income filter or an income-only
+  category, else expenses: `weekStripType()`) via
+  `GET /api/transactions/week?week=YYYY-MM-DD` (any day, read as its
+  Monday) and `useWeekTotals()`. Its rules (label, bars, currency pick,
+  swipe, the jump) are `src/lib/spending-week.ts`. The week sits in
+  `?week=` next to the filters, left out for this week. A swipe changes
+  only the strip; tapping a day fetches list pages until its group
+  (`id="day-YYYY-MM-DD"`) is loaded, then scrolls to it. Pointer-event
+  swipes work with a mouse in Playwright (`page.mouse`).
 - Time zone: the phone's zone decides days and months on new screens. The
   root layout's `TimeZoneSync` keeps a `tz` cookie on
   `Intl.DateTimeFormat().resolvedOptions().timeZone` (a first visit
