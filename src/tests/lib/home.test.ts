@@ -146,6 +146,13 @@ describe('refreshOnArrival', () => {
     expect(refreshOnArrival('/accounts', true, '/accounts')).toBe(true);
     expect(refreshOnArrival('/accounts/new', true, '/accounts')).toBe(false);
     expect(refreshOnArrival('/dashboard', true, '/accounts')).toBe(false);
+    // The transaction page passes its own path; its edit modal is not it.
+    expect(refreshOnArrival('/transactions/t1', true, '/transactions/t1')).toBe(
+      true
+    );
+    expect(
+      refreshOnArrival('/transactions/t1/edit', true, '/transactions/t1')
+    ).toBe(false);
     // The account page passes its own path.
     expect(refreshOnArrival('/accounts/a1', true, '/accounts/a1')).toBe(true);
     expect(refreshOnArrival('/accounts/a1/edit', true, '/accounts/a1')).toBe(

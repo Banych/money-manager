@@ -1,21 +1,40 @@
-import BackButton from '@/components/back-button';
+import BackLink from '@/components/back-link';
+import CategoryTile from '@/components/home/category-tile';
+import RefreshOnChange from '@/components/home/refresh-on-change';
 import DeleteTransactionButton from '@/components/transactions/delete-transaction-button';
-import TransactionDetails from '@/components/transactions/transaction-details';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { accountTile } from '@/lib/accounts-view';
 import { getAuthSession } from '@/lib/auth';
-import { authorSelect } from '@/lib/author';
+import { authorName, authorSelect } from '@/lib/author';
 import { db } from '@/lib/db';
-import { toJsonMoney } from '@/lib/money';
+import { formatSignedMoney } from '@/lib/format-money';
+import { moneyToNumber } from '@/lib/money';
+import { entryTitle } from '@/lib/spending';
 import { getRequestTimeZone } from '@/lib/time-zone-server';
-import { Edit2, Wallet } from 'lucide-react';
+import { transactionWhen } from '@/lib/transaction-view';
+import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import type { ReactNode } from 'react';
 
 interface Props {
   params: Promise<{ id: string }>;
 }
 
+const frame = 'bg-background min-h-screen px-4 py-4 sm:px-6 md:py-8 lg:px-8';
+const column = 'mx-auto flex max-w-2xl flex-col gap-4';
+const card = 'bg-card text-card-foreground rounded-2xl p-4';
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-h-11 items-center justify-between gap-4 py-2">
+      <dt className="text-muted-foreground text-sm">{label}</dt>
+      <dd className="min-w-0 text-right font-medium break-words">{children}</dd>
+    </div>
+  );
+}
+
+/** One entry: what, how much, when, from which account, logged by whom. */
 export default async function TransactionPage({ params }: Props) {
   const { id } = await params;
 
@@ -24,92 +43,130 @@ export default async function TransactionPage({ params }: Props) {
     redirect('/auth/signin');
   }
 
-  const transaction = await db.transaction.findUnique({
-    where: {
-      id,
-      account: { householdId: session.user.householdId },
-    },
-    include: {
-      account: {
-        select: {
-          id: true,
-          name: true,
-          currency: true,
-        },
+  const [transaction, timeZone] = await Promise.all([
+    db.transaction.findUnique({
+      where: {
+        id,
+        account: { householdId: session.user.householdId },
       },
-      user: authorSelect,
-    },
-  });
+      include: {
+        account: { select: { id: true, name: true, currency: true } },
+        user: authorSelect,
+      },
+    }),
+    getRequestTimeZone(),
+  ]);
 
   if (!transaction) {
     return (
-      <div className="container mx-auto max-w-4xl p-6">
-        <BackButton />
-        <Card className="mt-6">
-          <CardHeader>
-            <CardTitle>Transaction Not Found</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground mb-4">
-              The transaction you&apos;re looking for doesn&apos;t exist or you
-              don&apos;t have permission to view it.
+      <div className={frame}>
+        <div className={column}>
+          <BackLink
+            label="Back"
+            href="/transactions"
+            back
+          />
+          <div className={card}>
+            <h1 className="text-2xl font-extrabold [font-stretch:75%]">
+              Entry not found
+            </h1>
+            <p className="text-muted-foreground mt-2">
+              It may have been deleted, or it belongs to another household.
             </p>
-            <Button asChild>
-              <Link href="/accounts">
-                <Wallet className="mr-2 h-4 w-4" />
-                Back to Accounts
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
+            <Link
+              href="/transactions"
+              className="text-link mt-3 inline-flex min-h-11 items-center font-semibold"
+            >
+              Go to Spending
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
 
+  const income = transaction.type === 'INCOME';
+  const author = authorName(transaction.user);
+  const tile = accountTile(transaction.account.id, transaction.account.name);
+
   return (
-    <div className="container mx-auto max-w-4xl space-y-6 p-6">
-      <BackButton label="Return back" />
+    <div className={frame}>
+      <RefreshOnChange page={`/transactions/${transaction.id}`} />
+      <div className={column}>
+        <BackLink
+          label="Back"
+          href="/transactions"
+          back
+        />
 
-      <TransactionDetails
-        initialTransaction={toJsonMoney(transaction)}
-        timeZone={await getRequestTimeZone()}
-      />
-
-      {/* Actions Section */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Actions</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col gap-3 sm:flex-row sm:justify-between">
-            {/* Primary Actions */}
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Button
-                asChild
-                variant="outline"
-                size="sm"
-              >
-                <Link href={`/accounts/${transaction.accountId}`}>
-                  <Wallet className="mr-2 h-4 w-4" />
-                  View Account
-                </Link>
-              </Button>
-
-              <Button
-                asChild
-                size="sm"
-              >
-                <Link href={`/transactions/${transaction.id}/edit`}>
-                  <Edit2 className="mr-2 h-4 w-4" />
-                  Edit Transaction
-                </Link>
-              </Button>
-
-              <DeleteTransactionButton transactionId={transaction.id} />
-            </div>
+        <section className={cn(card, 'flex flex-col gap-3')}>
+          <div className="flex items-center gap-3">
+            <CategoryTile
+              category={transaction.category}
+              type={transaction.type}
+            />
+            <span className="text-muted-foreground text-sm">
+              {transaction.category || 'No category'}
+            </span>
           </div>
-        </CardContent>
-      </Card>
+          <h1 className="text-2xl font-extrabold break-words [font-stretch:75%]">
+            {entryTitle(transaction)}
+          </h1>
+          <p className="flex items-baseline gap-2">
+            <span
+              className={cn(
+                'text-5xl font-extrabold [font-stretch:75%]',
+                income ? 'text-income' : 'text-foreground'
+              )}
+            >
+              {formatSignedMoney(
+                moneyToNumber(transaction.amount),
+                transaction.account.currency,
+                income ? 'in' : 'out'
+              )}
+            </span>
+            <span className="text-muted-foreground text-sm">
+              {income ? 'Income' : 'Expense'}
+            </span>
+          </p>
+        </section>
+
+        <dl className={cn(card, 'divide-border flex flex-col divide-y py-2')}>
+          <Fact label="Date">
+            {transactionWhen(transaction.date, timeZone)}
+          </Fact>
+          <Fact label="Account">
+            <Link
+              href={`/accounts/${transaction.account.id}`}
+              className="text-link inline-flex items-center gap-2"
+            >
+              <span
+                aria-hidden
+                className="flex size-6 shrink-0 items-center justify-center rounded-md text-xs font-bold"
+                style={{ background: tile.background, color: tile.foreground }}
+              >
+                {tile.letter}
+              </span>
+              {transaction.account.name}
+            </Link>
+          </Fact>
+          <Fact label="Category">{transaction.category || 'No category'}</Fact>
+          {author && <Fact label="Logged by">{author}</Fact>}
+        </dl>
+
+        <div className="flex flex-col gap-3 pt-2">
+          <Button
+            asChild
+            className="min-h-11 w-full"
+          >
+            <Link href={`/transactions/${transaction.id}/edit`}>Edit</Link>
+          </Button>
+          <DeleteTransactionButton
+            transactionId={transaction.id}
+            className="min-h-11 w-full"
+          />
+        </div>
+      </div>
     </div>
   );
 }
