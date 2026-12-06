@@ -164,6 +164,11 @@ The steps, in a terminal of Vlad's own:
 
 Never run `prisma migrate reset` or `prisma migrate dev` against `prod`.
 
+The trial's success test is `scripts/success-test.sh` (hidden prompt, refuses
+`.env`'s strings, one read-only transaction) over `scripts/success-test.cjs`
+and `src/lib/trial/success-test.ts`; how to run it is in
+`docs/family-plan.md`, milestone 2.
+
 Backups are Prisma's own (Starter plan since 2026-11-15); there is no backup
 job in the repository. `docs/backups.md` has the restore drill (passed
 2026-11-15), `scripts/count-rows.cjs` for comparing a restored copy with
