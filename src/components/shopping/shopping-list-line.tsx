@@ -53,7 +53,7 @@ export default function ShoppingListLine({
   const [only] = line.items;
   const waiting = line.items.every((item) => item.id.startsWith('local:'));
   const meta = line.checked
-    ? `✓ ${tickedBy ?? 'ticked'}`
+    ? null
     : many
       ? `${line.items.length} entries`
       : waiting
@@ -61,7 +61,7 @@ export default function ShoppingListLine({
         : only.addedBy && `added by ${only.addedBy}`;
 
   return (
-    <li className="px-3 py-2">
+    <li className="px-2 py-1.5">
       <div className="flex min-h-14 items-center gap-3">
         <button
           type="button"
@@ -80,48 +80,79 @@ export default function ShoppingListLine({
               checked: !line.checked,
             })
           }
-          className={cn(
-            'flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
-            line.checked
-              ? 'border-green-600 bg-green-600 text-white'
-              : 'border-gray-300 bg-white text-transparent',
-            locked && 'border-green-300 bg-green-300'
-          )}
+          className="group flex h-11 w-11 shrink-0 items-center justify-center"
         >
-          <Check className="h-5 w-5" />
+          <span
+            className={cn(
+              'flex h-6 w-6 items-center justify-center rounded-md border-2 transition-colors',
+              !line.checked &&
+                'border-muted-foreground bg-card text-transparent',
+              mine && 'border-primary bg-primary text-primary-foreground',
+              locked && 'border-shopping bg-shopping text-shopping-foreground'
+            )}
+          >
+            <Check className="h-4 w-4" />
+          </span>
         </button>
 
         <div className="min-w-0 flex-1">
           <p
             className={cn(
-              'truncate font-medium text-gray-900',
-              line.checked && 'text-gray-400 line-through'
+              'text-foreground truncate font-medium',
+              line.checked && 'text-muted-foreground line-through'
             )}
           >
             {name}
             {line.brand && (
-              <span className="font-normal text-gray-500"> · {line.brand}</span>
-            )}
-            {line.total && (
-              <span className="font-normal text-gray-500"> · {line.total}</span>
+              <span className="text-muted-foreground font-normal">
+                {' '}
+                · {line.brand}
+              </span>
             )}
           </p>
           {!many && only.note && (
-            <p className="truncate text-sm text-gray-600">{only.note}</p>
+            <p className="text-muted-foreground truncate text-sm">
+              {only.note}
+            </p>
           )}
-          <p className="truncate text-xs text-gray-400">
-            {[line.dishes && `for ${line.dishes}`, meta]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
+          {(line.dishes || line.checked || meta) && (
+            <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs">
+              {line.dishes && (
+                <span className="text-muted-foreground truncate rounded border px-1.5 py-0.5">
+                  {line.dishes}
+                </span>
+              )}
+              {line.checked && (
+                <span
+                  className={cn(
+                    'shrink-0 rounded border px-1.5 py-0.5 font-semibold',
+                    mine
+                      ? 'border-primary text-foreground'
+                      : 'border-shopping bg-shopping text-shopping-foreground'
+                  )}
+                >
+                  {mine ? 'You' : (tickedBy ?? 'Partner')}
+                </span>
+              )}
+              {meta && (
+                <span className="text-muted-foreground truncate">{meta}</span>
+              )}
+            </p>
+          )}
         </div>
+
+        {line.total && (
+          <span className="text-muted-foreground shrink-0 text-sm">
+            {line.total}
+          </span>
+        )}
 
         {many && (
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="h-11 w-11 shrink-0 text-gray-500"
+            className="text-muted-foreground h-11 w-11 shrink-0"
             aria-expanded={open}
             aria-controls={breakdownId}
             aria-label={`Show where ${name} is needed`}
@@ -140,7 +171,7 @@ export default function ShoppingListLine({
           type="button"
           variant="ghost"
           size="icon"
-          className="h-11 w-11 shrink-0 text-gray-400 hover:text-red-600"
+          className="text-muted-foreground hover:text-destructive h-11 w-11 shrink-0"
           aria-label={
             locked
               ? `${name} is in ${tickedBy ?? 'your partner'}'s basket`
@@ -157,7 +188,7 @@ export default function ShoppingListLine({
       {many && open && (
         <ul
           id={breakdownId}
-          className="mt-1 mb-1 ml-14 divide-y border-l pl-3"
+          className="mt-1 mb-1 ml-12 divide-y border-l pl-3"
         >
           {lineEntries(line).map((entry) => {
             const item = line.items.find((row) => row.id === entry.id)!;
@@ -167,17 +198,23 @@ export default function ShoppingListLine({
                 className="flex min-h-11 items-center gap-2"
               >
                 <div className="min-w-0 flex-1 text-sm">
-                  <p className="truncate text-gray-800">
+                  <p className="text-foreground truncate">
                     {entry.source}
                     {entry.product && (
-                      <span className="text-gray-500"> · {entry.product}</span>
+                      <span className="text-muted-foreground">
+                        {' '}
+                        · {entry.product}
+                      </span>
                     )}
                     {entry.amount && (
-                      <span className="text-gray-500"> · {entry.amount}</span>
+                      <span className="text-muted-foreground">
+                        {' '}
+                        · {entry.amount}
+                      </span>
                     )}
                   </p>
                   {entry.note && (
-                    <p className="truncate text-xs text-gray-500">
+                    <p className="text-muted-foreground truncate text-xs">
                       {entry.note}
                     </p>
                   )}
@@ -186,7 +223,7 @@ export default function ShoppingListLine({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="h-11 w-11 shrink-0 text-gray-400 hover:text-red-600"
+                  className="text-muted-foreground hover:text-destructive h-11 w-11 shrink-0"
                   aria-label={`Delete ${entry.source}'s ${name}`}
                   disabled={locked}
                   onClick={() => onDeleteItem(item)}
