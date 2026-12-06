@@ -5,6 +5,7 @@ import { getRecipes } from '@/lib/queries/recipes';
 import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import PageHeading from '@/components/ui/page-heading';
 
 /** The household's recipes, by name, with a name filter (recipes spec, flow 1). */
 export default async function RecipesPage() {
@@ -21,7 +22,7 @@ export default async function RecipesPage() {
         ← Shopping list
       </Link>
       <div className="mt-2 mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-foreground text-2xl font-bold">Recipes</h1>
+        <PageHeading>Recipes</PageHeading>
         <Button
           asChild
           className="h-11"

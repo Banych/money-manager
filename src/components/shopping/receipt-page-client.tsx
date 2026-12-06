@@ -30,6 +30,7 @@ import { planReceiptExit } from '@/lib/shopping/receipt-form';
 import type { UpdateLineInput } from '@/lib/validators/shopping.validator';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import PageHeading from '@/components/ui/page-heading';
 
 /**
  * The receipt step (spec flow 4): copy prices from the paper receipt, one
@@ -128,9 +129,7 @@ export default function ReceiptPageClient({
       >
         ← Shopping list
       </button>
-      <h1 className="text-foreground mt-2 text-2xl font-bold">
-        {receipt.shop.name}
-      </h1>
+      <PageHeading className="mt-2">{receipt.shop.name}</PageHeading>
       <p className="text-muted-foreground text-sm">
         {receipt.payment
           ? `${formatDateTime(receipt.payment.date, timeZone)} · paid ${money(receipt.payment.amount)} from ${receipt.payment.account.name}`

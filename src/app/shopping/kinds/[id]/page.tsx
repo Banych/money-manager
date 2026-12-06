@@ -9,6 +9,7 @@ import { formatUnitPrice } from '@/lib/shopping/prices';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import PageHeading from '@/components/ui/page-heading';
 
 const productLabel = (p: { brand: string | null; name: string | null }) =>
   [p.brand, p.name].filter(Boolean).join(' · ') || 'No brand';
@@ -51,9 +52,7 @@ export default async function KindPricesPage({
       >
         ← Prices
       </Link>
-      <h1 className="text-foreground mt-2 mb-4 text-2xl font-bold">
-        {comparison.kind.name}
-      </h1>
+      <PageHeading className="mt-2 mb-4">{comparison.kind.name}</PageHeading>
 
       {comparison.tags.length > 0 && (
         <nav

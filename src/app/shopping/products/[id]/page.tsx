@@ -7,6 +7,7 @@ import { formatQuantity } from '@/lib/shopping/list-view';
 import { formatUnitPrice } from '@/lib/shopping/prices';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import PageHeading from '@/components/ui/page-heading';
 
 const productLabel = (p: { brand: string | null; name: string | null }) =>
   [p.brand, p.name].filter(Boolean).join(' · ') || 'No brand';
@@ -32,9 +33,7 @@ export default async function ProductPricesPage({
       >
         ← {product.kind.name}
       </Link>
-      <h1 className="text-foreground mt-2 text-2xl font-bold">
-        {productLabel(product)}
-      </h1>
+      <PageHeading className="mt-2">{productLabel(product)}</PageHeading>
       <p className="text-muted-foreground mb-4 text-sm">{product.kind.name}</p>
 
       <ProductTagsEditor

@@ -7,6 +7,7 @@ import ShoppingListLine from '@/components/shopping/shopping-list-line';
 import ShoppingListTile from '@/components/shopping/shopping-list-tile';
 import ShoppingTabs from '@/components/shopping/shopping-tabs';
 import { Button } from '@/components/ui/button';
+import PageHeading from '@/components/ui/page-heading';
 import EmptyState from '@/components/ui/empty-state';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useCreateTransaction } from '@/hooks/useTransactions';
@@ -180,14 +181,9 @@ export default function ShoppingPageClient({
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-6">
-      <h1
-        className={cn(
-          'mb-3 text-3xl font-extrabold [font-stretch:75%]',
-          shopping && 'sr-only'
-        )}
-      >
+      <PageHeading className={cn('mb-3', shopping && 'sr-only')}>
         Shopping list
-      </h1>
+      </PageHeading>
       {shopping && <ShoppingHero progress={progress} />}
       <ShoppingTabs
         current="list"

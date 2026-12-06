@@ -6,6 +6,7 @@ import { formatQuantity } from '@/lib/shopping/list-view';
 import { Pencil, ShoppingCart } from 'lucide-react';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import PageHeading from '@/components/ui/page-heading';
 
 /** One recipe: servings, ingredients in order and the method. */
 export default async function RecipePage({
@@ -27,7 +28,7 @@ export default async function RecipePage({
       >
         ← Recipes
       </Link>
-      <h1 className="text-foreground mt-2 text-2xl font-bold">{recipe.name}</h1>
+      <PageHeading className="mt-2">{recipe.name}</PageHeading>
       <p className="text-muted-foreground mb-4 text-sm">
         Serves {recipe.servings}
       </p>

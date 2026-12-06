@@ -4,6 +4,7 @@ import { getRecipe } from '@/lib/queries/recipes';
 import { getProductCategories } from '@/lib/queries/shopping';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import PageHeading from '@/components/ui/page-heading';
 
 export default async function EditRecipePage({
   params,
@@ -28,9 +29,7 @@ export default async function EditRecipePage({
       >
         ← {recipe.name}
       </Link>
-      <h1 className="text-foreground mt-2 mb-4 text-2xl font-bold">
-        Edit {recipe.name}
-      </h1>
+      <PageHeading className="mt-2 mb-4">Edit {recipe.name}</PageHeading>
       <RecipeForm
         categories={categories}
         recipe={recipe}

@@ -3,6 +3,7 @@ import { getPriceIndex } from '@/lib/queries/shopping-prices';
 import { formatUnitPrice } from '@/lib/shopping/prices';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import PageHeading from '@/components/ui/page-heading';
 
 /**
  * Every kind of the household by category, with where it is cheapest now
@@ -22,7 +23,7 @@ export default async function PricesPage() {
       >
         ← Shopping list
       </Link>
-      <h1 className="text-foreground mt-2 mb-4 text-2xl font-bold">Prices</h1>
+      <PageHeading className="mt-2 mb-4">Prices</PageHeading>
       {categories.length === 0 ? (
         <p className="text-muted-foreground">
           Nothing here yet: items added to the list show here, and prices come
