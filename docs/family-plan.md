@@ -241,7 +241,15 @@ its pre-commit hook, and GitHub secret scanning, and keeps all of them.
   in on their own phones (the partner's is the iPhone) and logged 3
   transactions each. It found no problem not already fixed or parked.
 
-## Milestone 2: the trial (4 weeks, ~2026-12-09 to ~2027-01-06)
+## Milestone 2: the trial (4 weeks, 2026-12-06 to 2027-01-02)
+
+Started 2026-12-06 (Vlad's call that day), in Lisbon time: weeks 1–4 are
+Dec 6–12, Dec 13–19, Dec 20–26 and Dec 27 – Jan 2, each from midnight.
+Week 1 already holds entries that are not the habit: the Revolut import into
+`prod` (179 entries, logged on 2026-12-06) and, if
+logged that day, the dry run's test entries. The report flags Vlad's week 1
+as a possible import; read it as passed only if a real entry was logged
+that week besides the import.
 
 - Both partners log for real. Fix what blocks logging first.
 - In parallel, build the shared shopping list, then recipes whose ingredients
@@ -254,7 +262,7 @@ its pre-commit hook, and GitHub secret scanning, and keeps all of them.
   or stop. Its first half and the figures for its second are one read-only
   command, run by Vlad in a terminal of their own with a `prod` connection
   string made for it (delete it afterwards):
-  `scripts/success-test.sh --start <first trial day> --tz <phone zone>`.
+  `scripts/success-test.sh --start 2026-12-06 --tz Europe/Lisbon`.
   It prints entries logged per member in each 7-day week from that day
   (counted by when they were logged, so backdating does not count; a week of
   30 or more is flagged as a possible import, and fewer than two members
