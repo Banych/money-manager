@@ -166,14 +166,15 @@ export default function AddAccountForm() {
           />
         </div>
 
-        <div className="flex justify-end space-x-2 pt-4">
+        <div className="flex gap-3 pt-4">
           <BackButton
             label="Cancel"
-            variant="outline"
+            className="flex-1"
             disabled={isLoading}
           />
           <Button
             type="submit"
+            className="flex-1"
             disabled={isLoading}
           >
             {isLoading ? 'Creating...' : 'Create Account'}

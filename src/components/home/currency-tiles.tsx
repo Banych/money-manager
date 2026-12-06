@@ -1,4 +1,5 @@
 import { formatMoney } from '@/lib/format-money';
+import { currencyTileAmountClass } from '@/lib/home';
 import type { CurrencyBalance } from '@/lib/transactions/totals';
 import Link from 'next/link';
 
@@ -26,21 +27,26 @@ export default function CurrencyTiles({
   }
   return (
     <ul className="grid grid-cols-2 gap-3">
-      {balances.map(({ currency, balance, count }) => (
-        <li key={currency}>
-          <Link
-            href="/accounts"
-            className={tile}
-          >
-            <span className="text-muted-foreground text-xs">
-              {currency} · {count} {count === 1 ? 'account' : 'accounts'}
-            </span>
-            <span className="text-2xl font-extrabold [font-stretch:75%]">
-              {formatMoney(balance, currency)}
-            </span>
-          </Link>
-        </li>
-      ))}
+      {balances.map(({ currency, balance, count }) => {
+        const amount = formatMoney(balance, currency);
+        return (
+          <li key={currency}>
+            <Link
+              href="/accounts"
+              className={tile}
+            >
+              <span className="text-muted-foreground text-xs">
+                {currency} · {count} {count === 1 ? 'account' : 'accounts'}
+              </span>
+              <span
+                className={`${currencyTileAmountClass(amount)} font-extrabold whitespace-nowrap [font-stretch:75%]`}
+              >
+                {amount}
+              </span>
+            </Link>
+          </li>
+        );
+      })}
     </ul>
   );
 }

@@ -35,7 +35,7 @@ export default function AccountRow({
         {tile.letter}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-semibold">{name}</span>
+        <span className="line-clamp-2 font-semibold break-words">{name}</span>
         <span className="text-muted-foreground text-xs">{lastEntry}</span>
       </span>
       <svg

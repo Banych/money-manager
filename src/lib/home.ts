@@ -123,3 +123,17 @@ export function isSuccessfulMutation(event: {
 }): boolean {
   return event.type === 'updated' && event.action?.type === 'success';
 }
+
+/**
+ * The size of a currency tile's amount, by the formatted string's length: a
+ * half-width tile on a 390px phone holds about 10 characters at text-2xl
+ * ("€19,014.70"), so a longer amount ("UAH 19,014.70") steps down instead of
+ * wrapping onto two lines.
+ */
+export function currencyTileAmountClass(
+  formatted: string
+): 'text-2xl' | 'text-xl' | 'text-lg' {
+  if (formatted.length <= 10) return 'text-2xl';
+  if (formatted.length <= 13) return 'text-xl';
+  return 'text-lg';
+}

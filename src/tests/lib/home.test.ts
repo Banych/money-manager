@@ -1,5 +1,6 @@
 import {
   categoryBarSegments,
+  currencyTileAmountClass,
   entryWhen,
   heroComparison,
   isSuccessfulMutation,
@@ -145,5 +146,18 @@ describe('refreshOnArrival', () => {
     expect(refreshOnArrival('/accounts', true, '/accounts')).toBe(true);
     expect(refreshOnArrival('/accounts/new', true, '/accounts')).toBe(false);
     expect(refreshOnArrival('/dashboard', true, '/accounts')).toBe(false);
+  });
+});
+
+describe('currencyTileAmountClass', () => {
+  it('keeps the large figure for a short amount', () => {
+    expect(currencyTileAmountClass('€1,234.50')).toBe('text-2xl');
+    expect(currencyTileAmountClass('€19,014.70')).toBe('text-2xl');
+  });
+
+  it('steps down for a long one instead of wrapping', () => {
+    expect(currencyTileAmountClass('UAH 19,014.70')).toBe('text-xl');
+    expect(currencyTileAmountClass('UAH 190,014.70')).toBe('text-lg');
+    expect(currencyTileAmountClass('−UAH 19,014.70')).toBe('text-lg');
   });
 });
