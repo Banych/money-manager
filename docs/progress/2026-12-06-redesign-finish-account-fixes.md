@@ -41,13 +41,21 @@ would still differ (deferred).
   × 4). An older "Smoke shop" account (2026-12-04, two entries) is still on
   `nonprod`; not from this run.
 
-## A departure from the spec
+## Lock before insert
 
-The spec says the currency check runs "after the account lock, so an entry
-added concurrently cannot slip between the count and the write". Against
-`master` that did not hold: `lockAccountForBalanceWrite()` is `FOR NO KEY
-UPDATE`, which an insert's foreign-key `FOR KEY SHARE` does not wait for,
-and both entry creates locked only in the recompute, after inserting. Both
-now take the lock before inserting (plan Task 4); `FOR UPDATE` on the
-currency path was rejected because it brings back the create-versus-lock
-deadlock `balance.ts` documents.
+On `master` a currency check under the account lock could miss an entry
+being added: `lockAccountForBalanceWrite()` is `FOR NO KEY UPDATE`, which an
+insert's foreign-key `FOR KEY SHARE` does not wait for, and both entry
+creates locked the account only in the recompute, after inserting. Both now
+take the lock before inserting (plan Task 4; the spec's PR A section records
+the same finding). `FOR UPDATE` on the currency path was rejected because it
+brings back the create-versus-lock deadlock `balance.ts` documents.
+
+## The receipt page
+
+The branch review found one more caller printing a server-rendered date
+without the zone: the receipt's payment line
+(`receipt-page-client.tsx`). Dev, server UTC, browser Berlin, a trip with a
+payment: + "2026-12-04 09:30 · paid €14.37 …" / − "2026-12-04 08:30 · paid
+€14.37 …". After passing the zone: no page error on that receipt or on one
+without a payment.
