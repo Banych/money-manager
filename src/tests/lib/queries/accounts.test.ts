@@ -9,7 +9,12 @@ const { db } = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/db', () => ({ db }));
 
-import { getAccountForEdit, getAccountsOverview } from '@/lib/queries/accounts';
+import {
+  getAccountForEdit,
+  getAccountMonthTotals,
+  getAccountOverview,
+  getAccountsOverview,
+} from '@/lib/queries/accounts';
 
 const ends = [
   new Date('2026-12-05T23:59:59.999Z'),
@@ -125,5 +130,92 @@ describe('getAccountForEdit', () => {
   it('answers null for an account outside the household', async () => {
     db.financialAccount.findUnique.mockResolvedValue(null);
     expect(await getAccountForEdit('a1', 'household-1')).toBeNull();
+  });
+});
+
+describe('getAccountOverview', () => {
+  it('reads only that account of the household', async () => {
+    db.financialAccount.findMany.mockResolvedValue([
+      {
+        id: 'a1',
+        name: 'Joint card',
+        type: 'BANK_ACCOUNT',
+        currency: 'EUR',
+        balance: new Prisma.Decimal('957.70'),
+      },
+    ]);
+    db.transaction.findMany.mockResolvedValue([
+      {
+        accountId: 'a1',
+        date: new Date('2026-12-06T09:00:00Z'),
+        type: 'EXPENSE',
+        amount: new Prisma.Decimal('42.30'),
+      },
+    ]);
+    db.transaction.groupBy.mockResolvedValue([
+      { accountId: 'a1', _max: { date: new Date('2026-12-06T09:00:00Z') } },
+    ]);
+
+    const overview = await getAccountOverview('h', 'a1', ends);
+
+    expect(db.financialAccount.findMany.mock.calls[0][0].where).toEqual({
+      householdId: 'h',
+      id: 'a1',
+    });
+    expect(db.transaction.findMany.mock.calls[0][0].where).toEqual({
+      accountId: 'a1',
+      account: { householdId: 'h' },
+      date: { gt: ends[0] },
+    });
+    expect(db.transaction.groupBy.mock.calls[0][0].where).toEqual({
+      accountId: 'a1',
+      account: { householdId: 'h' },
+      date: { lte: ends[1] },
+    });
+    expect(overview?.line).toEqual([1000, 957.7]);
+    expect(overview?.balance).toBe(957.7);
+  });
+
+  it("is null for another household's or a missing account", async () => {
+    db.financialAccount.findMany.mockResolvedValue([]);
+    expect(await getAccountOverview('h', 'other', ends)).toBeNull();
+    expect(db.transaction.findMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('getAccountMonthTotals', () => {
+  const from = new Date('2026-11-30T23:00:00.000Z');
+  const to = new Date('2026-12-31T22:59:59.999Z');
+
+  it('sums money in and out in Decimal, for the household only', async () => {
+    db.transaction.groupBy.mockResolvedValue([
+      { type: 'INCOME', _sum: { amount: new Prisma.Decimal('0.10') } },
+      { type: 'EXPENSE', _sum: { amount: new Prisma.Decimal('0.30') } },
+    ]);
+    expect(
+      await getAccountMonthTotals({
+        householdId: 'h',
+        accountId: 'a1',
+        from,
+        to,
+      })
+    ).toEqual({ income: 0.1, expenses: 0.3 });
+    expect(db.transaction.groupBy.mock.calls[0][0].where).toEqual({
+      accountId: 'a1',
+      account: { householdId: 'h' },
+      date: { gte: from, lte: to },
+    });
+  });
+
+  it('is zero both ways with no entries', async () => {
+    db.transaction.groupBy.mockResolvedValue([]);
+    expect(
+      await getAccountMonthTotals({
+        householdId: 'h',
+        accountId: 'a1',
+        from,
+        to,
+      })
+    ).toEqual({ income: 0, expenses: 0 });
   });
 });
