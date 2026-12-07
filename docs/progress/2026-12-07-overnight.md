@@ -63,7 +63,7 @@ both appended at the end of `balance.test.ts`.
 | 1   | `docs/balance-check-spec`   | Balance check spec (Vlad-approved), plan (self-approved after 2 plan-check rounds and an Opus review), and the UI/UX-pass parking row | docs only                                                                                                                                                                                                                                                |
 | 2   | `feat/balance-check`        | Bank checks per account (closes the redesign's item 7)                                                                                | lint 0, format 0, tsc 0, tests 101 files / 1027, build 0; real app on `nonprod`; task-reviewer-capable APPROVED, security-reviewer APPROVED                                                                                                              |
 | 3   | `fix/api-hardening`         | 7 parked API error-handling rows                                                                                                      | lint 0, format 0, tsc 0, tests 98 / 978, build 0; review CHANGES_REQUESTED (parking rows only) → fixed; security APPROVED                                                                                                                                |
-| 4   | `chore/remove-dead-code`    | The unused totals and statistics APIs and their hooks                                                                                 | lint 0, format 0, tsc 0, tests 96 / 958, build 0; review CHANGES_REQUESTED (lint imports, a stale row, a leftover match) → fixed                                                                                                                         |
+| 4   | `chore/remove-dead-code`    | The unused totals and statistics APIs and their hooks                                                                                 | lint 0, format 0, tsc 0, tests 96 / 958, build 0; review CHANGES_REQUESTED (lint imports, a stale row, a leftover match) → fixed; morning re-review: README row dropped, re-reviewed APPROVED                                                            |
 | 5   | `fix/ui-parked`             | 8 small UI rows                                                                                                                       | lint 0, format 0, tsc 0, tests 98 / 970, build 0; `next start` checks of the add form, the link-preview tags and the recipe labels; review APPROVED (minors fixed)                                                                                       |
 | 6   | `fix/client-state`          | Spending's zone key, the Monday rollover, Home refresh after any change, clearing the offline queue on sign-out                       | lint 0, format 0, tsc 0, tests 98 / 977, build 0 (head `df7d053`); review CHANGES_REQUESTED (sign-out could drop waiting changes) → fixed                                                                                                                |
 | 7   | `chore/seed-and-types`      | Seed ids editable in the app, the seed recomputes a moved-to account, `@types/node` ^22, worktrees ignored                            | lint 0, format 0, tsc 0, tests 98 / 974, build 0 (head `159e94e`); `nonprod` rename run; review CHANGES_REQUESTED (old rows could double) → fixed                                                                                                        |
@@ -118,7 +118,7 @@ which has no open issue) and you as assignee. None closes an issue.
 
 ### 4. chore: remove the totals and statistics APIs
 
-> `GET /api/transactions/totals` and `GET /api/accounts/[id]/statistics` have had no caller since Home and the account page were rebuilt. They go with their tests and four hooks. Closes three parking-lot rows. Checks: 958 tests, build. Review fixed.
+> `GET /api/transactions/totals` and `GET /api/accounts/[id]/statistics` have had no caller since Home and the account page were rebuilt. They go with their tests and four hooks, and the README's statistics row. Closes three parking-lot rows. Checks: 958 tests, build. Reviewed twice; the second review approved.
 
 ### 5. fix(ui): close the small parked UI gaps
 
@@ -138,9 +138,9 @@ which has no open issue) and you as assignee. None closes an issue.
 > - Spending's and the account page's list cache key carries the phone's zone.
 > - A Spending page left open past Monday midnight moves to the new week.
 > - Home renders again after a change saved on Spending or Shopping (`ChangeCounter` in the layout).
-> - Sign-out clears the offline shopping queue only after the sign-out request succeeds, and asks first when changes are waiting.
+> - Sign-out clears the offline shopping queue only after the sign-out went through (a refusal next-auth answers as a success included), and asks first when changes are waiting. The steps are `signOutAndClear()` in `src/lib/sign-out.ts`, tested for their order.
 >
-> Checks: 977 tests, build. Review fixed.
+> Checks: 986 tests, build. Reviewed twice; the second review approved.
 
 ### 7. chore: fix the seed ids and node types
 
@@ -148,8 +148,9 @@ which has no open issue) and you as assignee. None closes an issue.
 > - The seed recomputes an account a seed entry was moved to.
 > - `@types/node` ^22 (Node 22).
 > - `.claude/worktrees/` is git- and Prettier-ignored.
+> - Where both old and new ids exist, entries in an old seed account move to the new one before the old rows are deleted, and an account an old entry had been moved to is recomputed.
 >
-> **After merging, run `yarn seed:nonprod` once.** Checks: 974 tests, build; rename tried on nonprod. Review fixed.
+> **After merging, run `yarn seed:nonprod` once.** Checks: 975 tests, build; rename tried on nonprod (the delete path in tests only). Reviewed three times.
 
 ### 8. fix(accounts): delete under a lock, harden the sign-in redirect
 
@@ -165,6 +166,30 @@ which has no open issue) and you as assignee. None closes an issue.
 ### 9. docs: transfers between accounts, spec and plan
 
 > Two linked entries per transfer, kept out of household spending and income figures, editable and deletable as one. Self-approved overnight after an Opus review and the plan-checker (which caught a lock-order deadlock in the first draft). Two PRs: A (data, API, exclusions) and B (screens). "My calls" in the spec are for checking.
+
+## Morning re-review (2026-12-07)
+
+Five branches went out overnight with review fixes no reviewer had seen.
+Vlad asked for them to be re-reviewed before the PRs open:
+
+- `fix/api-hardening`: APPROVED.
+- `docs/transfers-spec`: plan check round 3 READY; three wording fixes and
+  one follow-up folded in, reviewed APPROVED.
+- `chore/remove-dead-code`: the dashboard-totals row is left for the
+  follow-up below on purpose; the README's statistics row dropped;
+  APPROVED.
+- `fix/client-state`: CHANGES_REQUESTED. Nothing tested the sign-out
+  order, and next-auth answers a sign-out it refused (CSRF not verified)
+  like a success, so the queue was cleared with the user still signed in.
+  Fixed and APPROVED.
+- `chore/seed-and-types`: CHANGES_REQUESTED twice. Deleting the old seed
+  accounts cascaded away entries that were not the seed's, nothing tested
+  rename-before-delete, and then an account an old entry had been moved
+  to was not recomputed. All fixed.
+
+Every fix ran lint, Prettier, `tsc` and the tests in parallel, then the
+build, all exit 0. The minor findings not fixed are in the parking-lot
+follow-up below.
 
 ## Parking-lot follow-up (one commit after the stack merges)
 
@@ -186,6 +211,8 @@ there would have conflicted with a neighbouring row deleted on another branch:
 - A sign-out during an in-flight offline-queue send can save the queue again after it was cleared (client-state review; a narrow window).
 - Offline-queue sends are plain `fetch`es, so `ChangeCounter` does not count them; a finish sent on reconnect does not refresh Home on Back (client-state review; was so before).
 - Account delete: with the balance at zero, an entry created and then edited between the delete's two lock statements can still end in 40P01 (delete-race review; narrow).
+- Sign-out: a change another tab queues while the sign-out request is pending is cleared without being counted in the confirm; a queue held only in memory (storage refused) is not counted either (client-state re-review, 2026-12-07 morning).
+- Spending's Monday rollover does not ask again after a refresh that failed offline, so the strip can stay on last week once the signal is back (client-state re-review; unconfirmed how `router.refresh()` fails offline).
 
 ## Not done tonight, and why
 
