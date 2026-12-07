@@ -23,6 +23,7 @@ import {
   SEED_TRANSACTIONS,
 } from '@/lib/seed/seed-data';
 import { seedNonprod } from '@/lib/seed/nonprod-seed';
+import { editTransactionValidator } from '@/lib/validators/transaction.validator';
 
 const tx = { marker: 'tx' };
 const fake = {
@@ -33,11 +34,13 @@ const fake = {
     upsert: vi.fn(),
     findUnique: vi.fn(),
     updateMany: vi.fn(),
+    deleteMany: vi.fn(),
   },
   transaction: {
     upsert: vi.fn(),
     findUnique: vi.fn(),
     updateMany: vi.fn(),
+    deleteMany: vi.fn(),
     findMany: vi.fn(),
   },
   shoppingListItem: { findMany: vi.fn(), update: vi.fn(), create: vi.fn() },
@@ -158,10 +161,11 @@ describe('seedNonprod', () => {
   });
 
   // The transaction edit validator takes cuids only.
-  it('uses cuid-shaped ids', () => {
-    const cuid = /^[cC][0-9a-z]{6,}$/;
+  it('uses ids the transaction edit validator accepts', () => {
     for (const row of [...SEED_ACCOUNTS, ...SEED_TRANSACTIONS]) {
-      expect(row.id).toMatch(cuid);
+      expect(editTransactionValidator.safeParse({ id: row.id }).success).toBe(
+        true
+      );
     }
   });
 
@@ -182,10 +186,41 @@ describe('seedNonprod', () => {
     expect(fake.transaction.updateMany).not.toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: 'seed-tx-02' } })
     );
-    // Renamed before the upserts look the rows up by their new ids.
+    // Renamed before the moved-entry read and the upserts use the new ids.
+    const renamed = fake.transaction.updateMany.mock.invocationCallOrder[0];
+    expect(renamed).toBeLessThan(
+      fake.transaction.findMany.mock.invocationCallOrder[0]
+    );
+    expect(renamed).toBeLessThan(
+      fake.transaction.upsert.mock.invocationCallOrder[0]
+    );
+  });
+
+  // An older checkout's seed ran after the new one: both ids exist.
+  it('deletes old rows whose new id already exists, entries first', async () => {
+    await seedNonprod(client, today);
+
+    expect(fake.transaction.deleteMany).toHaveBeenCalledWith({
+      where: {
+        id: {
+          in: SEED_TRANSACTIONS.map((row) =>
+            row.id.replace('cseedtx', 'seed-tx-')
+          ),
+        },
+      },
+    });
+    expect(fake.financialAccount.deleteMany).toHaveBeenCalledWith({
+      where: {
+        id: {
+          in: ['seed-account-cash', 'seed-account-bank', 'seed-account-pln'],
+        },
+      },
+    });
     expect(
-      fake.transaction.updateMany.mock.invocationCallOrder[0]
-    ).toBeLessThan(fake.transaction.upsert.mock.invocationCallOrder[0]);
+      fake.transaction.deleteMany.mock.invocationCallOrder[0]
+    ).toBeLessThan(
+      fake.financialAccount.deleteMany.mock.invocationCallOrder[0]
+    );
   });
 
   it('finds or creates the kinds with their categories', async () => {

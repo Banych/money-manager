@@ -37,21 +37,11 @@ const dayBefore = (today: Date, daysAgo: number) =>
   );
 
 /**
- * Writes the seed rows (`seed-data.ts`) into the only household, safely
- * again and again: accounts and transactions are upserted by their fixed
- * ids (dates move with `today`) and their balances recomputed; kinds are
- * found or created by name; list items are found by `clientId` and reset,
- * or replaced when a trip took them; recipes are found by name and
- * replaced. Nothing that is not the seed's is changed or deleted.
- *
- * Runs on the client itself, never in one transaction: the kind and recipe
- * helpers re-read after a unique violation, which an aborted transaction
- * would refuse.
- */
-/**
- * Renames seed rows still under their pre-cuid ids; the foreign keys cascade
- * the new ids (`ON UPDATE CASCADE`). A row whose new id already exists is
- * left alone.
+ * Moves seed rows off their pre-cuid ids; the foreign keys cascade the new
+ * ids (`ON UPDATE CASCADE`). Where both ids exist (a seed from an older
+ * checkout ran after the new one), the old rows are deleted instead, so
+ * `nonprod` keeps one set: transactions first, then accounts (whose
+ * cascade takes anything else left in them).
  */
 async function renameLegacyIds(client: PrismaClient): Promise<void> {
   for (const { model, from, to } of LEGACY_SEED_IDS) {
@@ -65,8 +55,28 @@ async function renameLegacyIds(client: PrismaClient): Promise<void> {
     if (model === 'account') await client.financialAccount.updateMany(rename);
     else await client.transaction.updateMany(rename);
   }
+  const leftovers = (model: 'account' | 'transaction') =>
+    LEGACY_SEED_IDS.filter((row) => row.model === model).map((row) => row.from);
+  await client.transaction.deleteMany({
+    where: { id: { in: leftovers('transaction') } },
+  });
+  await client.financialAccount.deleteMany({
+    where: { id: { in: leftovers('account') } },
+  });
 }
 
+/**
+ * Writes the seed rows (`seed-data.ts`) into the only household, safely
+ * again and again: accounts and transactions are upserted by their fixed
+ * ids (dates move with `today`) and their balances recomputed; kinds are
+ * found or created by name; list items are found by `clientId` and reset,
+ * or replaced when a trip took them; recipes are found by name and
+ * replaced. Nothing that is not the seed's is changed or deleted.
+ *
+ * Runs on the client itself, never in one transaction: the kind and recipe
+ * helpers re-read after a unique violation, which an aborted transaction
+ * would refuse.
+ */
 export async function seedNonprod(
   client: PrismaClient,
   today: Date

@@ -87,9 +87,9 @@ that `eslint-config-next` loads fails with "the calling module was not
 recognized". Don't add `package.json` scripts named `eslint` or `prettier`:
 `yarn` would run the script instead of the tool.
 
-Worktrees are not git-ignored (parked): stage paths by name in the main
-checkout, never `git add -A`, or the worktree is committed as a gitlink
-(happened 2026-12-02, caught before the push). A worktree made with
+`.claude/worktrees/` is git- and Prettier-ignored (since 2026-12-07; before
+that a `git add -A` in the main checkout committed a worktree as a gitlink,
+2026-12-02). Staging paths by name stays the habit. A worktree made with
 `git worktree add` has no `node_modules`: `yarn` scripts fail with
 "command not found" until it gets a symlink, `ln -s ../../../node_modules
 node_modules` from the worktree root (lint, tests and build then run). Run
