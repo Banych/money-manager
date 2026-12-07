@@ -23,6 +23,7 @@ import {
   SEED_TRANSACTIONS,
 } from '@/lib/seed/seed-data';
 import { seedNonprod } from '@/lib/seed/nonprod-seed';
+import { updateAccountValidator } from '@/lib/validators/account.validator';
 import { editTransactionValidator } from '@/lib/validators/transaction.validator';
 
 const tx = { marker: 'tx' };
@@ -160,12 +161,18 @@ describe('seedNonprod', () => {
     ]);
   });
 
-  // The transaction edit validator takes cuids only.
-  it('uses ids the transaction edit validator accepts', () => {
-    for (const row of [...SEED_ACCOUNTS, ...SEED_TRANSACTIONS]) {
+  // The edit validators take cuids only.
+  it('uses ids the edit validators accept', () => {
+    for (const row of SEED_TRANSACTIONS) {
       expect(editTransactionValidator.safeParse({ id: row.id }).success).toBe(
         true
       );
+    }
+    for (const account of SEED_ACCOUNTS) {
+      const result = updateAccountValidator.safeParse({ id: account.id });
+      expect(
+        result.error?.issues.filter((issue) => issue.path[0] === 'id') ?? []
+      ).toEqual([]);
     }
   });
 
@@ -194,11 +201,51 @@ describe('seedNonprod', () => {
     expect(renamed).toBeLessThan(
       fake.transaction.upsert.mock.invocationCallOrder[0]
     );
+    // Renamed before the deletes: deleting first would drop every old row
+    // (and, by cascade, anything else in the old accounts).
+    const renamedAccount =
+      fake.financialAccount.updateMany.mock.invocationCallOrder[0];
+    for (const deleted of [
+      fake.transaction.deleteMany.mock.invocationCallOrder[0],
+      fake.financialAccount.deleteMany.mock.invocationCallOrder[0],
+    ]) {
+      expect(renamed).toBeLessThan(deleted);
+      expect(renamedAccount).toBeLessThan(deleted);
+    }
   });
 
   // An older checkout's seed ran after the new one: both ids exist.
   it('deletes old rows whose new id already exists, entries first', async () => {
+    fake.financialAccount.findUnique.mockImplementation(async ({ where }) => ({
+      id: where.id,
+    }));
+    fake.transaction.findUnique.mockImplementation(async ({ where }) => ({
+      id: where.id,
+    }));
     await seedNonprod(client, today);
+
+    // Nothing is renamed when the new id exists.
+    expect(fake.financialAccount.updateMany).not.toHaveBeenCalled();
+    expect(fake.transaction.updateMany).not.toHaveBeenCalledWith(
+      expect.objectContaining({ data: { id: expect.any(String) } })
+    );
+    // What is left in an old account (an entry logged there by hand) moves
+    // to the new one before the old account is deleted.
+    const moves = fake.transaction.updateMany.mock.calls.map(([args]) => args);
+    expect(moves).toEqual(
+      SEED_ACCOUNTS.map((account) => ({
+        where: {
+          accountId: account.id.replace('cseedaccount', 'seed-account-'),
+        },
+        data: { accountId: account.id },
+      }))
+    );
+    const lastMove = Math.max(
+      ...fake.transaction.updateMany.mock.invocationCallOrder
+    );
+    expect(lastMove).toBeLessThan(
+      fake.financialAccount.deleteMany.mock.invocationCallOrder[0]
+    );
 
     expect(fake.transaction.deleteMany).toHaveBeenCalledWith({
       where: {
