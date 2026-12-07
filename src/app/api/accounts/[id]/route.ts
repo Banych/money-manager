@@ -6,6 +6,7 @@ import { moneyToNumber, toJsonMoney } from '@/lib/money';
 import {
   getAccountNetTransactions,
   lockAccountForBalanceWrite,
+  openingBalanceFor,
   roundToCents,
 } from '@/lib/transactions/balance';
 import { updateAccountValidator } from '@/lib/validators/account.validator';
@@ -170,8 +171,7 @@ export async function PUT(
         // balance is whatever makes openingBalance + net equal it.
         const net = await getAccountNetTransactions(prisma, id, householdId);
         const current = new Prisma.Decimal(roundToCents(balance));
-        updateData.balance = current;
-        updateData.openingBalance = current.minus(net);
+        Object.assign(updateData, openingBalanceFor(current, net));
       }
 
       return prisma.financialAccount.update({

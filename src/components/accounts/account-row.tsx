@@ -5,7 +5,10 @@ import Link from 'next/link';
 const LINE_WIDTH = 52;
 const LINE_HEIGHT = 24;
 
-/** One account: its letter tile, last entry, 30-day balance line and balance. */
+/**
+ * One account: its letter tile, last entry and bank check, 30-day balance
+ * line and balance.
+ */
 export default function AccountRow({
   id,
   name,
@@ -13,6 +16,7 @@ export default function AccountRow({
   balance,
   line,
   lastEntry,
+  check,
 }: {
   id: string;
   name: string;
@@ -20,6 +24,8 @@ export default function AccountRow({
   balance: number;
   line: number[];
   lastEntry: string;
+  /** `checkStatus()` in the phone's zone. */
+  check: { label: string; flagged: boolean };
 }) {
   const tile = accountTile(id, name);
   return (
@@ -36,7 +42,14 @@ export default function AccountRow({
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="line-clamp-2 font-semibold break-words">{name}</span>
-        <span className="text-muted-foreground text-xs">{lastEntry}</span>
+        <span className="text-muted-foreground text-xs">
+          {lastEntry} ·{' '}
+          <span
+            className={check.flagged ? 'text-rise font-semibold' : undefined}
+          >
+            {check.label}
+          </span>
+        </span>
       </span>
       <svg
         aria-hidden
