@@ -12,6 +12,7 @@ import {
   toCurrencyBalances,
   TransactionTotals,
 } from '@/lib/transactions/totals';
+import { notTransferSide } from '@/lib/transactions/transfer-side';
 
 export interface TransactionListParams {
   accountId?: string;
@@ -29,6 +30,70 @@ export interface TransactionListParams {
   from?: Date;
   to?: Date;
   search?: string;
+  /**
+   * Leave transfer sides out of the list itself (Home's latest entries);
+   * {@link getAllTransactions} only.
+   */
+  excludeTransfers?: boolean;
+}
+
+/** The transfer a listed entry is a side of, for the row to show. */
+export interface ListTransfer {
+  id: string;
+  direction: 'out' | 'in';
+  /** The other side's account; null once that account is deleted. */
+  otherAccountName: string | null;
+}
+
+const listTransferOutSelect = {
+  select: {
+    id: true,
+    inSide: { select: { account: { select: { name: true } } } },
+  },
+} as const;
+const listTransferInSelect = {
+  select: {
+    id: true,
+    outSide: { select: { account: { select: { name: true } } } },
+  },
+} as const;
+
+type OtherSide = { account: { name: string } } | null;
+
+/** The transfer of a row read with the list's include, or null. */
+export function toListTransfer(row: {
+  transferOut?: { id: string; inSide: OtherSide } | null;
+  transferIn?: { id: string; outSide: OtherSide } | null;
+}): ListTransfer | null {
+  if (row.transferOut) {
+    return {
+      id: row.transferOut.id,
+      direction: 'out',
+      otherAccountName: row.transferOut.inSide?.account.name ?? null,
+    };
+  }
+  if (row.transferIn) {
+    return {
+      id: row.transferIn.id,
+      direction: 'in',
+      otherAccountName: row.transferIn.outSide?.account.name ?? null,
+    };
+  }
+  return null;
+}
+
+/** A list row as the client gets it: money as numbers, the transfer named. */
+function toListItem<
+  T extends Parameters<typeof toListTransfer>[0] & { amount: Prisma.Decimal },
+>(
+  row: T
+): MoneyAsNumber<Omit<T, 'transferOut' | 'transferIn'>> & {
+  transfer: ListTransfer | null;
+} {
+  const { transferOut, transferIn, ...rest } = row;
+  return Object.assign(toJsonMoney(rest), {
+    transfer: toListTransfer({ transferOut, transferIn }),
+  });
 }
 
 /** A listed transaction, its amount a number (it is passed to the client). */
@@ -40,6 +105,7 @@ export type TransactionListItem = MoneyAsNumber<Transaction> & {
     type: string;
   };
   user: TransactionAuthor;
+  transfer: ListTransfer | null;
 };
 
 export interface TransactionListResult {
@@ -100,6 +166,8 @@ export async function getAccountTransactions(
           },
         },
         user: authorSelect,
+        transferOut: listTransferOutSelect,
+        transferIn: listTransferInSelect,
       },
       orderBy: { date: 'desc' },
       skip,
@@ -109,7 +177,7 @@ export async function getAccountTransactions(
   ]);
 
   return {
-    data: toJsonMoney(data),
+    data: data.map(toListItem),
     total,
     page,
     limit,
@@ -120,7 +188,9 @@ export async function getAccountTransactions(
 /**
  * The household-wide list's filters: the household through each row's
  * account, then the list's own. The list, its day totals and the monthly
- * report's links all go through this, so their sums agree.
+ * report's links all go through this, so their sums agree. A type filter
+ * leaves transfer sides out (they are neither spending nor income); the
+ * unfiltered list shows them.
  */
 export function transactionListWhere(
   params: Omit<TransactionListParams, 'page' | 'limit'>
@@ -146,6 +216,7 @@ export function transactionListWhere(
           },
         }
       : {}),
+    ...(params.type ? notTransferSide : {}),
   };
 }
 
@@ -162,12 +233,14 @@ export interface DayTotal {
  * The whole total of each of `days` (in `zone`) under the list's `where`,
  * per currency, newest day first. It reads every row from the first day's
  * start to the last day's end, unpaged, so a day split across two pages of
- * the list still gets its full total.
+ * the list still gets its full total. `excludeTransfers` leaves transfer
+ * sides out (household-wide totals); an account's own keep them.
  */
 async function getDayTotals(
   where: Prisma.TransactionWhereInput,
   days: string[],
-  zone: string
+  zone: string,
+  excludeTransfers: boolean
 ): Promise<DayTotal[]> {
   if (days.length === 0) return [];
   const sorted = [...days].sort();
@@ -181,6 +254,8 @@ async function getDayTotals(
             lte: dayRange(sorted[sorted.length - 1], zone).to,
           },
         },
+        // Last, so AND[0] stays the list's where.
+        ...(excludeTransfers ? [notTransferSide] : []),
       ],
     },
     select: {
@@ -246,7 +321,9 @@ export async function getAllTransactions(
   const limit =
     params.limit && params.limit > 0 ? Math.min(params.limit, 100) : 20;
   const skip = (page - 1) * limit;
-  const where = transactionListWhere(params);
+  const where = params.excludeTransfers
+    ? { ...transactionListWhere(params), ...notTransferSide }
+    : transactionListWhere(params);
 
   const [data, total] = await Promise.all([
     db.transaction.findMany({
@@ -261,6 +338,8 @@ export async function getAllTransactions(
           },
         },
         user: authorSelect,
+        transferOut: listTransferOutSelect,
+        transferIn: listTransferInSelect,
       },
       orderBy: [{ date: 'desc' }, { id: 'desc' }],
       skip,
@@ -270,7 +349,7 @@ export async function getAllTransactions(
   ]);
 
   const result = {
-    data: toJsonMoney(data),
+    data: data.map(toListItem),
     total,
     page,
     limit,
@@ -280,7 +359,13 @@ export async function getAllTransactions(
 
   const zone = params.timeZone;
   const days = [...new Set(data.map((row) => localDay(row.date, zone)))];
-  return { ...result, days: await getDayTotals(where, days, zone) };
+  // An account's own day totals count its transfers; household-wide ones do
+  // not. With a type the list's where leaves them out already.
+  const excludeTransfers = !params.accountId && !params.type;
+  return {
+    ...result,
+    days: await getDayTotals(where, days, zone, excludeTransfers),
+  };
 }
 
 /** One category's total on one day of a week, in one currency. */
@@ -399,7 +484,11 @@ export async function getTransactionTotals(params: {
 
   const groups = await db.transaction.groupBy({
     by: ['accountId', 'type'],
-    where: { account: { householdId }, date: { gte: from, lte: to } },
+    where: {
+      account: { householdId },
+      date: { gte: from, lte: to },
+      ...notTransferSide,
+    },
     _sum: { amount: true },
     _count: { _all: true },
   });
@@ -433,7 +522,11 @@ export async function getCategoryTotals(params: {
 
   const groups = await db.transaction.groupBy({
     by: ['accountId', 'type', 'category'],
-    where: { account: { householdId }, date: { gte: from, lte: to } },
+    where: {
+      account: { householdId },
+      date: { gte: from, lte: to },
+      ...notTransferSide,
+    },
     _sum: { amount: true },
     _count: { _all: true },
   });

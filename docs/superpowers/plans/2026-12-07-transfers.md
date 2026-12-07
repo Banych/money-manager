@@ -19,7 +19,10 @@ React Query 5, Vitest.
 (self-approved overnight 2026-12-07). Read it first.
 
 **Status:** self-approved overnight (2026-12-07) after the plan-checker; see
-the end.
+the end. Vlad approved the spec's calls the same day and split PR A in two
+(it was ~26 files): **A1**, Tasks 1–4 on `feat/transfers-schema`, carries
+the migration (run on `prod` before A1 merges); **A2**, Tasks 5–8 on
+`feat/transfers-api`, is cut from `master` after A1 merges.
 
 ## Global Constraints
 

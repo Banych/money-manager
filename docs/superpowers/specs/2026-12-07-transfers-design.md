@@ -1,7 +1,8 @@
 # Transfers between accounts — design
 
-Date: 2026-12-07. Status: **self-approved overnight** (Vlad's overnight
-mode, 2026-12-07; reviewed by an Opus reviewer, see the end). Every call
+Date: 2026-12-07. Status: **approved by Vlad** (2026-12-07: all eight
+"My calls" kept as written). Drafted and self-approved in his overnight
+mode the same day, reviewed by an Opus reviewer (see the end). Every call
 below marked "my call" is revisitable; the data shape is the one choice that
 is expensive to reverse, and nothing reaches `prod` until Vlad runs the
 migration himself.

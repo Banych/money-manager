@@ -11,8 +11,14 @@ vi.mock('@/lib/db', () => ({ db: { transaction: { findMany, count } } }));
 
 import {
   getAllTransactions,
+  toListTransfer,
   transactionListWhere,
 } from '@/lib/queries/transactions';
+
+const notTransferSide = {
+  transferOut: { is: null },
+  transferIn: { is: null },
+};
 
 const D = (value: string) => new Prisma.Decimal(value);
 const account = { id: 'a1', name: 'Card', currency: 'EUR', type: 'BANK' };
@@ -55,9 +61,21 @@ describe('transactionListWhere', () => {
       category: 'Shopping',
       description: { contains: 'lidl', mode: 'insensitive' },
       date: { gte: from, lte: to },
+      ...notTransferSide,
     });
+    // Without a type the unfiltered list shows transfers.
     expect(transactionListWhere({ householdId: 'h1' })).toEqual({
       account: { householdId: 'h1' },
+    });
+  });
+
+  it('leaves transfer sides out under either type', () => {
+    expect(
+      transactionListWhere({ householdId: 'h1', type: TransactionType.INCOME })
+    ).toEqual({
+      account: { householdId: 'h1' },
+      type: TransactionType.INCOME,
+      ...notTransferSide,
     });
   });
 
@@ -84,6 +102,100 @@ describe('getAllTransactions for one account', () => {
     expect(findMany.mock.calls[0][0].where).toEqual(where);
     expect(count.mock.calls[0][0].where).toEqual(where);
     expect(findMany.mock.calls[1][0].where.AND[0]).toEqual(where);
+    // An account's own day totals count its transfers.
+    expect(findMany.mock.calls[1][0].where.AND).toHaveLength(2);
+  });
+});
+
+describe('getAllTransactions without transfers', () => {
+  it('leaves transfer sides out of the list when asked (Home)', async () => {
+    findMany.mockResolvedValueOnce([]);
+    await getAllTransactions({
+      householdId: 'h1',
+      limit: 3,
+      excludeTransfers: true,
+    });
+    expect(findMany.mock.calls[0][0].where).toEqual({
+      account: { householdId: 'h1' },
+      ...notTransferSide,
+    });
+    expect(count.mock.calls[0][0].where).toEqual({
+      account: { householdId: 'h1' },
+      ...notTransferSide,
+    });
+  });
+
+  it("includes each side's transfer and the other side's account", async () => {
+    findMany.mockResolvedValueOnce([]);
+    await getAllTransactions({ householdId: 'h1' });
+    const include = findMany.mock.calls[0][0].include;
+    expect(include.transferOut).toEqual({
+      select: {
+        id: true,
+        inSide: { select: { account: { select: { name: true } } } },
+      },
+    });
+    expect(include.transferIn).toEqual({
+      select: {
+        id: true,
+        outSide: { select: { account: { select: { name: true } } } },
+      },
+    });
+  });
+
+  it('lists a side with its transfer and no raw relations', async () => {
+    findMany.mockResolvedValueOnce([
+      {
+        ...listed('t1', '2026-12-05T09:00:00.000Z'),
+        transferOut: {
+          id: 'tr1',
+          inSide: { account: { name: 'Savings' } },
+        },
+        transferIn: null,
+      },
+    ]);
+    const result = await getAllTransactions({ householdId: 'h1' });
+    expect(result.data[0].transfer).toEqual({
+      id: 'tr1',
+      direction: 'out',
+      otherAccountName: 'Savings',
+    });
+    expect(result.data[0]).not.toHaveProperty('transferOut');
+    expect(result.data[0]).not.toHaveProperty('transferIn');
+  });
+});
+
+describe('toListTransfer', () => {
+  it('names the in side for an out side', () => {
+    expect(
+      toListTransfer({
+        transferOut: { id: 't1', inSide: { account: { name: 'Savings' } } },
+        transferIn: null,
+      })
+    ).toEqual({ id: 't1', direction: 'out', otherAccountName: 'Savings' });
+  });
+
+  it('names the out side for an in side', () => {
+    expect(
+      toListTransfer({
+        transferOut: null,
+        transferIn: { id: 't2', outSide: { account: { name: 'Card' } } },
+      })
+    ).toEqual({ id: 't2', direction: 'in', otherAccountName: 'Card' });
+  });
+
+  it('names no account once the other side is gone', () => {
+    expect(
+      toListTransfer({
+        transferOut: { id: 't3', inSide: null },
+        transferIn: null,
+      })
+    ).toEqual({ id: 't3', direction: 'out', otherAccountName: null });
+  });
+
+  it('is null for a plain entry', () => {
+    expect(toListTransfer({ transferOut: null, transferIn: null })).toBeNull();
+    expect(toListTransfer({})).toBeNull();
   });
 });
 
@@ -131,6 +243,9 @@ describe('getAllTransactions with a time zone', () => {
             lte: new Date('2026-12-05T22:59:59.999Z'),
           },
         },
+        // Household-wide day totals leave transfers out, though the
+        // unfiltered list shows them.
+        notTransferSide,
       ],
     });
     expect(read).not.toHaveProperty('take');

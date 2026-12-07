@@ -54,7 +54,7 @@ export default async function Home({
         to: lastMonth.to,
       }),
       getBalanceTotals(householdId),
-      getAllTransactions({ householdId, limit: 3 }),
+      getAllTransactions({ householdId, limit: 3, excludeTransfers: true }),
       getShoppingCardRows(householdId),
     ]);
 

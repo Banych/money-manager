@@ -172,6 +172,8 @@ describe('GET /api/transactions', () => {
       type: 'EXPENSE',
       category: 'Shopping',
       date: { gte: new Date(from), lte: new Date(to) },
+      transferOut: { is: null },
+      transferIn: { is: null },
     });
   });
 

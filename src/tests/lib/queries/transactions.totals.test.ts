@@ -79,6 +79,8 @@ describe('getTransactionTotals', () => {
     expect(args.where).toEqual({
       account: { householdId: 'household-1' },
       date: { gte: from, lte: to },
+      transferOut: { is: null },
+      transferIn: { is: null },
     });
     expect(args).not.toHaveProperty('take');
     expect(accountFindMany).toHaveBeenCalledWith({
@@ -153,6 +155,29 @@ describe('transaction lists', () => {
       account: { householdId: 'household-1' },
     });
   });
+
+  it("getAccountTransactions names each side's transfer", async () => {
+    transactionFindMany.mockResolvedValue([
+      {
+        ...row,
+        transferOut: null,
+        transferIn: { id: 'tr1', outSide: { account: { name: 'Card' } } },
+      },
+    ]);
+    const result = await getAccountTransactions({
+      householdId: 'household-1',
+      accountId: 'a1',
+    });
+    const include = transactionFindMany.mock.calls[0][0].include;
+    expect(include.transferOut.select.inSide).toBeDefined();
+    expect(include.transferIn.select.outSide).toBeDefined();
+    expect(result.data[0].transfer).toEqual({
+      id: 'tr1',
+      direction: 'in',
+      otherAccountName: 'Card',
+    });
+    expect(result.data[0]).not.toHaveProperty('transferIn');
+  });
 });
 
 describe('getCategoryTotals', () => {
@@ -180,6 +205,8 @@ describe('getCategoryTotals', () => {
     expect(args.where).toEqual({
       account: { householdId: 'household-1' },
       date: { gte: from, lte: to },
+      transferOut: { is: null },
+      transferIn: { is: null },
     });
     expect(args).not.toHaveProperty('take');
     expect(accountFindMany).toHaveBeenCalledWith({

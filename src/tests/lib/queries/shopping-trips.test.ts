@@ -263,6 +263,9 @@ describe('getAttachableExpenses', () => {
         type: 'EXPENSE',
         shoppingTrip: { is: null },
         date: { gte: new Date('2026-12-02T12:00:00.000Z') },
+        // A transfer's out side pays for no trip.
+        transferOut: { is: null },
+        transferIn: { is: null },
       },
       orderBy: { date: 'desc' },
       take: 20,

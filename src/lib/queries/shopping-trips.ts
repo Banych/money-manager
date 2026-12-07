@@ -8,6 +8,7 @@ import {
   unitPrice,
   type UnitBase,
 } from '@/lib/shopping/prices';
+import { notTransferSide } from '@/lib/transactions/transfer-side';
 
 /** How far back an expense can be attached to a trip (spec: "last 2 days"). */
 export const ATTACH_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
@@ -306,6 +307,8 @@ export async function getAttachableExpenses(
       type: TransactionType.EXPENSE,
       shoppingTrip: { is: null },
       date: { gte: new Date(now.getTime() - ATTACH_WINDOW_MS) },
+      // A transfer's out side pays for no trip.
+      ...notTransferSide,
     },
     select: {
       id: true,
