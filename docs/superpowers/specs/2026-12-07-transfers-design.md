@@ -292,6 +292,7 @@ Its two questions for Vlad became my calls 7 and 8. The reviewer confirmed:
 - the Prisma condition works (same shape as `shoppingTrip: { is: null }`);
 - no summing or writing path is missed;
 - the balance check needs no change;
-- the lock order holds everywhere.
+- the lock order holds for every transfer write; the account delete is the
+  one named other order, and safe (see the lock order above).
 
 **Self-approved overnight** on that basis.
