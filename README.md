@@ -16,7 +16,6 @@ Late Phase 1 – Core MVP foundation: accounts and transaction CRUD implemented.
 | Account CRUD                       | ✅                 |
 | Transaction Create                 | ✅                 |
 | Transaction List / Update / Delete | ✅ Backend / 🚧 UI |
-| Account Statistics (unified)       | ✅                 |
 | Analytics Dashboards               | ❌                 |
 | Planned Purchases                  | 🚧 / Partial       |
 | Recipes                            | 📘 Planned         |
