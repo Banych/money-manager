@@ -115,6 +115,13 @@ export async function lockAccountForBalanceWrite(
  * here includes them, and a create or move that comes after finds the
  * account gone. Ownership is checked by the caller first (an unlocked read),
  * as `lockTransactionForWrite()` does, so no other household's rows wait.
+ *
+ * Transfers: deleting the account cascades to its entries, and each side
+ * among them sets its `Transfer` row's key to null, so this path takes a
+ * `Transfer` row after its entries and the account. Every transfer write
+ * locks the side rows before the `Transfer` row (`src/lib/transfers/`),
+ * so the two orders cannot deadlock; keep it that way rather than locking
+ * `Transfer` rows here.
  */
 export async function lockAccountForDelete(
   prisma: Prisma.TransactionClient,
@@ -177,13 +184,15 @@ export async function recomputeAccountBalance(
  * move cannot change it), and every path takes its locks in the same order,
  * transaction row first, then accounts sorted by id, so none can deadlock.
  *
- * FOR UPDATE is safe here, unlike on accounts. One foreign key references a
- * transaction row, `ShoppingTrip.transactionId`, and the only insert that
- * takes FOR KEY SHARE through it is a trip attaching an existing expense,
- * which locks the row with this function first (`finishTrip()`), so it
- * never waits on another transaction's FOR UPDATE while holding locks of
- * its own. A trip that logs its own expense references a row its own
- * transaction just created.
+ * FOR UPDATE is safe here, unlike on accounts. Three foreign keys reference
+ * a transaction row: `ShoppingTrip.transactionId`, `Transfer.outId` and
+ * `Transfer.inId`. The only insert that takes FOR KEY SHARE on an existing
+ * row through them is a trip attaching an existing expense, which locks the
+ * row with this function first (`finishTrip()`), so it never waits on
+ * another transaction's FOR UPDATE while holding locks of its own. A trip
+ * that logs its own expense, and every `Transfer` insert, reference rows
+ * their own transaction just created: never link an existing row as a
+ * transfer side.
  *
  * Two statements: the lock by id alone, then an unlocked household check on
  * the account it returned. A join would either lock the account row out of
