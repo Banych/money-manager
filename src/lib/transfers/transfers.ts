@@ -224,10 +224,15 @@ export async function updateTransfer(
         transfer.accountOf.get(transfer.inId) as string
       );
       if (fromCurrency === toCurrency) {
-        if (received !== undefined && received !== amount) {
+        // One currency moves one amount: either field sets both sides.
+        if (
+          received !== undefined &&
+          amount !== undefined &&
+          received !== amount
+        ) {
           throw new TransferInvalidError(SAME_AMOUNT);
         }
-        outAmount = inAmount = amount;
+        outAmount = inAmount = amount ?? received;
       } else {
         outAmount = amount;
         inAmount = received;

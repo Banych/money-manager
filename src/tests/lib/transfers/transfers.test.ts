@@ -276,6 +276,16 @@ describe('createTransfer', () => {
     expect(tx.transaction.create).toHaveBeenCalledTimes(2);
   });
 
+  it('compares the two amounts after rounding to cents', async () => {
+    const { db, tx } = fake();
+    await createTransfer(db, {
+      householdId,
+      userId,
+      input: createInput({ amount: 100.001, receivedAmount: 100 }),
+    });
+    expect(tx.transaction.create).toHaveBeenCalledTimes(2);
+  });
+
   it('asks for the amount received across currencies', async () => {
     state.currencies = { a1: 'PLN', b2: 'EUR' };
     const { db, tx } = fake();
@@ -374,14 +384,31 @@ describe('updateTransfer', () => {
         input: { amount: 50, receivedAmount: 49 },
       })
     ).rejects.toBeInstanceOf(TransferInvalidError);
-    await expect(
-      updateTransfer(db, {
-        householdId,
-        id: 'tr1',
-        input: { receivedAmount: 49 },
-      })
-    ).rejects.toBeInstanceOf(TransferInvalidError);
     expect(tx.transaction.update).not.toHaveBeenCalled();
+  });
+
+  it('takes a received amount alone in one currency as the amount of both sides', async () => {
+    const { db, tx } = fake();
+    await updateTransfer(db, {
+      householdId,
+      id: 'tr1',
+      input: { receivedAmount: 49 },
+    });
+    expect(
+      tx.transaction.update.mock.calls.map(([arg]) => arg.data.amount)
+    ).toEqual([49, 49]);
+  });
+
+  it('rounds an edited amount to cents', async () => {
+    const { db, tx } = fake();
+    await updateTransfer(db, {
+      householdId,
+      id: 'tr1',
+      input: { amount: 10.005 },
+    });
+    expect(
+      tx.transaction.update.mock.calls.map(([arg]) => arg.data.amount)
+    ).toEqual([10.01, 10.01]);
   });
 
   it('changes each side on its own across currencies', async () => {
@@ -436,6 +463,39 @@ describe('updateTransfer', () => {
     expect(recomputeAccountBalance).not.toHaveBeenCalled();
   });
 
+  it('answers changed when the locked row names another side than the one read', async () => {
+    // Both sides it read still lock, but the row no longer names them.
+    state.lockedTransfer = { outId: 'out-1', inId: 'in-2' };
+    const { db, tx } = fake();
+    await expect(
+      updateTransfer(db, { householdId, id: 'tr1', input: { amount: 5 } })
+    ).rejects.toBeInstanceOf(TransferChangedError);
+    expect(tx.transaction.update).not.toHaveBeenCalled();
+  });
+
+  it('answers changed when a side it names did not lock', async () => {
+    // The row is unchanged, yet one side's lock found nothing.
+    delete state.sides['in-1'];
+    const { db, tx } = fake();
+    await expect(
+      updateTransfer(db, { householdId, id: 'tr1', input: { amount: 5 } })
+    ).rejects.toBeInstanceOf(TransferChangedError);
+    expect(tx.transaction.update).not.toHaveBeenCalled();
+  });
+
+  it('locks the transfer row with FOR UPDATE by its id', async () => {
+    const { db, tx } = fake();
+    await updateTransfer(db, { householdId, id: 'tr1', input: { amount: 5 } });
+    const [strings, ...values] = tx.$queryRaw.mock.calls[0] as unknown as [
+      TemplateStringsArray,
+      ...unknown[],
+    ];
+    expect(strings.join('?')).toMatch(
+      /SELECT "outId", "inId" FROM "Transfer" WHERE "id" = \? FOR UPDATE/
+    );
+    expect(values).toEqual(['tr1']);
+  });
+
   it('answers not found when the transfer is gone under its lock', async () => {
     state.lockedTransfer = null;
     const { db, tx } = fake();
@@ -486,6 +546,15 @@ describe('deleteTransfer', () => {
       'lock account a1',
       'delete transfer',
       'delete in-1',
+      'recompute a1',
+    ]);
+  });
+
+  it('recomputes only the accounts whose lock found them', async () => {
+    delete state.currencies.b2;
+    const { db } = fake();
+    await deleteTransfer(db, { householdId, id: 'tr1' });
+    expect(calls.filter((call) => call.startsWith('recompute'))).toEqual([
       'recompute a1',
     ]);
   });

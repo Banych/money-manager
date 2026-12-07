@@ -350,7 +350,8 @@ Paths are relative to the repository root.
 - Transfer writes: `POST /api/transfers` and `GET`/`PUT`/`DELETE
 /api/transfers/[id]` over `createTransfer()`, `updateTransfer()`,
   `deleteTransfer()` (`src/lib/transfers/transfers.ts`, each its own
-  `db.$transaction`; errors 404/400/409 through `transferErrorResponse()`),
+  `db.$transaction`; errors 404/400/409 through `transferErrorResponse()` in
+  `src/lib/transfers/responses.ts`),
   reads `getTransfer()`/`TransferJson` (`src/lib/queries/transfers.ts`).
   Both accounts are locked under the session's household and their
   currencies read under the locks: one currency moves one amount, two need
