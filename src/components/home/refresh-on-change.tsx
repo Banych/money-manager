@@ -9,11 +9,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
-// Shared by every instance, so a page that was unmounted while a change was
-// saved on another page that mounts this component (the account page while
-// one of its entries is deleted on the entry's own page) still renders again
-// when `router.back()` restores it. A change saved where no instance is
-// mounted (Spending, Shopping) is not counted (parked).
+// Counted by `ChangeCounter` in the root layout, on every page, so a page
+// that was unmounted while a change was saved elsewhere (Spending's "+", a
+// trip on Shopping, an entry deleted on its own page) still renders again
+// when `router.back()` restores it.
 let changes = 0;
 const seen = new Map<string, number>();
 
@@ -35,9 +34,7 @@ export default function RefreshOnChange({
 
   useEffect(() => {
     const unsubscribe = queryClient.getMutationCache().subscribe((event) => {
-      if (!isSuccessfulMutation(event)) return;
-      changes += 1;
-      router.refresh();
+      if (isSuccessfulMutation(event)) router.refresh();
     });
     const onVisible = () => {
       if (document.visibilityState === 'visible') router.refresh();
@@ -56,5 +53,21 @@ export default function RefreshOnChange({
     router.refresh();
   }, [pathname, router, page]);
 
+  return null;
+}
+
+/**
+ * Counts saved changes for every `RefreshOnChange`, mounted once in the
+ * root layout so a change saved on a page without one is counted too.
+ */
+export function ChangeCounter() {
+  const queryClient = useQueryClient();
+  useEffect(
+    () =>
+      queryClient.getMutationCache().subscribe((event) => {
+        if (isSuccessfulMutation(event)) changes += 1;
+      }),
+    [queryClient]
+  );
   return null;
 }

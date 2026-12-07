@@ -35,9 +35,12 @@ export async function POST(request: NextRequest) {
     if (body === undefined) return invalidJson();
     const input = recipeValidator.parse(body);
     const id = await createRecipe(db, householdId, userId, input);
-    return NextResponse.json(await getRecipe(householdId, id), {
-      status: 201,
-    });
+    const recipe = await getRecipe(householdId, id);
+    // Deleted by the partner between the write and this read.
+    if (!recipe) {
+      return NextResponse.json({ error: 'Recipe not found' }, { status: 404 });
+    }
+    return NextResponse.json(recipe, { status: 201 });
   } catch (error) {
     return handleShoppingError(error, 'creating a recipe');
   }

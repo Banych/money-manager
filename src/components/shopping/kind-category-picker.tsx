@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/select';
 import type { ProductCategoryJson } from '@/lib/queries/shopping';
 import { setKindCategory, shoppingKeys } from '@/lib/shopping/client';
+import { OTHER_ITEMS_LABEL } from '@/lib/shopping/list-view';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -69,7 +70,7 @@ export default function KindCategoryPicker({
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={NO_CATEGORY}>No category</SelectItem>
+        <SelectItem value={NO_CATEGORY}>{OTHER_ITEMS_LABEL}</SelectItem>
         {categories.map((category) => (
           <SelectItem
             key={category.id}

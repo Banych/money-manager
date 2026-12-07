@@ -18,6 +18,9 @@ describe('recipeValidator', () => {
     expect(parsed.name).toBe('Chicken curry');
     expect(parsed.method).toBeNull();
     expect(recipeValidator.parse(recipe()).method).toBeNull();
+    expect(
+      recipeValidator.parse(recipe({ method: '  \n ' })).method
+    ).toBeNull();
     expect(recipeValidator.parse(recipe({ method: 'Fry.' })).method).toBe(
       'Fry.'
     );

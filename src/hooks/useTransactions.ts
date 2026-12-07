@@ -7,8 +7,6 @@ import {
   nextListPage,
   type SpendingFilters,
 } from '@/lib/spending';
-import { TransactionWithAccount } from '@/lib/db';
-import { TransactionTotals } from '@/lib/transactions/totals';
 import {
   CreateTransactionData,
   EditTransactionData,
@@ -27,15 +25,11 @@ import type { TransactionJson } from '@/lib/money';
 export const transactionsKeys = {
   all: ['transactions'] as const,
   lists: () => [...transactionsKeys.all, 'list'] as const,
-  list: (accountId: string, params: Record<string, unknown>) =>
-    [...transactionsKeys.lists(), { accountId, ...params }] as const,
   globalList: (params: Record<string, unknown>) =>
     [...transactionsKeys.lists(), 'global', params] as const,
   // Under lists() so every mutation that invalidates the lists refetches it.
   week: (params: Record<string, unknown>) =>
     [...transactionsKeys.lists(), 'week', params] as const,
-  totals: (params: { from: string; to: string }) =>
-    [...transactionsKeys.lists(), 'totals', params] as const,
   account: (accountId: string) =>
     [...transactionsKeys.all, 'account', accountId] as const,
   detail: (id: string) => [...transactionsKeys.all, 'detail', id] as const,
@@ -74,28 +68,6 @@ export interface TransactionsListResponse {
   days?: DayTotal[];
 }
 
-async function fetchAccountTransactions(
-  accountId: string,
-  params: UseTransactionsOptions
-): Promise<TransactionsListResponse> {
-  const search = new URLSearchParams();
-  if (params.page) search.set('page', String(params.page));
-  if (params.limit) search.set('limit', String(params.limit));
-  if (params.type) search.set('type', params.type);
-  if (params.category) search.set('category', params.category);
-  if (params.search) search.set('search', params.search);
-  if (params.from) search.set('from', params.from.toISOString());
-  if (params.to) search.set('to', params.to.toISOString());
-
-  const res = await fetch(
-    `/api/accounts/${accountId}/transactions?${search.toString()}`
-  );
-  if (!res.ok) {
-    throw new Error('Failed to fetch transactions');
-  }
-  return res.json();
-}
-
 async function fetchAllTransactions(
   params: UseTransactionsOptions
 ): Promise<TransactionsListResponse> {
@@ -115,26 +87,6 @@ async function fetchAllTransactions(
     throw new Error('Failed to fetch transactions');
   }
   return res.json();
-}
-
-export function useAccountTransactions(
-  accountId: string,
-  options: UseTransactionsOptions = {}
-) {
-  return useQuery({
-    // Spread only defined primitives into key to avoid unstable refs
-    queryKey: transactionsKeys.list(accountId, {
-      page: options.page,
-      limit: options.limit,
-      type: options.type,
-      category: options.category,
-      from: options.from?.toISOString(),
-      to: options.to?.toISOString(),
-    } as Record<string, unknown>),
-    queryFn: () => fetchAccountTransactions(accountId, options),
-    enabled: !!accountId && (options.enabled ?? true),
-    staleTime: 5 * 60 * 1000, // 5 minutes
-  });
 }
 
 export function useAllTransactions(
@@ -158,40 +110,11 @@ export function useAllTransactions(
   });
 }
 
-async function fetchTransactionTotals(
-  from: Date,
-  to: Date
-): Promise<TransactionTotals> {
-  const search = new URLSearchParams({
-    from: from.toISOString(),
-    to: to.toISOString(),
-  });
-  const res = await fetch(`/api/transactions/totals?${search.toString()}`);
-  if (!res.ok) {
-    throw new Error('Failed to fetch transaction totals');
-  }
-  return res.json();
-}
-
-/** Income and expenses per currency between `from` and `to`, unpaged. */
-export function useTransactionTotals(
-  from: Date,
-  to: Date,
-  initialData?: TransactionTotals
-) {
-  return useQuery({
-    queryKey: transactionsKeys.totals({
-      from: from.toISOString(),
-      to: to.toISOString(),
-    }),
-    queryFn: () => fetchTransactionTotals(from, to),
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    initialData,
-  });
-}
-
 type InfiniteListFilters = Omit<UseTransactionsOptions, 'page' | 'enabled'> & {
   limit: number;
+  /** The phone's zone, which the server's day totals are split in (the
+   * `tz` cookie): part of the key, so a zone change fetches again. */
+  timeZone?: string;
 };
 
 /**
@@ -209,6 +132,7 @@ export function infiniteListKey(filters: InfiniteListFilters) {
     search: filters.search,
     from: filters.from?.toISOString(),
     to: filters.to?.toISOString(),
+    timeZone: filters.timeZone,
   });
 }
 
@@ -330,29 +254,6 @@ export function useRefreshTransactions() {
     }
     queryClient.invalidateQueries({ queryKey: accountsKeys.lists() });
   };
-}
-
-// Get single transaction
-async function fetchTransaction(id: string): Promise<TransactionWithAccount> {
-  const response = await fetch(`/api/transactions/${id}`);
-  if (!response.ok) {
-    throw new Error('Failed to fetch transaction');
-  }
-  return response.json();
-}
-
-export function useTransaction(
-  id: string,
-  enabled = true,
-  queryInitialOptions: QueryOptions<TransactionWithAccount, Error> = {}
-) {
-  return useQuery({
-    queryKey: transactionsKeys.detail(id),
-    queryFn: () => fetchTransaction(id),
-    enabled: !!id && enabled,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    ...queryInitialOptions,
-  });
 }
 
 // Update transaction request

@@ -2,18 +2,20 @@ import BackButton from '@/components/back-button';
 import TransactionForm from '@/components/transactions/create-transaction-form';
 import { TransactionType } from '@/generated/prisma';
 import { getRequestTimeZone } from '@/lib/time-zone-server';
+import { parseAmountParam } from '@/lib/transaction-entry';
 
 type NewTransactionPageProps = {
   searchParams?: Promise<{
     type?: TransactionType;
     accountId?: string;
+    amount?: string;
   }>;
 };
 
 export default async function NewTransactionPage({
   searchParams,
 }: NewTransactionPageProps) {
-  const { type, accountId } = (await searchParams) || {};
+  const { type, accountId, amount } = (await searchParams) || {};
 
   const getPageTitle = () => {
     if (type === TransactionType.INCOME) return 'Add Income';
@@ -44,6 +46,7 @@ export default async function NewTransactionPage({
       <TransactionForm
         defaultType={type}
         defaultAccountId={accountId}
+        defaultAmount={parseAmountParam(amount)}
         timeZone={await getRequestTimeZone()}
       />
     </div>

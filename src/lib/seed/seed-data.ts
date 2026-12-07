@@ -7,7 +7,9 @@ import type {
 /**
  * What `yarn seed:nonprod` keeps in `nonprod` for checks. "(seed)" in a
  * name keeps seed rows apart from anything typed there by hand; ids and
- * `clientId`s are fixed so a re-run finds its own rows.
+ * `clientId`s are fixed so a re-run finds its own rows. Ids are shaped like
+ * cuids (`c` and lowercase letters or digits), which the transaction edit
+ * validator requires, so seed entries can be edited in the app.
  */
 
 export interface SeedAccount {
@@ -20,21 +22,21 @@ export interface SeedAccount {
 
 export const SEED_ACCOUNTS: SeedAccount[] = [
   {
-    id: 'seed-account-cash',
+    id: 'cseedaccountcash',
     name: 'Cash (seed)',
     currency: 'EUR',
     type: 'CASH',
     openingBalance: '150',
   },
   {
-    id: 'seed-account-bank',
+    id: 'cseedaccountbank',
     name: 'Bank (seed)',
     currency: 'EUR',
     type: 'BANK_ACCOUNT',
     openingBalance: '2400',
   },
   {
-    id: 'seed-account-pln',
+    id: 'cseedaccountpln',
     name: 'Savings (seed)',
     currency: 'PLN',
     type: 'BANK_ACCOUNT',
@@ -55,13 +57,13 @@ export interface SeedTransaction {
   byPartner?: boolean;
 }
 
-const CASH = 'seed-account-cash';
-const BANK = 'seed-account-bank';
-const PLN = 'seed-account-pln';
+const CASH = 'cseedaccountcash';
+const BANK = 'cseedaccountbank';
+const PLN = 'cseedaccountpln';
 
 export const SEED_TRANSACTIONS: SeedTransaction[] = [
   {
-    id: 'seed-tx-01',
+    id: 'cseedtx01',
     accountId: CASH,
     daysAgo: 0,
     type: 'EXPENSE',
@@ -70,7 +72,7 @@ export const SEED_TRANSACTIONS: SeedTransaction[] = [
     description: 'Market (seed)',
   },
   {
-    id: 'seed-tx-02',
+    id: 'cseedtx02',
     accountId: BANK,
     daysAgo: 1,
     type: 'EXPENSE',
@@ -80,7 +82,7 @@ export const SEED_TRANSACTIONS: SeedTransaction[] = [
     byPartner: true,
   },
   {
-    id: 'seed-tx-03',
+    id: 'cseedtx03',
     accountId: BANK,
     daysAgo: 3,
     type: 'EXPENSE',
@@ -89,7 +91,7 @@ export const SEED_TRANSACTIONS: SeedTransaction[] = [
     description: 'Electricity (seed)',
   },
   {
-    id: 'seed-tx-04',
+    id: 'cseedtx04',
     accountId: CASH,
     daysAgo: 6,
     type: 'EXPENSE',
@@ -99,7 +101,7 @@ export const SEED_TRANSACTIONS: SeedTransaction[] = [
     byPartner: true,
   },
   {
-    id: 'seed-tx-05',
+    id: 'cseedtx05',
     accountId: BANK,
     daysAgo: 10,
     type: 'EXPENSE',
@@ -108,7 +110,7 @@ export const SEED_TRANSACTIONS: SeedTransaction[] = [
     description: 'Cinema (seed)',
   },
   {
-    id: 'seed-tx-06',
+    id: 'cseedtx06',
     accountId: PLN,
     daysAgo: 15,
     type: 'INCOME',
@@ -117,7 +119,7 @@ export const SEED_TRANSACTIONS: SeedTransaction[] = [
     description: 'Birthday gift (seed)',
   },
   {
-    id: 'seed-tx-07',
+    id: 'cseedtx07',
     accountId: PLN,
     daysAgo: 21,
     type: 'EXPENSE',
@@ -127,7 +129,7 @@ export const SEED_TRANSACTIONS: SeedTransaction[] = [
     byPartner: true,
   },
   {
-    id: 'seed-tx-08',
+    id: 'cseedtx08',
     accountId: BANK,
     daysAgo: 28,
     type: 'INCOME',
@@ -136,7 +138,7 @@ export const SEED_TRANSACTIONS: SeedTransaction[] = [
     description: 'Salary (seed)',
   },
   {
-    id: 'seed-tx-09',
+    id: 'cseedtx09',
     accountId: BANK,
     daysAgo: 35,
     type: 'EXPENSE',
@@ -145,7 +147,7 @@ export const SEED_TRANSACTIONS: SeedTransaction[] = [
     description: 'Pharmacy (seed)',
   },
   {
-    id: 'seed-tx-10',
+    id: 'cseedtx10',
     accountId: CASH,
     daysAgo: 42,
     type: 'EXPENSE',
@@ -154,7 +156,7 @@ export const SEED_TRANSACTIONS: SeedTransaction[] = [
     description: 'Bakery (seed)',
   },
   {
-    id: 'seed-tx-11',
+    id: 'cseedtx11',
     accountId: BANK,
     daysAgo: 49,
     type: 'EXPENSE',
@@ -163,7 +165,7 @@ export const SEED_TRANSACTIONS: SeedTransaction[] = [
     description: 'Electricity (seed)',
   },
   {
-    id: 'seed-tx-12',
+    id: 'cseedtx12',
     accountId: BANK,
     daysAgo: 56,
     type: 'INCOME',
@@ -257,4 +259,25 @@ export const SEED_RECIPES: SeedRecipe[] = [
       { kind: 'Oil' },
     ],
   },
+];
+
+/**
+ * The ids the seed used before they were cuid-shaped (2026-12-07): a run
+ * renames rows still carrying them, so `nonprod` keeps one set of seed rows.
+ */
+export const LEGACY_SEED_IDS: {
+  model: 'account' | 'transaction';
+  from: string;
+  to: string;
+}[] = [
+  ...SEED_ACCOUNTS.map((account) => ({
+    model: 'account' as const,
+    from: account.id.replace('cseedaccount', 'seed-account-'),
+    to: account.id,
+  })),
+  ...SEED_TRANSACTIONS.map((row) => ({
+    model: 'transaction' as const,
+    from: row.id.replace('cseedtx', 'seed-tx-'),
+    to: row.id,
+  })),
 ];

@@ -15,7 +15,6 @@
 - `PUT /api/accounts/[id]` - Update account. A submitted `balance` means "the account holds this now": the route sets `openingBalance = balance − (Σ income − Σ expense)` in the same database transaction. An update without `balance` leaves both columns alone
 - `DELETE /api/accounts/[id]` - Delete account
 - `GET /api/accounts/[id]/transactions` - Paginated & filterable transactions (query: page, limit, type, category, from, to)
-- `GET /api/accounts/[id]/statistics` - Unified monthly & recent metrics (income, expenses, netChange, trend, trendPercentage, transactionsCount, averageTransaction, 7-day balanceHistory starting from `openingBalance` plus older transactions, lastActivity, activityStatus)
 
 ### Transactions
 

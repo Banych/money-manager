@@ -23,7 +23,47 @@ export async function getAccountNetTransactions(
     where: { accountId, account: { householdId } },
     _sum: { amount: true },
   });
+  return netOf(aggregates);
+}
 
+/**
+ * Income minus expense over an account's entries dated after `at`: what the
+ * stored balance holds that a bank cannot know about yet. The balance as of
+ * `at` is the stored balance minus this.
+ */
+export async function futureNet(
+  prisma: PrismaClient | Prisma.TransactionClient,
+  accountId: string,
+  householdId: string,
+  at: Date
+): Promise<Prisma.Decimal> {
+  const aggregates = await prisma.transaction.groupBy({
+    by: ['type'],
+    where: { accountId, account: { householdId }, date: { gt: at } },
+    _sum: { amount: true },
+  });
+  return netOf(aggregates);
+}
+
+/**
+ * The two columns that make an account hold `target` now: the balance, and
+ * the opening balance that gives it with `net` (the account's income minus
+ * expense, read under its lock). Callers hold lockAccountForBalanceWrite()
+ * and write the result themselves.
+ */
+export function openingBalanceFor(
+  target: Prisma.Decimal,
+  net: Prisma.Decimal
+): { balance: Prisma.Decimal; openingBalance: Prisma.Decimal } {
+  return { balance: target, openingBalance: target.minus(net) };
+}
+
+function netOf(
+  aggregates: {
+    type: TransactionType;
+    _sum: { amount: Prisma.Decimal | null };
+  }[]
+): Prisma.Decimal {
   let income = ZERO;
   let expense = ZERO;
   for (const row of aggregates) {
