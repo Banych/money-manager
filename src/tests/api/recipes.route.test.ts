@@ -92,6 +92,16 @@ describe('POST /api/recipes', () => {
     expect(getRecipe).toHaveBeenCalledWith('h', 'r1');
   });
 
+  it('answers 404 when the recipe is gone before it is read back', async () => {
+    createRecipe.mockResolvedValue('r1');
+    getRecipe.mockResolvedValue(null);
+
+    const response = await post(body);
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: 'Recipe not found' });
+  });
+
   it("answers the helpers' errors with their status", async () => {
     createRecipe.mockRejectedValueOnce(
       new ShoppingNotFoundError('Kind not found')

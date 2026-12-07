@@ -379,3 +379,24 @@ describe('GET /api/transactions/[id]', () => {
     expect((await get()).status).toBe(404);
   });
 });
+
+describe('unexpected errors on /api/transactions/[id]', () => {
+  it('logs a failed update and delete, answering 500 without the text', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    lockTransactionForWrite.mockRejectedValue(new Error('connection reset'));
+
+    const updated = await putJson({ amount: 5 });
+    const deleted = await DELETE(
+      new Request(
+        `http://localhost/api/transactions/${transactionId}`
+      ) as never,
+      { params: Promise.resolve({ id: transactionId }) }
+    );
+
+    expect(updated.status).toBe(500);
+    expect(deleted.status).toBe(500);
+    expect(JSON.stringify(await updated.json())).not.toContain('connection');
+    expect(error).toHaveBeenCalledTimes(2);
+    error.mockRestore();
+  });
+});
