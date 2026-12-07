@@ -40,13 +40,20 @@ const zTransactionType = z.enum(TransactionType);
  */
 const MIN_AMOUNT = 0.01;
 
+/**
+ * A refused amount: the forms read "1,234" or "12.345" as more than two
+ * decimals, so the message says what is allowed rather than "not a number".
+ */
+export const AMOUNT_FORMAT_MESSAGE =
+  'Enter an amount like 12.50: at most two decimals, no thousands separator';
+
 export const createTransactionValidator = z.object({
   amount: z
     .number({
       error: (issue) =>
         issue.input === undefined
           ? 'Amount is required'
-          : 'Amount must be a number',
+          : AMOUNT_FORMAT_MESSAGE,
     })
     .positive('Amount must be greater than zero')
     .min(MIN_AMOUNT, 'Amount must be at least 0.01')
@@ -71,7 +78,7 @@ export type CreateTransactionData = z.infer<typeof createTransactionValidator>;
 export const editTransactionValidator = z.object({
   id: z.cuid('Invalid transaction ID format'),
   amount: z
-    .number({ error: 'Amount must be a number' })
+    .number({ error: AMOUNT_FORMAT_MESSAGE })
     .positive('Amount must be greater than zero')
     .min(MIN_AMOUNT, 'Amount must be at least 0.01')
     .max(1000000, 'Amount cannot exceed 1,000,000')

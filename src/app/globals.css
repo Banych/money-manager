@@ -146,3 +146,12 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* Sonner moves toasts above the phone's bottom bar (mobileOffset) only below
+   its 600px breakpoint, while the bar shows up to md (768px): a large phone in
+   landscape would get its toast behind the bar. */
+@media (min-width: 601px) and (max-width: 767px) {
+  [data-sonner-toaster][data-y-position='bottom'] {
+    --offset-bottom: 88px !important;
+  }
+}

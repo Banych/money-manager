@@ -309,7 +309,9 @@ const TransactionForm = ({
                 onValueChange={(value) =>
                   field.onChange(value === NO_CATEGORY ? '' : value)
                 }
-                value={field.value}
+                // None shows as "No category", as on the edit form: it is a
+                // choice, not a field left blank.
+                value={field.value || NO_CATEGORY}
               >
                 <FormControl>
                   <SelectTrigger className={triggerClass}>
