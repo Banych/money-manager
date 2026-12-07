@@ -112,7 +112,8 @@ the two sides its own transaction just created. That keeps
 `lockTransactionForWrite()`'s reasoning true (a `Transfer` insert takes
 `FOR KEY SHARE` only on rows no one else can hold yet); its comment, which
 names `ShoppingTrip.transactionId` as the only key to a transaction row, is
-updated to name the two new ones.
+updated to name the two new ones, and `lockAccountForDelete()`'s comment
+gains the account delete's order (see the lock order below).
 
 ## API
 
@@ -225,8 +226,12 @@ id on both sides, empty otherwise.
   it before the merge. Vlad runs it on `prod` before merging the PR whose
   code needs it (`scripts/migrate-prod.sh`), with a checks file
   `scripts/migration-checks/<name>.cjs`.
-- Lock order as everywhere: transaction rows by id, then a `Transfer` row,
-  then accounts by id.
+- Lock order for every transfer write: transaction rows by id, then the
+  `Transfer` row, then accounts by id. The account delete is the one path in
+  another order (its entries, then the account, then any `Transfer` row through
+  its SetNull cascade); that is safe because every writer of a `Transfer` row
+  holds its sides first, so do not "fix" the delete, and never lock a
+  `Transfer` row without its sides already held.
 - Written on Opus (capable tier or the same locks): `src/app/api/transactions/**`,
   `src/app/api/accounts/[id]/route.ts`, `src/app/api/transfers/**`,
   `src/lib/transfers/**`, and `balance.ts` (the comment update).

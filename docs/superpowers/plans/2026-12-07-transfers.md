@@ -29,10 +29,12 @@ the end.
   change. PR B is cut from `master` after PR A merges.
 - Money: `Prisma.Decimal` on the server, `roundToCents()` on the way in,
   `toJsonMoney()`/`moneyToNumber()` on the way out (CLAUDE.md, Money).
-- Lock order everywhere: transaction rows by id, then a `Transfer` row,
-  then accounts by id. (An account delete reaches the `Transfer` row through
-  its SetNull cascade after its entries, which is why transfer writes lock
-  the sides first.)
+- Lock order for every transfer write: transaction rows by id, then the
+  `Transfer` row, then accounts by id. The account delete is the one path in
+  another order (its entries, then the account, then any `Transfer` row through
+  its SetNull cascade); that is safe because every writer of a `Transfer` row
+  holds its sides first, so do not "fix" the delete, and never lock a
+  `Transfer` row without its sides already held.
 - Opus (main session or `implementer-capable`) for `src/app/api/transactions/**`,
   `src/app/api/accounts/[id]/route.ts`, `src/app/api/transfers/**`,
   `src/lib/transfers/**`, `src/lib/transactions/balance.ts`.
@@ -195,7 +197,9 @@ otherAccountName: 'Savings' }` for an out side, `'in'` with the out
       gains a parameter `excludeTransfers: boolean`, which `getAllTransactions`
       sets to `!accountId && !type` (with `type` the list's where has the pair
       already), and appends the pair as the **last** `AND` element, after the
-      date (the existing `AND[1].date` assertions stay). `getTransactionTotals`
+      date (the existing `AND[0]` assertions stay green:
+      `transactions.days.test.ts:86` and `transactions.route.test.ts:214`;
+      add `src/tests/api/transactions.route.test.ts` to this task's run). `getTransactionTotals`
       and `getCategoryTotals` put it at the top level of their `where`. Do **not** add it to
       `getAccountMonthTotals` or any balance path.
 - [ ] **Step 4: Run; PASS.** Run the whole suite.
@@ -225,8 +229,9 @@ otherAccountName: 'Savings' }` for an out side, `'in'` with the out
 - Create: `src/lib/validators/transfer.validator.ts`
 - Create: `src/lib/transfers/transfers.ts`
 - Create: `src/lib/queries/transfers.ts`
-- Modify: `src/lib/transactions/balance.ts` (the comment on
-  `lockTransactionForWrite()` only: name `Transfer.outId` and
+- Modify: `src/lib/transactions/balance.ts` (comments only: on
+  `lockAccountForDelete()`, the order in Step 5; on
+  `lockTransactionForWrite()`, name `Transfer.outId` and
   `Transfer.inId` beside `ShoppingTrip.transactionId`, and the rule
   "never link an existing row as a side")
 - Test: `src/tests/lib/transfers/transfers.test.ts`,
@@ -467,5 +472,9 @@ routes, the trip attach) with no cycle. Six text gaps, fixed above:
 - both lock comments are updated.
 
 One per-id lock statement replaces an untried `ANY()` array binding.
-**Self-approved overnight** after this round. A third round was not run:
-nothing in round 2 changed the design.
+**Self-approved overnight** after this round.
+
+Round 3 (2026-12-07, morning, checking the round-2 fixes): READY. All six
+gaps closed; three wording fixes folded in (the account delete named as
+the one other lock order, both `balance.ts` comments in the file list, the
+day totals' `AND[0]` assertions).
