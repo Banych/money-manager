@@ -587,8 +587,7 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `RefreshOnChange` re-renders Home after a saved change and on refocus:
   a change saved in the "+" modal needs a refresh on returning, since
   `router.back()` restores the Home rendered before it (seen 2026-12-06).
-  `GET /api/transactions/totals` and `useTransactionTotals()` have no
-  caller since (parked). The landing page (`src/app/page.tsx`) and the
+  The landing page (`src/app/page.tsx`) and the
   sign-in page list only features that exist. Add a feature to them when it
   ships, not before.
 - Spending is `/transactions` (the redesign's Spending PRs):
@@ -689,9 +688,7 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   day through `GET /api/transactions?accountId=`, the household list with
   `accountId` in `transactionListWhere()` and in the cache key
   (`infiniteListKey()`, so it never shares an entry with Spending), and
-  "Show more". It mounts `RefreshOnChange` with its own path. The
-  statistics API (`/api/accounts/[id]/statistics`) has no caller since
-  (parked).
+  "Show more". It mounts `RefreshOnChange` with its own path.
 - The transaction page, `/transactions/[id]`: server-only (no client
   component prints a date, so no hydration mismatch), the date through
   `transactionWhen()` (`src/lib/transaction-view.ts`) in the phone's zone,
