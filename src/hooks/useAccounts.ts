@@ -128,31 +128,10 @@ export function useDeleteAccount() {
       );
     },
     onSuccess: (_data, id) => {
-      // Invalidate related detail/statistics queries
       queryClient.invalidateQueries({ queryKey: accountsKeys.lists() });
       queryClient.invalidateQueries({ queryKey: accountsKeys.detail(id) });
       toast.success('Account deleted');
     },
-  });
-}
-
-async function fetchSingleAccount(id: string): Promise<FinancialAccountJson> {
-  const response = await fetch(`/api/accounts/${id}`);
-  if (!response.ok) {
-    throw new Error('Failed to fetch account');
-  }
-  return response.json();
-}
-
-export function useAccount(
-  id: string,
-  initialData: FinancialAccountJson | null = null
-) {
-  return useQuery({
-    queryKey: accountsKeys.detail(id),
-    queryFn: () => fetchSingleAccount(id),
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    initialData,
   });
 }
 
@@ -278,9 +257,7 @@ export function useUpdateAccount() {
               key.some(
                 (k) =>
                   typeof k === 'string' &&
-                  (k.includes('account') ||
-                    k.includes('balance') ||
-                    k.includes('statistics'))
+                  (k.includes('account') || k.includes('balance'))
               ))
           );
         },

@@ -292,6 +292,28 @@ Paths are relative to the repository root.
   with `roundToCents()` before a write. A raw query's money column is wrapped
   in `new Prisma.Decimal(...)`, as `lockAccountForBalanceWrite()` does. CSV
   writes a `Decimal` cell as `12.30`.
+- Balance check (spec `docs/superpowers/specs/2026-12-07-balance-check-design.md`):
+  `AccountCheck` (migration `20261207120000_account_checks`, additive) keeps
+  one row per comparison with the bank app: the bank's figure as typed, the
+  app's figure then, the currency, who and when; a match is the two equal,
+  worked out when read. `POST /api/accounts/[id]/checks` with
+  `{ bankBalance }` records one; with `setBalance: true` it sets the
+  account to the bank's figure and records the match, in one
+  `db.$transaction` (`recordAccountCheck()`, `src/lib/queries/account-checks.ts`).
+  The app's figure is always the server's: the balance read after
+  `lockAccountForBalanceWrite()` less `futureNet()` (entries dated after
+  now, which the bank cannot know). `openingBalanceFor()` (`balance.ts`)
+  is pure and shared with `PUT /api/accounts/[id]`, whose tests mock
+  `getAccountNetTransactions` by export, so a helper calling it from inside
+  `balance.ts` would skip the mock. `GET` lists the newest 20 (404 for
+  another household's account). Rules (status label, the 7-day flag, the
+  missing-entry prefill, reading a typed figure with a minus) are
+  `src/lib/accounts/balance-check.ts`; the block is
+  `src/components/accounts/balance-check.tsx` on the account page, and each
+  Accounts row shows `checkStatus()` from `getLatestChecks()`. "Add the
+  missing entry" opens `/transactions/new?accountId=…&type=…&amount=…`
+  (`parseAmountParam()`). The success test prints each account's last
+  check.
 - `PUT /api/transactions/[id]` edits and moves a transaction: a missing field
   keeps its value, `''` or `null` clears the description or category. A new
   `accountId` moves it only between the household's accounts of one currency
@@ -565,8 +587,7 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `RefreshOnChange` re-renders Home after a saved change and on refocus:
   a change saved in the "+" modal needs a refresh on returning, since
   `router.back()` restores the Home rendered before it (seen 2026-12-06).
-  `GET /api/transactions/totals` and `useTransactionTotals()` have no
-  caller since (parked). The landing page (`src/app/page.tsx`) and the
+  The landing page (`src/app/page.tsx`) and the
   sign-in page list only features that exist. Add a feature to them when it
   ships, not before.
 - Spending is `/transactions` (the redesign's Spending PRs):
@@ -667,9 +688,7 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   day through `GET /api/transactions?accountId=`, the household list with
   `accountId` in `transactionListWhere()` and in the cache key
   (`infiniteListKey()`, so it never shares an entry with Spending), and
-  "Show more". It mounts `RefreshOnChange` with its own path. The
-  statistics API (`/api/accounts/[id]/statistics`) has no caller since
-  (parked).
+  "Show more". It mounts `RefreshOnChange` with its own path.
 - The transaction page, `/transactions/[id]`: server-only (no client
   component prints a date, so no hydration mismatch), the date through
   `transactionWhen()` (`src/lib/transaction-view.ts`) in the phone's zone,

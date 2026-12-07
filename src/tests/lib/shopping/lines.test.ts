@@ -142,7 +142,6 @@ describe('deleteLine', () => {
   it('deletes the line under the trip lock', async () => {
     dbMock.purchaseLine.findFirst.mockResolvedValue({
       tripId: 'trip-1',
-      product: { kindId: 'k' },
     });
 
     await deleteLine(db, 'h', 'line-1');
@@ -156,7 +155,6 @@ describe('deleteLine', () => {
   it('answers not found for a line already gone', async () => {
     dbMock.purchaseLine.findFirst.mockResolvedValue({
       tripId: 'trip-1',
-      product: { kindId: 'k' },
     });
     tx.purchaseLine.deleteMany.mockResolvedValue({ count: 0 });
 
