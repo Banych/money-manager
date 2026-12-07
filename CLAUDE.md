@@ -456,7 +456,11 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   quietly, a finish's kept as a failed draft). Covers a list opened before
   the signal dropped; opening the app with no signal is parked. Sign-out
   clears every user's queue (`clearQueues()`) once the sign-out request
-  went through, after a confirm when changes still wait (`waitingChanges()`).
+  went through, after a confirm when changes still wait (`waitingChanges()`);
+  the rules are `signOutAndClear()` (`src/lib/sign-out.ts`). next-auth's
+  `signOut()` resolves even when it refused (CSRF token not verified,
+  answered `{ url: '…/signout?csrf=true' }`), so `signOutRefused()` reads
+  that answer as a failure and the queue stays.
 
 **Recipes** (spec `docs/superpowers/specs/2026-12-04-recipes-design.md`)
 
