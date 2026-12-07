@@ -112,6 +112,42 @@ describe('POST /api/transactions', () => {
   });
 });
 
+describe('POST /api/transactions errors', () => {
+  const body = {
+    accountId,
+    amount: 12.5,
+    type: 'EXPENSE',
+    date: new Date().toISOString(),
+  };
+
+  it('answers 400 to a malformed JSON body', async () => {
+    const response = await POST(
+      new Request('http://localhost/api/transactions', {
+        method: 'POST',
+        body: '{not json',
+      }) as never
+    );
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toBe('Invalid JSON in request body');
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('answers 500 without the error text, and logs it', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    create.mockRejectedValue(new Error('Invalid prisma.transaction.create()'));
+
+    const response = await post(body);
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({
+      error: 'Failed to create transaction',
+    });
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+});
+
 describe('GET /api/transactions', () => {
   it("filters like the monthly report's category link", async () => {
     const from = '2026-12-01T00:00:00.000Z';

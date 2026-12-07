@@ -8,7 +8,7 @@ const zFinancialAccountType = z.enum(FinancialAccountType);
  * well inside DECIMAL(14,2), whose overflow would fail the write with a 500.
  */
 export const MAX_ACCOUNT_BALANCE = 1_000_000_000;
-const accountBalance = z
+export const accountBalance = z
   .number()
   .min(-MAX_ACCOUNT_BALANCE, 'Balance cannot be below -1,000,000,000')
   .max(MAX_ACCOUNT_BALANCE, 'Balance cannot exceed 1,000,000,000');
