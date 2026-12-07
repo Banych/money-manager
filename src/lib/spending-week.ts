@@ -18,6 +18,18 @@ export function currentWeek(now: Date, zone: string): string {
 }
 
 /**
+ * The strip's week after the server renders again for a new week: a strip
+ * left on the old "this week" moves to the new one; any other week stays.
+ */
+export function followCurrentWeek(
+  week: string,
+  previousCurrent: string,
+  nextCurrent: string
+): string {
+  return week === previousCurrent ? nextCurrent : week;
+}
+
+/**
  * The week `?week=` asks for: any day of it, read as its Monday; a value
  * that is not a day, or a week still to come, gives this week.
  */

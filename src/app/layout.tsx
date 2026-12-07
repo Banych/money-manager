@@ -1,3 +1,4 @@
+import { ChangeCounter } from '@/components/home/refresh-on-change';
 import MobileNav from '@/components/mobile-nav';
 import Navigation from '@/components/navigation';
 import Providers from '@/components/providers/';
@@ -81,6 +82,7 @@ export default function RootLayout({
         <Providers>
           <Navigation />
           <ShoppingQueueSync />
+          <ChangeCounter />
           <TimeZoneSync />
           {children}
           <MobileNav />

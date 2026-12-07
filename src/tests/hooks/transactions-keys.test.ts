@@ -14,6 +14,14 @@ describe('infiniteListKey', () => {
     );
   });
 
+  // The server splits day totals in the `tz` cookie's zone: after the zone
+  // changes, the old zone's cached first page must not be reused.
+  it('keeps one zone apart from another', () => {
+    expect(
+      infiniteListKey({ limit: 20, timeZone: 'Europe/Warsaw' })
+    ).not.toEqual(infiniteListKey({ limit: 20, timeZone: 'America/New_York' }));
+  });
+
   it('sits under the lists() prefix, so mutations refetch it', () => {
     const key = infiniteListKey({ limit: 20, accountId: 'a1' });
     expect(key.slice(0, transactionsKeys.lists().length)).toEqual([

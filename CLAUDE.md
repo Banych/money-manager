@@ -476,7 +476,13 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   real id. A 5xx is
   retried, then given up after 5; a 4xx drops the change (a tick's 404/409
   quietly, a finish's kept as a failed draft). Covers a list opened before
-  the signal dropped; opening the app with no signal is parked.
+  the signal dropped; opening the app with no signal is parked. Sign-out
+  clears every user's queue (`clearQueues()`) once the sign-out request
+  went through, after a confirm when changes still wait (`waitingChanges()`);
+  the rules are `signOutAndClear()` (`src/lib/sign-out.ts`). next-auth's
+  `signOut()` resolves even when it refused (CSRF token not verified,
+  answered `{ url: '…/signout?csrf=true' }`), so `signOutRefused()` reads
+  that answer as a failure and the queue stays.
 
 **Recipes** (spec `docs/superpowers/specs/2026-12-04-recipes-design.md`)
 
@@ -620,7 +626,10 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `?week=` next to the filters, left out for this week. A swipe changes
   only the strip; tapping a day fetches list pages until its group
   (`id="day-YYYY-MM-DD"`) is loaded, then scrolls to it. Pointer-event
-  swipes work with a mouse in Playwright (`page.mouse`).
+  swipes work with a mouse in Playwright (`page.mouse`). A page left open
+  across Monday midnight asks the server for the new week (on refocus and
+  every minute, once per server week) and moves a strip left on the old
+  week (`followCurrentWeek()`).
 - Time zone: the phone's zone decides days and months on new screens. The
   root layout's `TimeZoneSync` keeps a `tz` cookie on
   `Intl.DateTimeFormat().resolvedOptions().timeZone` (a first visit
@@ -697,11 +706,12 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   (`src/components/back-link.tsx`); with `back` it goes back only when
   `browserCanGoBack()` (`src/lib/nav.ts`: the Navigation API's
   `canGoBack`, which counts only this site's entries, else
-  `history.length > 1`), else to its `href`. `RefreshOnChange` counts
-  saved changes in module scope and keeps, per page, the count it last
-  showed (`pageIsStale()`), so a page `router.back()` restores after a
-  change on another page that mounts it renders again; a change saved
-  where none is mounted (Spending, Shopping) is not counted (parked).
+  `history.length > 1`), else to its `href`. `ChangeCounter`
+  (root layout) counts every successful React Query mutation, on any page;
+  `RefreshOnChange` keeps, per page, the count it last showed
+  (`pageIsStale()`), so a page `router.back()` restores after a change
+  saved elsewhere renders again. Offline-queue sends are plain `fetch`es
+  and are not counted.
 - The monthly report, `/reports` (`src/app/reports/page.tsx`, the
   redesign's Report PR; `?month=YYYY-MM` in the phone's zone from
   `parseMonth()` in `src/lib/month.ts`, `?currency=`): one currency at a

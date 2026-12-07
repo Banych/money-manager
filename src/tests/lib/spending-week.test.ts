@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { WeekTotals } from '@/lib/queries/transactions';
 import {
+  followCurrentWeek,
   currentWeek,
   hasNextWeek,
   jumpStep,
@@ -201,5 +202,21 @@ describe('the gestures', () => {
     expect(jumpStep('2026-12-01', loaded, false)).toBe('missing');
     expect(jumpStep('2026-12-05', loaded, true)).toBe('missing');
     expect(jumpStep('2026-12-01', [], true)).toBe('load');
+  });
+});
+
+describe('followCurrentWeek', () => {
+  // Open on Sunday night, still open after Monday midnight: the strip that
+  // showed "this week" moves on with it.
+  it('moves a strip left on the old current week', () => {
+    expect(followCurrentWeek('2026-11-30', '2026-11-30', '2026-12-07')).toBe(
+      '2026-12-07'
+    );
+  });
+
+  it('keeps a week the user swiped to', () => {
+    expect(followCurrentWeek('2026-11-23', '2026-11-30', '2026-12-07')).toBe(
+      '2026-11-23'
+    );
   });
 });
