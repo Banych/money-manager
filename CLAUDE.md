@@ -340,7 +340,7 @@ Paths are relative to the repository root.
   `src/lib/transactions/transfer-side.ts` (`notTransferSide`,
   `isTransferSide`, `notTransferInSide`; no `db` import, the success test
   loads it through jiti). Household-wide figures leave sides out: a type
-  filter in `transactionListWhere()`, the household day totals (the pair
+  filter in `transactionListWhere()` (so the week strip too), the household day totals (the pair
   appended last to `AND`, so `AND[0]` stays the list's where),
   `getTransactionTotals()`, `getCategoryTotals()`, Home's latest entries
   (`excludeTransfers`), the trip-attachable expenses; the habit count takes

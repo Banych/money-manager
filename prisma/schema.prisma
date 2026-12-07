@@ -180,7 +180,8 @@ model AccountCheck {
 // Money moved between two of the household's accounts: an EXPENSE side on
 // one, an INCOME side on the other (transfers spec). A side's key is set to
 // null when its account is deleted, so the other side stays a transfer
-// side; a transfer with both sides gone is deleted with the account.
+// side. The account delete (transfers PR A2) is to delete a transfer whose
+// sides are both gone; the database does not.
 model Transfer {
   id          String       @id @default(cuid())
   householdId String
