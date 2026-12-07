@@ -1,5 +1,6 @@
 import AccountEntries from '@/components/accounts/account-entries';
 import AccountSummary from '@/components/accounts/account-summary';
+import BalanceCheck from '@/components/accounts/balance-check';
 import DeleteAccountButton from '@/components/accounts/delete-account-button';
 import BackLink from '@/components/back-link';
 import RefreshOnChange from '@/components/home/refresh-on-change';
@@ -13,6 +14,7 @@ import {
   getAccountMonthTotals,
   getAccountOverview,
 } from '@/lib/queries/accounts';
+import { getAccountChecks } from '@/lib/queries/account-checks';
 import { getAllTransactions } from '@/lib/queries/transactions';
 import { zonedMonth } from '@/lib/time-zone';
 import { getRequestTimeZone } from '@/lib/time-zone-server';
@@ -55,7 +57,10 @@ export async function generateMetadata({
   }
 }
 
-/** One account: its balance and line, this month, and its entries by day. */
+/**
+ * One account: its balance and line, the bank check, this month, and its
+ * entries by day.
+ */
 export default async function AccountPage({ params }: AccountPageProps) {
   const { id } = await params;
 
@@ -68,7 +73,7 @@ export default async function AccountPage({ params }: AccountPageProps) {
   const now = new Date();
   const month = zonedMonth(now, timeZone);
 
-  const [account, totals, initialPage] = await Promise.all([
+  const [account, totals, initialPage, checks] = await Promise.all([
     getAccountOverview(householdId, id, lastDayEnds(now, timeZone)),
     getAccountMonthTotals({
       householdId,
@@ -82,8 +87,9 @@ export default async function AccountPage({ params }: AccountPageProps) {
       timeZone,
       limit: ACCOUNT_ENTRIES_LIMIT,
     }),
+    getAccountChecks(householdId, id),
   ]);
-  if (!account) {
+  if (!account || !checks) {
     notFound();
   }
 
@@ -99,6 +105,13 @@ export default async function AccountPage({ params }: AccountPageProps) {
         <AccountSummary
           account={account}
           lastEntry={lastEntryLabel(account.lastEntry, now, timeZone)}
+        />
+
+        <BalanceCheck
+          accountId={account.id}
+          checks={checks}
+          timeZone={timeZone}
+          now={now.toISOString()}
         />
 
         <section
