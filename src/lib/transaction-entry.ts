@@ -25,6 +25,19 @@ export const parseAmountInput = (text: string): number | undefined => {
 export const parseEditAmountInput = (text: string): number =>
   parseAmountInput(text) ?? Number.NaN;
 
+/**
+ * An amount handed to the add form in its URL (`?amount=3.20`, the balance
+ * check's "Add the missing entry"): a positive number with at most two
+ * decimals, else nothing, so a hand-made URL cannot prefill junk.
+ */
+export const parseAmountParam = (
+  value: string | undefined
+): number | undefined => {
+  if (!value || !/^\d+(\.\d{1,2})?$/.test(value)) return undefined;
+  const amount = Number(value);
+  return amount > 0 ? amount : undefined;
+};
+
 /** The edit form's starting text for a saved amount: "12.30", not "12.3". */
 export const amountInputText = (amount: number): string => amount.toFixed(2);
 

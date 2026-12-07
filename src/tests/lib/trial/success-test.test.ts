@@ -1,3 +1,4 @@
+import { localDay } from '@/lib/time-zone';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Prisma, PrismaClient, TransactionType } from '@/generated/prisma';
@@ -228,6 +229,28 @@ describe('readSuccessTest', () => {
           },
         ]),
       },
+      accountCheck: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            accountId: 'a1',
+            householdId: 'h1',
+            checkedAt: new Date('2026-12-10T09:00:00Z'),
+            bankBalance: D(95),
+            appBalance: D(95),
+            userId: 'u1',
+            user: { name: 'Vlad Banykin', email: 'v@example.com' },
+          },
+          {
+            accountId: 'a9',
+            householdId: 'h2',
+            checkedAt: new Date('2026-12-10T09:00:00Z'),
+            bankBalance: D(1),
+            appBalance: D(2),
+            userId: 'u9',
+            user: { name: null, email: 'o@example.com' },
+          },
+        ]),
+      },
       financialAccount: {
         findMany: vi.fn().mockResolvedValue([
           {
@@ -272,6 +295,20 @@ describe('readSuccessTest', () => {
     expect(h1.sums).toEqual([
       { accountId: 'a1', type: TransactionType.EXPENSE, sum: D(5) },
     ]);
+    expect(fake.accountCheck.findMany.mock.calls[0][0]).toMatchObject({
+      distinct: ['accountId'],
+      orderBy: [{ accountId: 'asc' }, { checkedAt: 'desc' }],
+    });
+    expect(h1.checks).toEqual([
+      {
+        accountId: 'a1',
+        checkedAt: new Date('2026-12-10T09:00:00Z'),
+        bankBalance: D(95),
+        appBalance: D(95),
+        by: 'Vlad',
+      },
+    ]);
+    expect(households[1].checks.map((c) => c.by)).toEqual(['o']);
   });
 });
 
@@ -293,6 +330,7 @@ describe('formatSuccessTest', () => {
             },
           ],
           sums: [{ accountId: 'a1', type: TransactionType.EXPENSE, sum: D(5) }],
+          checks: [],
         },
       ],
       weeks,
@@ -302,9 +340,56 @@ describe('formatSuccessTest', () => {
     expect(text).toContain('W1 2026-12-09..2026-12-15');
     expect(text).toContain('Vlad\t1\t1\t1\t1\tok');
     expect(text).toContain('Habit: PASS');
-    expect(text).toContain('Card\tEUR\t90.00\t95.00\tOFF BY -5.00');
+    expect(text).toContain('Card\tEUR\t90.00\t95.00\tOFF BY -5.00\tnever');
+    expect(text).toContain('last bank check');
     expect(text).toContain('  EUR\t90.00');
     expect(text).not.toContain('expected');
+  });
+
+  it("prints each account's last bank check, matched or off", () => {
+    const account = (id: string, name: string) => ({
+      id,
+      name,
+      currency: 'EUR',
+      balance: D(10),
+      openingBalance: D(10),
+    });
+    const text = formatSuccessTest(
+      [
+        {
+          householdId: 'h1',
+          members: [vlad, partner],
+          entries: [],
+          accounts: [account('a1', 'Card'), account('a2', 'Cash')],
+          sums: [],
+          checks: [
+            {
+              accountId: 'a1',
+              checkedAt: new Date('2026-12-09T23:30:00Z'),
+              bankBalance: D('549.27'),
+              appBalance: D('549.27'),
+              by: 'Vlad',
+            },
+            {
+              accountId: 'a2',
+              checkedAt: new Date('2026-12-10T09:00:00Z'),
+              bankBalance: D('12.40'),
+              appBalance: D('9.20'),
+              by: 'Partner',
+            },
+          ],
+        },
+      ],
+      weeks,
+      zone,
+      afterTrial
+    );
+    expect(text).toContain(
+      `Card\tEUR\t10.00\t10.00\tok\t${localDay(new Date('2026-12-09T23:30:00Z'), zone)} Vlad bank 549.27 app 549.27 ok`
+    );
+    expect(text).toContain(
+      '2026-12-10 Partner bank 12.40 app 9.20 OFF BY 3.20'
+    );
   });
 
   it('says when a partner is missing', () => {
@@ -316,6 +401,7 @@ describe('formatSuccessTest', () => {
           entries: weekly('u1'),
           accounts: [],
           sums: [],
+          checks: [],
         },
       ],
       weeks,
