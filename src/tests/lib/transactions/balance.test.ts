@@ -5,6 +5,7 @@ import {
   futureNet,
   getAccountNetTransactions,
   lockAccountForBalanceWrite,
+  lockAccountForDelete,
   lockTransactionForWrite,
   openingBalanceFor,
   recomputeAccountBalance,
@@ -284,6 +285,56 @@ describe('recomputeAccountBalance', () => {
     ).rejects.toThrow('Account not found or access denied');
     expect(fake.transaction.groupBy).not.toHaveBeenCalled();
     expect(fake.financialAccount.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('lockAccountForDelete', () => {
+  let fake: Fake;
+  let prisma: PrismaClient;
+
+  beforeEach(() => {
+    ({ fake, prisma } = createFakePrisma());
+  });
+
+  // The lock order of every transaction edit: transaction rows, then the
+  // account. The other way round, a delete and an edit deadlocked.
+  it("locks the account's transaction rows first, then the account row", async () => {
+    fake.$queryRaw
+      .mockResolvedValueOnce([{ id: 'tx-1' }])
+      .mockResolvedValueOnce([{ balance: '0.00' }]);
+
+    await lockAccountForDelete(prisma, accountId);
+
+    const [rowsStrings, ...rowsValues] = fake.$queryRaw.mock.calls[0];
+    const rowsSql = (rowsStrings as string[]).join('?');
+    expect(rowsSql).toContain('FROM "Transaction"');
+    expect(rowsSql).toContain('"accountId" = ?');
+    expect(rowsSql).toContain('ORDER BY "id"');
+    expect(rowsSql).toMatch(/FOR UPDATE\s*$/);
+    expect(rowsValues).toEqual([accountId]);
+
+    const [accountStrings, ...accountValues] = fake.$queryRaw.mock.calls[1];
+    const accountSql = (accountStrings as string[]).join('?');
+    expect(accountSql).toContain('FROM "FinancialAccount"');
+    // FOR UPDATE, not FOR NO KEY UPDATE: the row is deleted next.
+    expect(accountSql).toMatch(/FOR UPDATE\s*$/);
+    expect(accountSql).not.toContain('NO KEY');
+    expect(accountValues).toEqual([accountId]);
+  });
+
+  it('returns the balance as a Decimal', async () => {
+    fake.$queryRaw
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ balance: '-0.01' }]);
+
+    const balance = await lockAccountForDelete(prisma, accountId);
+    expect(balance && text(balance)).toBe('-0.01');
+  });
+
+  it('returns null when the account is gone', async () => {
+    fake.$queryRaw.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+
+    await expect(lockAccountForDelete(prisma, accountId)).resolves.toBeNull();
   });
 });
 

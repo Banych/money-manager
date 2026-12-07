@@ -59,6 +59,27 @@ describe('authConfig', () => {
     });
   });
 
+  describe('redirect callback', () => {
+    const baseUrl = 'https://money.example.com';
+    const redirect = (url: string) =>
+      authConfig.callbacks!.redirect!({ url, baseUrl });
+
+    it('keeps a same-origin path or URL', async () => {
+      expect(await redirect('/shopping')).toBe(`${baseUrl}/shopping`);
+      expect(await redirect(`${baseUrl}/reports`)).toBe(`${baseUrl}/reports`);
+    });
+
+    // A blob: URL reports the origin inside it, so the origin check alone
+    // let it through.
+    it.each([
+      `blob:${baseUrl}/0b6a1c2e-1111-2222-3333-444455556666`,
+      'https://evil.example.com/dashboard',
+      'not a url',
+    ])('sends %s to the dashboard', async (url) => {
+      expect(await redirect(url)).toBe(`${baseUrl}/dashboard`);
+    });
+  });
+
   describe('session callback', () => {
     const base = {
       expires: '2027-01-01T00:00:00.000Z',

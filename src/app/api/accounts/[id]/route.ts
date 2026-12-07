@@ -4,6 +4,7 @@ import { db } from '@/lib/db';
 import { refusesCurrencyChange } from '@/lib/account-currency';
 import { moneyToNumber, toJsonMoney } from '@/lib/money';
 import {
+  lockAccountForDelete,
   getAccountNetTransactions,
   lockAccountForBalanceWrite,
   openingBalanceFor,
@@ -238,30 +239,39 @@ export async function DELETE(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const existingAccount = await db.financialAccount.findUnique({
+    const owned = await db.financialAccount.findUnique({
       where: { id, householdId: session.user.householdId },
-      select: { id: true, balance: true },
+      select: { id: true },
     });
-    if (!existingAccount) {
+    if (!owned) {
       return NextResponse.json({ error: 'Account not found' }, { status: 404 });
     }
 
-    if (!existingAccount.balance.isZero()) {
+    // The zero check and the delete under one lock: an entry created or
+    // moved in meanwhile either shows in the balance read here (409) or
+    // finds the account gone, never vanishes with it.
+    const outcome = await db.$transaction(async (tx) => {
+      const balance = await lockAccountForDelete(tx, id);
+      if (!balance) return { status: 404 as const };
+      if (!balance.isZero()) return { status: 409 as const, balance };
+      // Cascade deletes transactions via onDelete: Cascade relation
+      await tx.financialAccount.delete({ where: { id } });
+      return { status: 204 as const };
+    });
+
+    if (outcome.status === 404) {
+      return NextResponse.json({ error: 'Account not found' }, { status: 404 });
+    }
+    if (outcome.status === 409) {
       return NextResponse.json(
         {
           error: 'NonZeroBalance',
           message: 'Account balance must be zero before deletion.',
-          balance: moneyToNumber(existingAccount.balance),
+          balance: moneyToNumber(outcome.balance),
         },
         { status: 409 }
       );
     }
-
-    // Cascade deletes transactions via onDelete: Cascade relation
-    await db.financialAccount.delete({
-      where: { id },
-    });
-
     return new NextResponse(null, { status: 204 });
   } catch (error) {
     if (process.env.NODE_ENV !== 'production') {

@@ -281,7 +281,12 @@ Paths are relative to the repository root.
   `balance = openingBalance + Σ income − Σ expense`, rounded to cents. Any
   write that derives one of the two columns from the transaction sums (the
   recompute, `PUT /api/accounts/[id]` with a balance) calls
-  `lockAccountForBalanceWrite()` first, inside `db.$transaction`. Entry creates (`POST
+  `lockAccountForBalanceWrite()` first, inside `db.$transaction`. `DELETE
+  /api/accounts/[id]` checks the zero balance and deletes under
+  `lockAccountForDelete()` (the account's transaction rows by id, then the
+  account `FOR UPDATE`, in one `db.$transaction`): the old check-then-delete
+  deadlocked with a concurrent edit on `nonprod` (40P01, 2026-12-07), and a
+  create in flight now shows in the balance (409). Entry creates (`POST
 /api/transactions`, a trip that logs its expense) take it before they
   insert, so a check made under it sees every entry.
 - An account's currency is fixed once it has an entry: `PUT

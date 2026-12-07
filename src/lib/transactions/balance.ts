@@ -107,6 +107,32 @@ export async function lockAccountForBalanceWrite(
 }
 
 /**
+ * Lock an account for deletion and return its balance, or null when it does
+ * not exist (or no longer). Same lock order as every transaction edit: the
+ * account's transaction rows first (by id), then the account row. FOR
+ * UPDATE on the account, because the row is about to go: it waits for
+ * entry creates and balance writes already holding it, so the balance read
+ * here includes them, and a create or move that comes after finds the
+ * account gone. Ownership is checked by the caller first (an unlocked read),
+ * as `lockTransactionForWrite()` does, so no other household's rows wait.
+ */
+export async function lockAccountForDelete(
+  prisma: Prisma.TransactionClient,
+  accountId: string
+): Promise<Prisma.Decimal | null> {
+  await prisma.$queryRaw`SELECT "id" FROM "Transaction"
+    WHERE "accountId" = ${accountId}
+    ORDER BY "id"
+    FOR UPDATE`;
+  const rows = await prisma.$queryRaw<{ balance: Prisma.Decimal.Value }[]>`
+    SELECT "balance" FROM "FinancialAccount"
+    WHERE "id" = ${accountId}
+    FOR UPDATE`;
+  const row = rows[0];
+  return row ? new Prisma.Decimal(row.balance) : null;
+}
+
+/**
  * Recompute an account's balance (openingBalance + income - expense) and
  * lastActivity from all its transactions.
  * Use inside a Prisma transaction for consistency.
