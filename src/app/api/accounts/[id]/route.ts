@@ -1,5 +1,5 @@
 import { getAuthSession } from '@/lib/auth';
-import { Prisma } from '@/generated/prisma';
+import { FinancialAccountType, Prisma } from '@/generated/prisma';
 import { db } from '@/lib/db';
 import { refusesCurrencyChange } from '@/lib/account-currency';
 import { moneyToNumber, toJsonMoney } from '@/lib/money';
@@ -110,6 +110,24 @@ export async function PUT(
 
     const { balance, currency, name, type } = validatedData;
 
+    // The validator checks a negative cash balance only when the type comes
+    // with it; a balance alone is checked against the stored type.
+    if (
+      balance !== undefined &&
+      balance < 0 &&
+      type === undefined &&
+      (existingAccount.type === FinancialAccountType.CASH ||
+        existingAccount.type === FinancialAccountType.PREPAID)
+    ) {
+      return NextResponse.json(
+        {
+          error: 'Invalid data provided',
+          details: 'Cash and prepaid accounts cannot have negative balances',
+        },
+        { status: 400 }
+      );
+    }
+
     // Build update data object with only provided fields
     const updateData: Prisma.FinancialAccountUpdateInput = {};
     if (name !== undefined) updateData.name = name;
@@ -170,7 +188,12 @@ export async function PUT(
       console.error('Error updating account:', error);
     }
 
-    if (error instanceof AccountGoneError) {
+    // Gone by the lock, or (a rename alone takes no lock) by the update.
+    if (
+      error instanceof AccountGoneError ||
+      (error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2025')
+    ) {
       return NextResponse.json({ error: 'Account not found' }, { status: 404 });
     }
     if (error instanceof CurrencyLockedError) {

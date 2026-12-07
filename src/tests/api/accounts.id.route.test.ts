@@ -102,6 +102,58 @@ describe('PUT /api/accounts/[id] with a balance', () => {
   });
 });
 
+describe('PUT /api/accounts/[id] refusals', () => {
+  const put = (body: unknown) =>
+    PUT(
+      new Request('http://localhost', {
+        method: 'PUT',
+        body: JSON.stringify(body),
+      }) as never,
+      context
+    );
+
+  it.each(['CASH', 'PREPAID'])(
+    'answers 400 to a negative balance alone on a stored %s account',
+    async (type) => {
+      findUnique.mockResolvedValue({ id: accountId, type });
+
+      const response = await put({ balance: -5 });
+
+      expect(response.status).toBe(400);
+      expect(lockAccountForBalanceWrite).not.toHaveBeenCalled();
+      expect(update).not.toHaveBeenCalled();
+    }
+  );
+
+  it('accepts a negative balance alone on a credit card', async () => {
+    findUnique.mockResolvedValue({ id: accountId, type: 'CREDIT_CARD' });
+    lockAccountForBalanceWrite.mockResolvedValue({
+      id: accountId,
+      openingBalance: D('0'),
+    });
+    getAccountNetTransactions.mockResolvedValue(D('0'));
+    update.mockImplementation(async ({ data }) => ({ id: accountId, ...data }));
+
+    expect((await put({ balance: -5 })).status).toBe(200);
+  });
+
+  it('answers 404 when a rename finds the account gone', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    findUnique.mockResolvedValue({ id: accountId, type: 'CASH' });
+    update.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('No record was found', {
+        code: 'P2025',
+        clientVersion: 'test',
+      })
+    );
+
+    const response = await put({ name: 'Wallet' });
+
+    expect(response.status).toBe(404);
+    error.mockRestore();
+  });
+});
+
 describe('PUT /api/accounts/[id] with a currency', () => {
   const put = (body: unknown) =>
     PUT(

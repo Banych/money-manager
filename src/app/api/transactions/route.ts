@@ -45,6 +45,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(result);
   } catch (error) {
     // Log the error for debugging purposes
+    // eslint-disable-next-line no-console
     console.error('Error fetching transactions:', error);
     return NextResponse.json(
       { error: 'Failed to fetch transactions' },
@@ -61,7 +62,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await req.json();
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json(
+        { error: 'Invalid JSON in request body' },
+        { status: 400 }
+      );
+    }
 
     const validatedTransaction = createTransactionValidator.parse(body);
 
@@ -106,25 +115,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Handle known errors, including account not found
     if (error instanceof Error && error.message === 'Account not found') {
-      return NextResponse.json(
-        {
-          error: 'Account not found',
-          details: { name: error.name, message: error.message },
-        },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: 'Account not found' }, { status: 404 });
     }
 
-    // Handle Prisma errors and other known error types
-    const errorDetails =
-      error instanceof Error
-        ? { name: error.name, message: error.message }
-        : { name: 'Unknown', message: 'An unexpected error occurred' };
-
+    // Logged, never sent: a Prisma message names tables and values.
+    // eslint-disable-next-line no-console
+    console.error('Error creating transaction:', error);
     return NextResponse.json(
-      { error: 'Failed to create transaction', details: errorDetails },
+      { error: 'Failed to create transaction' },
       { status: 500 }
     );
   }
