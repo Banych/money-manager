@@ -73,6 +73,27 @@ type WritableStorage = Pick<Storage, 'setItem'>;
 export const queueKey = (userId: string) =>
   `money-manager:shopping-queue:${userId}`;
 
+/**
+ * Drops every user's queue: called on sign-out, so a shared browser keeps no
+ * item names or payment amounts for the next person. Changes still waiting
+ * are lost with it.
+ */
+export function clearQueues(
+  storage: Pick<Storage, 'length' | 'key' | 'removeItem'> | null
+): void {
+  if (!storage) return;
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < storage.length; i += 1) {
+      const key = storage.key(i);
+      if (key?.startsWith(queueKey(''))) keys.push(key);
+    }
+    keys.forEach((key) => storage.removeItem(key));
+  } catch {
+    // Storage that refuses access holds nothing to clear.
+  }
+}
+
 const LOCAL_PREFIX = 'local:';
 
 /** The id an item added offline has on this phone until its add is sent. */

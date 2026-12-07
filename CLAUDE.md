@@ -454,7 +454,8 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   real id. A 5xx is
   retried, then given up after 5; a 4xx drops the change (a tick's 404/409
   quietly, a finish's kept as a failed draft). Covers a list opened before
-  the signal dropped; opening the app with no signal is parked.
+  the signal dropped; opening the app with no signal is parked. Sign-out
+  clears every user's queue (`clearQueues()`), waiting changes included.
 
 **Recipes** (spec `docs/superpowers/specs/2026-12-04-recipes-design.md`)
 
@@ -681,8 +682,8 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `history.length > 1`), else to its `href`. `RefreshOnChange` counts
   saved changes in module scope and keeps, per page, the count it last
   showed (`pageIsStale()`), so a page `router.back()` restores after a
-  change on another page that mounts it renders again; a change saved
-  where none is mounted (Spending, Shopping) is not counted (parked).
+  change saved anywhere renders again: `ChangeCounter` in the root layout
+  counts every saved change, on pages without one too.
 - The monthly report, `/reports` (`src/app/reports/page.tsx`, the
   redesign's Report PR; `?month=YYYY-MM` in the phone's zone from
   `parseMonth()` in `src/lib/month.ts`, `?currency=`): one currency at a

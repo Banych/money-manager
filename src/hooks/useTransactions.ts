@@ -192,6 +192,9 @@ export function useTransactionTotals(
 
 type InfiniteListFilters = Omit<UseTransactionsOptions, 'page' | 'enabled'> & {
   limit: number;
+  /** The phone's zone, which the server's day totals are split in (the
+   * `tz` cookie): part of the key, so a zone change fetches again. */
+  timeZone?: string;
 };
 
 /**
@@ -209,6 +212,7 @@ export function infiniteListKey(filters: InfiniteListFilters) {
     search: filters.search,
     from: filters.from?.toISOString(),
     to: filters.to?.toISOString(),
+    timeZone: filters.timeZone,
   });
 }
 

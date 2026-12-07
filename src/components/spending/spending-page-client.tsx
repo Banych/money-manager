@@ -20,9 +20,16 @@ import {
   type ChipKey,
   type SpendingFilters,
 } from '@/lib/spending';
-import { dayAnchorId, jumpStep, weekParam } from '@/lib/spending-week';
+import {
+  currentWeek as weekOf,
+  dayAnchorId,
+  followCurrentWeek,
+  jumpStep,
+  weekParam,
+} from '@/lib/spending-week';
 import { useDebouncedValue, useIntersection } from '@mantine/hooks';
 import { Loader2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 
 /**
@@ -61,6 +68,29 @@ export default function SpendingPageClient({
   const queryString = filtersToQuery(query);
   const initial = queryString === filtersToQuery(initialFilters);
   const [week, setWeek] = useState(initialWeek.week);
+  const router = useRouter();
+
+  // A page left open across Monday midnight asks the server for the new
+  // week (it decides "this week"), checked on return and every minute.
+  useEffect(() => {
+    const check = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (weekOf(new Date(), timeZone) !== currentWeek) router.refresh();
+    };
+    document.addEventListener('visibilitychange', check);
+    const timer = window.setInterval(check, 60_000);
+    return () => {
+      document.removeEventListener('visibilitychange', check);
+      window.clearInterval(timer);
+    };
+  }, [currentWeek, timeZone, router]);
+
+  // Once it has, a strip left on the old "this week" moves with it.
+  const [renderedWeek, setRenderedWeek] = useState(currentWeek);
+  if (renderedWeek !== currentWeek) {
+    setRenderedWeek(currentWeek);
+    setWeek((shown) => followCurrentWeek(shown, renderedWeek, currentWeek));
+  }
   const [pickedCurrency, setPickedCurrency] = useState<string>();
   const [jumpTo, setJumpTo] = useState<string | null>(null);
 
@@ -95,7 +125,7 @@ export default function SpendingPageClient({
     isFetchingNextPage,
     fetchNextPage,
   } = useInfiniteAllTransactions(
-    { ...query, limit: INFINITE_TRANSACTIONS_LIMIT },
+    { ...query, limit: INFINITE_TRANSACTIONS_LIMIT, timeZone },
     initial ? initialPage : undefined,
     Date.parse(now)
   );

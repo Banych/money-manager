@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import UserAvatar from '@/components/user-avatar';
 import { User } from '@/generated/prisma';
+import { clearQueues } from '@/lib/shopping/offline-queue';
 import { signOut } from 'next-auth/react';
 import { FC } from 'react';
 
@@ -80,6 +81,8 @@ const ProfileDropdown: FC<Props> = ({ user }) => {
               typeof window !== 'undefined'
                 ? `${window.location.origin}/auth/signin`
                 : '/auth/signin';
+            // A shared browser keeps no shopping queue for the next person.
+            clearQueues(window.localStorage);
             signOut({ callbackUrl });
           }}
           className="text-destructive hover:text-destructive focus:text-destructive cursor-pointer"
