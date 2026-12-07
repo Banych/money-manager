@@ -4,6 +4,7 @@ import { authorName, type TransactionAuthor } from '@/lib/author';
 import { formatSignedMoney } from '@/lib/format-money';
 import type { DayTotal } from '@/lib/queries/transactions';
 import { calendarDate, localDay } from '@/lib/time-zone';
+import { transferSideTitle } from '@/lib/transfers/view';
 import { transactionQuerySchema } from '@/lib/validators/transaction.query.validator';
 
 /**
@@ -220,29 +221,43 @@ export function groupByDay<T extends { date: Date | string }>(
   return groups;
 }
 
+/** The transfer a listed row is a side of, as the list route sends it. */
+export interface EntryTransfer {
+  id: string;
+  direction: 'out' | 'in';
+  otherAccountName: string | null;
+}
+
 /**
  * A row's second line: category · account · author, skipping what is
- * missing. The account page leaves its own account out (`account: false`).
+ * missing; a transfer side shows its note instead of a category. The
+ * account page leaves its own account out (`account: false`).
  */
 export function entryDetail(
   entry: {
     category: string | null;
+    description?: string | null;
     account: { name: string };
     user?: TransactionAuthor;
+    transfer?: EntryTransfer | null;
   },
   options: { account?: boolean } = {}
 ): string {
   const account = options.account === false ? null : entry.account.name;
-  return [entry.category, account, authorName(entry.user)]
-    .filter(Boolean)
-    .join(' · ');
+  const first = entry.transfer ? entry.description : entry.category;
+  return [first, account, authorName(entry.user)].filter(Boolean).join(' · ');
 }
 
-/** An entry's title: its description, else its category, else a placeholder. */
+/**
+ * An entry's title: its description, else its category, else a
+ * placeholder; a transfer side is titled by the other account.
+ */
 export function entryTitle(entry: {
   description: string | null;
   category: string | null;
+  transfer?: EntryTransfer | null;
 }): string {
+  if (entry.transfer) return transferSideTitle(entry.transfer);
   return entry.description || entry.category || 'No description';
 }
 
