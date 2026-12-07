@@ -94,6 +94,21 @@ export function transferEditBody(
   return { body };
 }
 
+/** The first field message of a refused body (`details.fieldErrors`). */
+function fieldError(body: unknown): string | null {
+  const details =
+    body && typeof body === 'object' && 'details' in body
+      ? (body as { details?: { fieldErrors?: Record<string, unknown> } })
+          .details
+      : undefined;
+  for (const messages of Object.values(details?.fieldErrors ?? {})) {
+    if (Array.isArray(messages) && typeof messages[0] === 'string') {
+      return messages[0];
+    }
+  }
+  return null;
+}
+
 /** What to show when a transfer request fails. */
 export function transferErrorMessage(status: number, body: unknown): string {
   const error =
@@ -102,6 +117,8 @@ export function transferErrorMessage(status: number, body: unknown): string {
     return 'An account of this transfer was deleted meanwhile. Reload and try again.';
   }
   if (status === 404) return 'This transfer no longer exists.';
+  const field = fieldError(body);
+  if (status === 400 && field) return field;
   if (status === 400 && typeof error === 'string' && error !== 'Invalid data') {
     return error;
   }

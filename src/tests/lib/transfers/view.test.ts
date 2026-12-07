@@ -119,6 +119,18 @@ describe('transferErrorMessage', () => {
     expect(transferErrorMessage(404, { error: 'Not found' })).toBe(
       'This transfer no longer exists.'
     );
+    expect(
+      transferErrorMessage(400, {
+        error: 'Invalid data',
+        details: {
+          formErrors: [],
+          fieldErrors: { amount: ['Amount cannot exceed 1,000,000'] },
+        },
+      })
+    ).toBe('Amount cannot exceed 1,000,000');
+    expect(transferErrorMessage(400, { error: 'Invalid data' })).toBe(
+      'The transfer could not be saved.'
+    );
     expect(transferErrorMessage(500, null)).toBe(
       'The transfer could not be saved.'
     );
