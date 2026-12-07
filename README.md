@@ -6,7 +6,7 @@ Money Manager is a budgeting app for couples and families. It focuses on clear e
 
 ### Current Phase (as of 2025-08-15)
 
-Late Phase 1 – Core MVP foundation: unified account statistics (`/api/accounts/[id]/statistics`) and transaction CRUD implemented. Remaining: pagination UI polish, edit/delete UI, tests & CI.
+Late Phase 1 – Core MVP foundation: accounts and transaction CRUD implemented.
 
 ### Feature Snapshot
 
@@ -85,12 +85,9 @@ Locally, both database URLs point at the `nonprod` Prisma Postgres database, nev
 | Purpose                           | Method & Path                                            |
 | --------------------------------- | -------------------------------------------------------- |
 | List account transactions         | `GET /api/accounts/:id/transactions`                     |
-| Unified account statistics        | `GET /api/accounts/:id/statistics`                       |
 | Create transaction                | `POST /api/transactions`                                 |
 | Get / Update / Delete transaction | `GET/PUT/DELETE /api/transactions/:id`                   |
 | Accounts CRUD                     | `GET/POST /api/accounts`, `PUT/DELETE /api/accounts/:id` |
-
-Legacy `/stats` & `/insights` endpoints removed in favor of `/statistics`.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
