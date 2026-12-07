@@ -47,3 +47,6 @@ next-env.d.ts
 
 # Brainstorm and plan-execution scratch (superpowers skills)
 .superpowers/
+
+# Claude Code worktrees: each is its own checkout, never part of this one
+.claude/worktrees/

@@ -87,9 +87,9 @@ that `eslint-config-next` loads fails with "the calling module was not
 recognized". Don't add `package.json` scripts named `eslint` or `prettier`:
 `yarn` would run the script instead of the tool.
 
-Worktrees are not git-ignored (parked): stage paths by name in the main
-checkout, never `git add -A`, or the worktree is committed as a gitlink
-(happened 2026-12-02, caught before the push). A worktree made with
+`.claude/worktrees/` is git- and Prettier-ignored (since 2026-12-07; before
+that a `git add -A` in the main checkout committed a worktree as a gitlink,
+2026-12-02). Staging paths by name stays the habit. A worktree made with
 `git worktree add` has no `node_modules`: `yarn` scripts fail with
 "command not found" until it gets a symlink, `ln -s ../../../node_modules
 node_modules` from the worktree root (lint, tests and build then run). Run
@@ -126,7 +126,18 @@ over `src/lib/seed/`) writes three "(seed)" accounts with twelve
 transactions over the last two months, twelve kinds, six list items
 (`clientId` `seed:<key>`, one ticked by the second user) and two "(seed)"
 recipes into the one household. Safe to re-run: it resets its own rows (a
-list item a trip took is replaced) and touches nothing else. It reads the
+list item a trip took is replaced; an account a seed entry was moved to is
+recomputed) and touches nothing else. Its ids are cuid-shaped
+(`cseedaccountcash`, `cseedtx01`), so seed entries can be edited in the
+app; a run renames rows still under the old `seed-*` ids (tried on
+`nonprod` 2026-12-07, then renamed back until this merges). Where both
+ids exist (an older checkout seeded after a newer one; nothing stops it,
+and the next newer run tidies up), every entry in an old seed account moves
+to its new one, then the old seed entries and accounts are deleted (an
+account an old entry had been moved to is recomputed). A trip's link to a
+deleted old seed entry is lost, and so, once the balance check is merged,
+is a bank check on an old seed account (the delete path ran in tests
+only). It reads the
 database from `.env` only, refuses an exported `DATABASE_URL`/`DIRECT_URL`
 that differs, and refuses a string whose sha256 prefix is not in
 `NONPROD_FINGERPRINTS` (`src/lib/seed/guard.ts`): after rotating the
