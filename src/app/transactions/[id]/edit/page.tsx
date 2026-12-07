@@ -4,6 +4,7 @@ import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { toJsonMoney } from '@/lib/money';
 import { getRequestTimeZone } from '@/lib/time-zone-server';
+import { transferIdOf } from '@/lib/transfers/view';
 import { notFound, redirect } from 'next/navigation';
 import { FC } from 'react';
 
@@ -24,15 +25,25 @@ const EditTransactionPage: FC<EditTransactionPageProps> = async ({
     redirect('/auth/signin');
   }
 
-  const transaction = await db.transaction.findUnique({
+  const row = await db.transaction.findUnique({
     where: {
       id,
       account: { householdId: session.user.householdId },
     },
+    include: {
+      transferOut: { select: { id: true } },
+      transferIn: { select: { id: true } },
+    },
   });
 
-  if (!transaction) {
+  if (!row) {
     return notFound();
+  }
+  // A transfer's side is edited only with its other side.
+  const { transferOut, transferIn, ...transaction } = row;
+  const transferId = transferIdOf({ transferOut, transferIn });
+  if (transferId) {
+    redirect(`/transfers/${transferId}/edit`);
   }
 
   return (

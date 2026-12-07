@@ -3,6 +3,7 @@ import { accountsKeys } from '@/hooks/useAccounts';
 import type { TransactionAuthor } from '@/lib/author';
 import type { DayTotal, WeekTotals } from '@/lib/queries/transactions';
 import {
+  type EntryTransfer,
   filtersToQuery,
   nextListPage,
   type SpendingFilters,
@@ -59,6 +60,8 @@ export interface TransactionsListResponse {
       type: string;
     };
     user?: TransactionAuthor;
+    /** The transfer this row is a side of, else null. */
+    transfer?: EntryTransfer | null;
   })[];
   total: number;
   page: number;
