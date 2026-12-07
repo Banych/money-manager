@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@/generated/prisma';
 import { createRecipe, replaceRecipe } from '@/lib/recipes/recipes';
 import {
+  LEGACY_SEED_IDS,
   SEED_ACCOUNTS,
   SEED_KINDS,
   SEED_LIST_ITEMS,
@@ -47,6 +48,25 @@ const dayBefore = (today: Date, daysAgo: number) =>
  * helpers re-read after a unique violation, which an aborted transaction
  * would refuse.
  */
+/**
+ * Renames seed rows still under their pre-cuid ids; the foreign keys cascade
+ * the new ids (`ON UPDATE CASCADE`). A row whose new id already exists is
+ * left alone.
+ */
+async function renameLegacyIds(client: PrismaClient): Promise<void> {
+  for (const { model, from, to } of LEGACY_SEED_IDS) {
+    const where = { id: to };
+    const taken =
+      model === 'account'
+        ? await client.financialAccount.findUnique({ where })
+        : await client.transaction.findUnique({ where });
+    if (taken) continue;
+    const rename = { where: { id: from }, data: { id: to } };
+    if (model === 'account') await client.financialAccount.updateMany(rename);
+    else await client.transaction.updateMany(rename);
+  }
+}
+
 export async function seedNonprod(
   client: PrismaClient,
   today: Date
@@ -70,6 +90,19 @@ export async function seedNonprod(
   }
   const author = users[0].id;
   const partner = users[1]?.id ?? null;
+
+  await renameLegacyIds(client);
+
+  // A seed entry moved to another account in the app goes back below; that
+  // account's balance is recomputed too, or it keeps the entry's amount.
+  const movedFrom = await client.transaction.findMany({
+    where: { id: { in: SEED_TRANSACTIONS.map((row) => row.id) } },
+    select: { accountId: true },
+  });
+  const seedAccountIds = new Set(SEED_ACCOUNTS.map((account) => account.id));
+  const otherAccounts = [
+    ...new Set(movedFrom.map((row) => row.accountId)),
+  ].filter((id) => !seedAccountIds.has(id));
 
   for (const account of SEED_ACCOUNTS) {
     const { id, ...fields } = account;
@@ -95,9 +128,9 @@ export async function seedNonprod(
       update: data,
     });
   }
-  for (const account of SEED_ACCOUNTS) {
+  for (const accountId of [...seedAccountIds, ...otherAccounts]) {
     await client.$transaction((tx) =>
-      recomputeAccountBalance(tx, account.id, householdId)
+      recomputeAccountBalance(tx, accountId, householdId)
     );
   }
 

@@ -29,8 +29,17 @@ const fake = {
   household: { findMany: vi.fn() },
   user: { findMany: vi.fn() },
   productCategory: { findMany: vi.fn() },
-  financialAccount: { upsert: vi.fn() },
-  transaction: { upsert: vi.fn() },
+  financialAccount: {
+    upsert: vi.fn(),
+    findUnique: vi.fn(),
+    updateMany: vi.fn(),
+  },
+  transaction: {
+    upsert: vi.fn(),
+    findUnique: vi.fn(),
+    updateMany: vi.fn(),
+    findMany: vi.fn(),
+  },
   shoppingListItem: { findMany: vi.fn(), update: vi.fn(), create: vi.fn() },
   recipe: { findFirst: vi.fn() },
   $transaction: vi.fn(),
@@ -65,6 +74,9 @@ beforeEach(() => {
     async (_client, _householdId, name: string) => ({ id: 'kind-' + name })
   );
   fake.shoppingListItem.findMany.mockResolvedValue([]);
+  fake.transaction.findMany.mockResolvedValue([]);
+  fake.financialAccount.findUnique.mockResolvedValue(null);
+  fake.transaction.findUnique.mockResolvedValue(null);
   fake.recipe.findFirst.mockResolvedValue(null);
   fake.$transaction.mockImplementation(async (callback) => callback(tx));
 });
@@ -95,9 +107,9 @@ describe('seedNonprod', () => {
 
     expect(fake.financialAccount.upsert).toHaveBeenCalledTimes(3);
     expect(fake.financialAccount.upsert.mock.calls[0][0]).toMatchObject({
-      where: { id: 'seed-account-cash' },
+      where: { id: 'cseedaccountcash' },
       create: {
-        id: 'seed-account-cash',
+        id: 'cseedaccountcash',
         householdId: 'h',
         userId: 'author',
         name: 'Cash (seed)',
@@ -128,6 +140,52 @@ describe('seedNonprod', () => {
     expect(recomputeAccountBalance.mock.calls).toEqual(
       SEED_ACCOUNTS.map((account) => [tx, account.id, 'h'])
     );
+  });
+
+  // A seed entry moved in the app goes back to its seed account; the
+  // account it had moved to is recomputed as well.
+  it('recomputes an account a seed entry had been moved to', async () => {
+    fake.transaction.findMany.mockResolvedValue([
+      { accountId: 'cseedaccountcash' },
+      { accountId: 'other-account' },
+    ]);
+    await seedNonprod(client, today);
+
+    expect(recomputeAccountBalance.mock.calls).toEqual([
+      ...SEED_ACCOUNTS.map((account) => [tx, account.id, 'h']),
+      [tx, 'other-account', 'h'],
+    ]);
+  });
+
+  // The transaction edit validator takes cuids only.
+  it('uses cuid-shaped ids', () => {
+    const cuid = /^[cC][0-9a-z]{6,}$/;
+    for (const row of [...SEED_ACCOUNTS, ...SEED_TRANSACTIONS]) {
+      expect(row.id).toMatch(cuid);
+    }
+  });
+
+  it('renames rows still under the old ids, unless the new id exists', async () => {
+    fake.transaction.findUnique.mockImplementation(async ({ where }) =>
+      where.id === 'cseedtx02' ? { id: 'cseedtx02' } : null
+    );
+    await seedNonprod(client, today);
+
+    expect(fake.financialAccount.updateMany).toHaveBeenCalledWith({
+      where: { id: 'seed-account-cash' },
+      data: { id: 'cseedaccountcash' },
+    });
+    expect(fake.transaction.updateMany).toHaveBeenCalledWith({
+      where: { id: 'seed-tx-01' },
+      data: { id: 'cseedtx01' },
+    });
+    expect(fake.transaction.updateMany).not.toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'seed-tx-02' } })
+    );
+    // Renamed before the upserts look the rows up by their new ids.
+    expect(
+      fake.transaction.updateMany.mock.invocationCallOrder[0]
+    ).toBeLessThan(fake.transaction.upsert.mock.invocationCallOrder[0]);
   });
 
   it('finds or creates the kinds with their categories', async () => {

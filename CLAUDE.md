@@ -126,7 +126,11 @@ over `src/lib/seed/`) writes three "(seed)" accounts with twelve
 transactions over the last two months, twelve kinds, six list items
 (`clientId` `seed:<key>`, one ticked by the second user) and two "(seed)"
 recipes into the one household. Safe to re-run: it resets its own rows (a
-list item a trip took is replaced) and touches nothing else. It reads the
+list item a trip took is replaced; an account a seed entry was moved to is
+recomputed) and touches nothing else. Its ids are cuid-shaped
+(`cseedaccountcash`, `cseedtx01`), so seed entries can be edited in the
+app; a run renames rows still under the old `seed-*` ids (tried on
+`nonprod` 2026-12-07, then renamed back until this merges). It reads the
 database from `.env` only, refuses an exported `DATABASE_URL`/`DIRECT_URL`
 that differs, and refuses a string whose sha256 prefix is not in
 `NONPROD_FINGERPRINTS` (`src/lib/seed/guard.ts`): after rotating the
