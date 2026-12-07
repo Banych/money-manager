@@ -148,8 +148,9 @@ UPDATE`) and compare its `outId`/`inId` with the rows just locked (a
   the note; `receivedAmount` is refused). A side that was there when the
   route read the row but is gone under the lock (an account delete won the
   race) answers **409** `{ error: 'TransferChanged' }` (the `Transfer` row, locked
-  after the sides, no longer names the ids that were read), and nothing is
-  written; only accounts that still exist are recomputed.
+  after the sides, no longer names the ids that were read), and nothing is written; a `Transfer` row already gone under its lock
+  (a concurrent delete won) is a 404. Only accounts that still exist are
+  recomputed.
 - Shape: `TransferJson` = `{ id, date, description, by, out: Side | null,
 in: Side | null }`, `Side` = `{ transactionId, accountId, accountName,
 currency, amount }` (numbers through `toJsonMoney()`), in
@@ -224,7 +225,8 @@ id on both sides, empty otherwise.
   it before the merge. Vlad runs it on `prod` before merging the PR whose
   code needs it (`scripts/migrate-prod.sh`), with a checks file
   `scripts/migration-checks/<name>.cjs`.
-- Lock order as everywhere: transaction rows by id, then accounts by id.
+- Lock order as everywhere: transaction rows by id, then a `Transfer` row,
+  then accounts by id.
 - Written on Opus (capable tier or the same locks): `src/app/api/transactions/**`,
   `src/app/api/accounts/[id]/route.ts`, `src/app/api/transfers/**`,
   `src/lib/transfers/**`, and `balance.ts` (the comment update).

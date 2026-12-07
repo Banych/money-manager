@@ -29,7 +29,10 @@ the end.
   change. PR B is cut from `master` after PR A merges.
 - Money: `Prisma.Decimal` on the server, `roundToCents()` on the way in,
   `toJsonMoney()`/`moneyToNumber()` on the way out (CLAUDE.md, Money).
-- Lock order everywhere: transaction rows by id, then accounts by id.
+- Lock order everywhere: transaction rows by id, then a `Transfer` row,
+  then accounts by id. (An account delete reaches the `Transfer` row through
+  its SetNull cascade after its entries, which is why transfer writes lock
+  the sides first.)
 - Opus (main session or `implementer-capable`) for `src/app/api/transactions/**`,
   `src/app/api/accounts/[id]/route.ts`, `src/app/api/transfers/**`,
   `src/lib/transfers/**`, `src/lib/transactions/balance.ts`.
@@ -178,11 +181,22 @@ otherAccountName: 'Savings' }` for an out side, `'in'` with the out
       without `accountId`), `transactions.totals.test.ts` (the `getCategoryTotals`
       and `getTransactionTotals` `where`), `transactions.week.test.ts` (the exact
       `AND`). Add the pair to each.
+      Guard that must stay green: `transactions.totals.test.ts`'s "filters like
+      the transaction list a category's link opens" (the report's `where`
+      equals the list's), which holds only with the pair at the top level in
+      both.
       The "without `type` it contains neither" and "with `accountId`" cases are
       guards: they pass before the change.
 - [ ] **Step 2: Run; FAIL.**
-- [ ] **Step 3: Implement.** `getDayTotals` and `getWeekTotals` add it as
-      an `AND` element (they already use `AND`). Do **not** add it to
+- [ ] **Step 3: Implement.** `transactionListWhere()` puts the pair at the
+      top level when `type` is set; `getWeekTotals` then gets it through its
+      `AND[0]` (its `type` is always set by `weekStripType()`), so it adds no
+      element of its own: assert `AND[0]` contains the pair. `getDayTotals`
+      gains a parameter `excludeTransfers: boolean`, which `getAllTransactions`
+      sets to `!accountId && !type` (with `type` the list's where has the pair
+      already), and appends the pair as the **last** `AND` element, after the
+      date (the existing `AND[1].date` assertions stay). `getTransactionTotals`
+      and `getCategoryTotals` put it at the top level of their `where`. Do **not** add it to
       `getAccountMonthTotals` or any balance path.
 - [ ] **Step 4: Run; PASS.** Run the whole suite.
 - [ ] **Step 5: Commit** `feat(transfers): keep transfers out of totals`.
@@ -259,23 +273,30 @@ string; amount: amountSchema; receivedAmount?: amountSchema; date:
   - `updateTransfer`: reads the `Transfer` row unlocked, locks the side rows
     by id, **then** the `Transfer` row (`FOR UPDATE`), then the accounts by
     id (assert this call order: the sides before the `Transfer` row, or an
-    account delete's SetNull cascade deadlocks with it); a locked
-    `Transfer` row whose `outId`/`inId` differ from the ids read first (a
-    side deleted meanwhile) → `TransferChangedError`, no update; same currency: `amount` 50 updates both sides to 50.00;
+    account delete's SetNull cascade deadlocks with it); a locked `Transfer` row whose `outId`/`inId` differ from the ids read
+    first (a side deleted meanwhile) → `TransferChangedError`, no update; a
+    `Transfer` row gone under the lock (a concurrent delete won; the locked
+    read returns `[]`) → `TransferNotFoundError`, no update; same currency: `amount` 50 updates both sides to 50.00;
     `date` updates both; a half transfer (`inId` null) updates only the
     out side and refuses `receivedAmount` (`TransferInvalidError`).
-  - `deleteTransfer`: the same lock order as `updateTransfer`; deletes the
-    `Transfer` row **before** the sides (call order); recomputes only
+  - `deleteTransfer`: the same lock order and the same two refusals as
+    `updateTransfer` (ids differ → `TransferChangedError`; row gone →
+    `TransferNotFoundError`; nothing deleted in either); otherwise deletes
+    the `Transfer` row **before** the sides (call order) and recomputes only
     accounts whose lock returned a row.
 - [ ] **Step 3: Run; FAIL.**
 - [ ] **Step 4: Implement.** Read `{ outId, inId }` with
       `tx.transfer.findFirst({ where: { id, householdId } })` (null →
-      `TransferNotFoundError`); lock the sides with `SELECT "id","accountId" FROM
-"Transaction" WHERE "id" = ANY(${ids}) ORDER BY "id" FOR UPDATE`; then
+      `TransferNotFoundError`); lock each non-null side id in sorted order with `SELECT "id","accountId"
+FROM "Transaction" WHERE "id" = ${id} FOR UPDATE` (one statement per id,
+      as `lockTransactionForWrite()` does; no array binding, which nothing here
+      has tried with `$queryRaw`); then
       `SELECT "outId","inId" FROM "Transfer" WHERE "id" = ${id} FOR UPDATE` and
       compare. Amounts through `roundToCents()`.
-- [ ] **Step 5: Run; PASS.** Update the `lockTransactionForWrite()`
-      comment.
+- [ ] **Step 5: Run; PASS.** Update the `lockTransactionForWrite()` comment
+      and `lockAccountForDelete()`'s: the account delete takes `Transfer` rows
+      through its SetNull cascade after its entries, which is why transfer
+      writes lock the sides before the `Transfer` row.
 - [ ] **Step 6: Commit** `feat(transfers): create, edit and delete transfers`.
 
 ### Task 6: Transfer routes (Opus)
@@ -321,9 +342,10 @@ z.flattenError(error) }`, the same route's shape); the error classes' statuses;
     lock: call order).
   - `finishTrip` attaching a side → `ShoppingConflictError` "A transfer
     cannot pay for a trip", nothing created.
-  - Account DELETE at zero: after the delete, `transfer.deleteMany({ where:
-{ householdId, outId: null, inId: null } })` runs in the same
-    `$transaction`.
+  - Account DELETE at zero: after the delete,
+    `transfer.deleteMany({ where: { householdId, outId: null, inId: null } })`
+    runs in the same `$transaction` (add `transfer.deleteMany` to the test's
+    fake `prisma`).
 - [ ] **Step 2–4:** fail, implement (checks beside `TRIP_EXPENSE`), pass.
 - [ ] **Step 5: Commit** `feat(transfers): refuse editing one side alone`.
 
@@ -430,3 +452,20 @@ Round 1 (plan-checker, 2026-12-07 02:30): DEFECTS, all fixed above.
   - the guards named as guards;
   - `categoryForKind`;
   - the side relations renamed `outSide`/`inSide`, since `in` is risky as a Prisma field name.
+
+Round 2 (plan-checker, 02:37): DEFECTS; the round 1 fixes hold, and the new
+lock order was walked against every writer (account delete with its SetNull
+cascade, two deletes of a transfer's two accounts, two edits, the plain entry
+routes, the trip attach) with no cycle. Six text gaps, fixed above:
+
+- a `Transfer` row gone under its lock is a 404;
+- `deleteTransfer` refuses like `updateTransfer`;
+- the pair reaches the week strip through `transactionListWhere()` and the
+  day totals through a flag, appended last;
+- the report-link guard is named;
+- the lock order is stated in the Global Constraints;
+- both lock comments are updated.
+
+One per-id lock statement replaces an untried `ANY()` array binding.
+**Self-approved overnight** after this round. A third round was not run:
+nothing in round 2 changed the design.
