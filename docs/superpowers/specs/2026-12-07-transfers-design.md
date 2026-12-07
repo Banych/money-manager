@@ -130,11 +130,16 @@ receivedAmount?, date, description? }` → 201 with the transfer (both
 - `GET /api/transfers/[id]` → the transfer, 404 outside the household.
 - `PUT /api/transfers/[id]` with any of `amount`, `receivedAmount`, `date`,
   `description` (`''`/`null` clears it) → 200 with the transfer. Lock order:
-  the `Transfer` row, then its side rows by id (`FOR UPDATE`, as
-  `lockTransactionForWrite()`), then their accounts by id
-  (`lockAccountForBalanceWrite()`), then the currencies read **under those
-  locks** (as the transaction move does) and validated, then the update and
-  the recomputes. Same-currency transfers keep both amounts equal.
+  read the `Transfer` row unlocked; lock its side rows by id (`FOR UPDATE`,
+  as `lockTransactionForWrite()`); then lock the `Transfer` row (`FOR
+UPDATE`) and compare its `outId`/`inId` with the rows just locked (a
+  difference is the 409 below); then their accounts by id
+  (`lockAccountForBalanceWrite()`); then the currencies read **under those
+  locks** (as the transaction move does) and validated; then the update and
+  the recomputes. Entry rows always come before the `Transfer` row: an
+  account delete holds its entries and then, through the SetNull cascade,
+  the `Transfer` row, so the opposite order would deadlock (found by the
+  plan check). Same-currency transfers keep both amounts equal.
 - `DELETE /api/transfers/[id]` → 204: the same locks, then the `Transfer`
   row deleted first (so no SetNull fires on it), then the sides, then the
   recomputes.
@@ -142,7 +147,8 @@ receivedAmount?, date, description? }` → 201 with the transfer (both
   read, deleted, and edited on the side that remains (its amount, the date,
   the note; `receivedAmount` is refused). A side that was there when the
   route read the row but is gone under the lock (an account delete won the
-  race) answers **409** `{ error: 'TransferChanged' }`, and nothing is
+  race) answers **409** `{ error: 'TransferChanged' }` (the `Transfer` row, locked
+  after the sides, no longer names the ids that were read), and nothing is
   written; only accounts that still exist are recomputed.
 - Shape: `TransferJson` = `{ id, date, description, by, out: Side | null,
 in: Side | null }`, `Side` = `{ transactionId, accountId, accountName,
@@ -150,8 +156,9 @@ currency, amount }` (numbers through `toJsonMoney()`), in
   `src/lib/queries/transfers.ts`.
 - The plain entry routes refuse a transfer side with **409** and
   `{ error: 'TransferSide', transferId }`, checked under the row lock:
-  `PUT` and `DELETE /api/transactions/[id]`, a trip's "attach an existing
-  expense" (`finishTrip()`), and `getAttachableExpenses()` leaves sides out.
+  `PUT` and `DELETE /api/transactions/[id]`, and a trip's "attach an existing expense" (`finishTrip()`, 409 through
+  `ShoppingConflictError` "A transfer cannot pay for a trip", without a
+  `transferId`); `getAttachableExpenses()` leaves sides out.
 - `DELETE /api/accounts/[id]` (on `fix/auth-and-delete-race`, locking the
   account's entries first) also deletes `Transfer` rows left with both
   sides null, in the same transaction.
@@ -255,6 +262,11 @@ reuses the add form's parts.
    transfers; household-wide figures do not.
 
 ## Review
+
+Plan check, 2026-12-07 02:30, found that the lock order first written here
+(the `Transfer` row before its sides) deadlocks with an account delete's
+SetNull cascade; the API section now locks the sides first. The trip refusal's
+body was aligned with the plan.
 
 Opus review, 2026-12-07 02:23, verdict CHANGES; all eight findings folded
 in above:
