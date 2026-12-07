@@ -11,7 +11,11 @@ const {
   getAccountNetTransactions,
   txFindUnique,
   txFindFirst,
+  lockAccountForDelete,
+  txDelete,
 } = vi.hoisted(() => ({
+  lockAccountForDelete: vi.fn(),
+  txDelete: vi.fn(),
   getAuthSession: vi.fn(),
   findUnique: vi.fn(),
   update: vi.fn(),
@@ -27,10 +31,11 @@ vi.mock('@/lib/transactions/balance', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/transactions/balance')>()),
   lockAccountForBalanceWrite,
   getAccountNetTransactions,
+  lockAccountForDelete,
 }));
 
 const prisma = {
-  financialAccount: { update, findUnique: txFindUnique },
+  financialAccount: { update, findUnique: txFindUnique, delete: txDelete },
   transaction: { findFirst: txFindFirst },
 };
 vi.mock('@/lib/db', () => ({
@@ -99,6 +104,58 @@ describe('PUT /api/accounts/[id] with a balance', () => {
       balance: 0.3,
       openingBalance: 0.2,
     });
+  });
+});
+
+describe('PUT /api/accounts/[id] refusals', () => {
+  const put = (body: unknown) =>
+    PUT(
+      new Request('http://localhost', {
+        method: 'PUT',
+        body: JSON.stringify(body),
+      }) as never,
+      context
+    );
+
+  it.each(['CASH', 'PREPAID'])(
+    'answers 400 to a negative balance alone on a stored %s account',
+    async (type) => {
+      findUnique.mockResolvedValue({ id: accountId, type });
+
+      const response = await put({ balance: -5 });
+
+      expect(response.status).toBe(400);
+      expect(lockAccountForBalanceWrite).not.toHaveBeenCalled();
+      expect(update).not.toHaveBeenCalled();
+    }
+  );
+
+  it('accepts a negative balance alone on a credit card', async () => {
+    findUnique.mockResolvedValue({ id: accountId, type: 'CREDIT_CARD' });
+    lockAccountForBalanceWrite.mockResolvedValue({
+      id: accountId,
+      openingBalance: D('0'),
+    });
+    getAccountNetTransactions.mockResolvedValue(D('0'));
+    update.mockImplementation(async ({ data }) => ({ id: accountId, ...data }));
+
+    expect((await put({ balance: -5 })).status).toBe(200);
+  });
+
+  it('answers 404 when a rename finds the account gone', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    findUnique.mockResolvedValue({ id: accountId, type: 'CASH' });
+    update.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('No record was found', {
+        code: 'P2025',
+        clientVersion: 'test',
+      })
+    );
+
+    const response = await put({ name: 'Wallet' });
+
+    expect(response.status).toBe(404);
+    error.mockRestore();
   });
 });
 
@@ -195,20 +252,49 @@ describe('PUT /api/accounts/[id] with a currency', () => {
 describe('DELETE /api/accounts/[id]', () => {
   const del = () => DELETE(new Request('http://localhost') as never, context);
 
-  it('deletes an account whose Decimal balance is zero', async () => {
-    findUnique.mockResolvedValue({ id: accountId, balance: D('0.00') });
-
-    expect((await del()).status).toBe(204);
-    expect(remove).toHaveBeenCalledWith({ where: { id: accountId } });
+  beforeEach(() => {
+    findUnique.mockResolvedValue({ id: accountId });
   });
 
-  it('answers 409 with the balance as a number when it is not zero', async () => {
-    findUnique.mockResolvedValue({ id: accountId, balance: D('-0.01') });
+  it('deletes an account whose balance, read under the lock, is zero', async () => {
+    lockAccountForDelete.mockResolvedValue(D('0.00'));
+
+    expect((await del()).status).toBe(204);
+    expect(lockAccountForDelete).toHaveBeenCalledWith(prisma, accountId);
+    expect(txDelete).toHaveBeenCalledWith({ where: { id: accountId } });
+    // Deleted inside the locked transaction, never outside it.
+    expect(remove).not.toHaveBeenCalled();
+    expect(lockAccountForDelete.mock.invocationCallOrder[0]).toBeLessThan(
+      txDelete.mock.invocationCallOrder[0]
+    );
+  });
+
+  // An entry created or moved in before the lock shows in its balance.
+  it('answers 409 with the locked balance as a number when it is not zero', async () => {
+    lockAccountForDelete.mockResolvedValue(D('-0.01'));
 
     const response = await del();
 
     expect(response.status).toBe(409);
     expect((await response.json()).balance).toBe(-0.01);
-    expect(remove).not.toHaveBeenCalled();
+    expect(txDelete).not.toHaveBeenCalled();
+  });
+
+  it("answers 404 for another household's account without locking", async () => {
+    findUnique.mockResolvedValue(null);
+
+    expect((await del()).status).toBe(404);
+    expect(findUnique).toHaveBeenCalledWith({
+      where: { id: accountId, householdId: 'household-1' },
+      select: { id: true },
+    });
+    expect(lockAccountForDelete).not.toHaveBeenCalled();
+  });
+
+  it('answers 404 when the account went before the lock', async () => {
+    lockAccountForDelete.mockResolvedValue(null);
+
+    expect((await del()).status).toBe(404);
+    expect(txDelete).not.toHaveBeenCalled();
   });
 });

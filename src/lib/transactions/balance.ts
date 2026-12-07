@@ -23,7 +23,47 @@ export async function getAccountNetTransactions(
     where: { accountId, account: { householdId } },
     _sum: { amount: true },
   });
+  return netOf(aggregates);
+}
 
+/**
+ * Income minus expense over an account's entries dated after `at`: what the
+ * stored balance holds that a bank cannot know about yet. The balance as of
+ * `at` is the stored balance minus this.
+ */
+export async function futureNet(
+  prisma: PrismaClient | Prisma.TransactionClient,
+  accountId: string,
+  householdId: string,
+  at: Date
+): Promise<Prisma.Decimal> {
+  const aggregates = await prisma.transaction.groupBy({
+    by: ['type'],
+    where: { accountId, account: { householdId }, date: { gt: at } },
+    _sum: { amount: true },
+  });
+  return netOf(aggregates);
+}
+
+/**
+ * The two columns that make an account hold `target` now: the balance, and
+ * the opening balance that gives it with `net` (the account's income minus
+ * expense, read under its lock). Callers hold lockAccountForBalanceWrite()
+ * and write the result themselves.
+ */
+export function openingBalanceFor(
+  target: Prisma.Decimal,
+  net: Prisma.Decimal
+): { balance: Prisma.Decimal; openingBalance: Prisma.Decimal } {
+  return { balance: target, openingBalance: target.minus(net) };
+}
+
+function netOf(
+  aggregates: {
+    type: TransactionType;
+    _sum: { amount: Prisma.Decimal | null };
+  }[]
+): Prisma.Decimal {
   let income = ZERO;
   let expense = ZERO;
   for (const row of aggregates) {
@@ -64,6 +104,32 @@ export async function lockAccountForBalanceWrite(
   const row = rows[0];
   if (!row) return null;
   return { id: row.id, openingBalance: new Prisma.Decimal(row.openingBalance) };
+}
+
+/**
+ * Lock an account for deletion and return its balance, or null when it does
+ * not exist (or no longer). Same lock order as every transaction edit: the
+ * account's transaction rows first (by id), then the account row. FOR
+ * UPDATE on the account, because the row is about to go: it waits for
+ * entry creates and balance writes already holding it, so the balance read
+ * here includes them, and a create or move that comes after finds the
+ * account gone. Ownership is checked by the caller first (an unlocked read),
+ * as `lockTransactionForWrite()` does, so no other household's rows wait.
+ */
+export async function lockAccountForDelete(
+  prisma: Prisma.TransactionClient,
+  accountId: string
+): Promise<Prisma.Decimal | null> {
+  await prisma.$queryRaw`SELECT "id" FROM "Transaction"
+    WHERE "accountId" = ${accountId}
+    ORDER BY "id"
+    FOR UPDATE`;
+  const rows = await prisma.$queryRaw<{ balance: Prisma.Decimal.Value }[]>`
+    SELECT "balance" FROM "FinancialAccount"
+    WHERE "id" = ${accountId}
+    FOR UPDATE`;
+  const row = rows[0];
+  return row ? new Prisma.Decimal(row.balance) : null;
 }
 
 /**

@@ -87,9 +87,9 @@ that `eslint-config-next` loads fails with "the calling module was not
 recognized". Don't add `package.json` scripts named `eslint` or `prettier`:
 `yarn` would run the script instead of the tool.
 
-Worktrees are not git-ignored (parked): stage paths by name in the main
-checkout, never `git add -A`, or the worktree is committed as a gitlink
-(happened 2026-12-02, caught before the push). A worktree made with
+`.claude/worktrees/` is git- and Prettier-ignored (since 2026-12-07; before
+that a `git add -A` in the main checkout committed a worktree as a gitlink,
+2026-12-02). Staging paths by name stays the habit. A worktree made with
 `git worktree add` has no `node_modules`: `yarn` scripts fail with
 "command not found" until it gets a symlink, `ln -s ../../../node_modules
 node_modules` from the worktree root (lint, tests and build then run). Run
@@ -126,7 +126,18 @@ over `src/lib/seed/`) writes three "(seed)" accounts with twelve
 transactions over the last two months, twelve kinds, six list items
 (`clientId` `seed:<key>`, one ticked by the second user) and two "(seed)"
 recipes into the one household. Safe to re-run: it resets its own rows (a
-list item a trip took is replaced) and touches nothing else. It reads the
+list item a trip took is replaced; an account a seed entry was moved to is
+recomputed) and touches nothing else. Its ids are cuid-shaped
+(`cseedaccountcash`, `cseedtx01`), so seed entries can be edited in the
+app; a run renames rows still under the old `seed-*` ids (tried on
+`nonprod` 2026-12-07, then renamed back until this merges). Where both
+ids exist (an older checkout seeded after a newer one; nothing stops it,
+and the next newer run tidies up), every entry in an old seed account moves
+to its new one, then the old seed entries and accounts are deleted (an
+account an old entry had been moved to is recomputed). A trip's link to a
+deleted old seed entry is lost, and so, once the balance check is merged,
+is a bank check on an old seed account (the delete path ran in tests
+only). It reads the
 database from `.env` only, refuses an exported `DATABASE_URL`/`DIRECT_URL`
 that differs, and refuses a string whose sha256 prefix is not in
 `NONPROD_FINGERPRINTS` (`src/lib/seed/guard.ts`): after rotating the
@@ -270,7 +281,12 @@ Paths are relative to the repository root.
   `balance = openingBalance + Σ income − Σ expense`, rounded to cents. Any
   write that derives one of the two columns from the transaction sums (the
   recompute, `PUT /api/accounts/[id]` with a balance) calls
-  `lockAccountForBalanceWrite()` first, inside `db.$transaction`. Entry creates (`POST
+  `lockAccountForBalanceWrite()` first, inside `db.$transaction`. `DELETE
+  /api/accounts/[id]` checks the zero balance and deletes under
+  `lockAccountForDelete()` (the account's transaction rows by id, then the
+  account `FOR UPDATE`, in one `db.$transaction`): the old check-then-delete
+  deadlocked with a concurrent edit on `nonprod` (40P01, 2026-12-07), and a
+  create in flight now shows in the balance (409). Entry creates (`POST
 /api/transactions`, a trip that logs its expense) take it before they
   insert, so a check made under it sees every entry.
 - An account's currency is fixed once it has an entry: `PUT
@@ -292,6 +308,28 @@ Paths are relative to the repository root.
   with `roundToCents()` before a write. A raw query's money column is wrapped
   in `new Prisma.Decimal(...)`, as `lockAccountForBalanceWrite()` does. CSV
   writes a `Decimal` cell as `12.30`.
+- Balance check (spec `docs/superpowers/specs/2026-12-07-balance-check-design.md`):
+  `AccountCheck` (migration `20261207120000_account_checks`, additive) keeps
+  one row per comparison with the bank app: the bank's figure as typed, the
+  app's figure then, the currency, who and when; a match is the two equal,
+  worked out when read. `POST /api/accounts/[id]/checks` with
+  `{ bankBalance }` records one; with `setBalance: true` it sets the
+  account to the bank's figure and records the match, in one
+  `db.$transaction` (`recordAccountCheck()`, `src/lib/queries/account-checks.ts`).
+  The app's figure is always the server's: the balance read after
+  `lockAccountForBalanceWrite()` less `futureNet()` (entries dated after
+  now, which the bank cannot know). `openingBalanceFor()` (`balance.ts`)
+  is pure and shared with `PUT /api/accounts/[id]`, whose tests mock
+  `getAccountNetTransactions` by export, so a helper calling it from inside
+  `balance.ts` would skip the mock. `GET` lists the newest 20 (404 for
+  another household's account). Rules (status label, the 7-day flag, the
+  missing-entry prefill, reading a typed figure with a minus) are
+  `src/lib/accounts/balance-check.ts`; the block is
+  `src/components/accounts/balance-check.tsx` on the account page, and each
+  Accounts row shows `checkStatus()` from `getLatestChecks()`. "Add the
+  missing entry" opens `/transactions/new?accountId=…&type=…&amount=…`
+  (`parseAmountParam()`). The success test prints each account's last
+  check.
 - `PUT /api/transactions/[id]` edits and moves a transaction: a missing field
   keeps its value, `''` or `null` clears the description or category. A new
   `accountId` moves it only between the household's accounts of one currency
@@ -454,7 +492,13 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   real id. A 5xx is
   retried, then given up after 5; a 4xx drops the change (a tick's 404/409
   quietly, a finish's kept as a failed draft). Covers a list opened before
-  the signal dropped; opening the app with no signal is parked.
+  the signal dropped; opening the app with no signal is parked. Sign-out
+  clears every user's queue (`clearQueues()`) once the sign-out request
+  went through, after a confirm when changes still wait (`waitingChanges()`);
+  the rules are `signOutAndClear()` (`src/lib/sign-out.ts`). next-auth's
+  `signOut()` resolves even when it refused (CSRF token not verified,
+  answered `{ url: '…/signout?csrf=true' }`), so `signOutRefused()` reads
+  that answer as a failure and the queue stays.
 
 **Recipes** (spec `docs/superpowers/specs/2026-12-04-recipes-design.md`)
 
@@ -565,8 +609,7 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `RefreshOnChange` re-renders Home after a saved change and on refocus:
   a change saved in the "+" modal needs a refresh on returning, since
   `router.back()` restores the Home rendered before it (seen 2026-12-06).
-  `GET /api/transactions/totals` and `useTransactionTotals()` have no
-  caller since (parked). The landing page (`src/app/page.tsx`) and the
+  The landing page (`src/app/page.tsx`) and the
   sign-in page list only features that exist. Add a feature to them when it
   ships, not before.
 - Spending is `/transactions` (the redesign's Spending PRs):
@@ -599,7 +642,10 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `?week=` next to the filters, left out for this week. A swipe changes
   only the strip; tapping a day fetches list pages until its group
   (`id="day-YYYY-MM-DD"`) is loaded, then scrolls to it. Pointer-event
-  swipes work with a mouse in Playwright (`page.mouse`).
+  swipes work with a mouse in Playwright (`page.mouse`). A page left open
+  across Monday midnight asks the server for the new week (on refocus and
+  every minute, once per server week) and moves a strip left on the old
+  week (`followCurrentWeek()`).
 - Time zone: the phone's zone decides days and months on new screens. The
   root layout's `TimeZoneSync` keeps a `tz` cookie on
   `Intl.DateTimeFormat().resolvedOptions().timeZone` (a first visit
@@ -667,9 +713,7 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   day through `GET /api/transactions?accountId=`, the household list with
   `accountId` in `transactionListWhere()` and in the cache key
   (`infiniteListKey()`, so it never shares an entry with Spending), and
-  "Show more". It mounts `RefreshOnChange` with its own path. The
-  statistics API (`/api/accounts/[id]/statistics`) has no caller since
-  (parked).
+  "Show more". It mounts `RefreshOnChange` with its own path.
 - The transaction page, `/transactions/[id]`: server-only (no client
   component prints a date, so no hydration mismatch), the date through
   `transactionWhen()` (`src/lib/transaction-view.ts`) in the phone's zone,
@@ -678,11 +722,12 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   (`src/components/back-link.tsx`); with `back` it goes back only when
   `browserCanGoBack()` (`src/lib/nav.ts`: the Navigation API's
   `canGoBack`, which counts only this site's entries, else
-  `history.length > 1`), else to its `href`. `RefreshOnChange` counts
-  saved changes in module scope and keeps, per page, the count it last
-  showed (`pageIsStale()`), so a page `router.back()` restores after a
-  change on another page that mounts it renders again; a change saved
-  where none is mounted (Spending, Shopping) is not counted (parked).
+  `history.length > 1`), else to its `href`. `ChangeCounter`
+  (root layout) counts every successful React Query mutation, on any page;
+  `RefreshOnChange` keeps, per page, the count it last showed
+  (`pageIsStale()`), so a page `router.back()` restores after a change
+  saved elsewhere renders again. Offline-queue sends are plain `fetch`es
+  and are not counted.
 - The monthly report, `/reports` (`src/app/reports/page.tsx`, the
   redesign's Report PR; `?month=YYYY-MM` in the phone's zone from
   `parseMonth()` in `src/lib/month.ts`, `?currency=`): one currency at a

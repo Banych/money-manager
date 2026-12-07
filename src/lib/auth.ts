@@ -37,8 +37,15 @@ export const authConfig: NextAuthOptions = {
       }
       // Allows relative callback URLs
       if (url.startsWith('/')) return `${baseUrl}${url}`;
-      // Allows callback URLs on the same origin
-      else if (new URL(url).origin === baseUrl) return url;
+      // Allows callback URLs on the same origin, over http(s) only: a
+      // `blob:` URL reports its inner origin, so it would pass the check.
+      try {
+        const target = new URL(url);
+        const web = target.protocol === 'https:' || target.protocol === 'http:';
+        if (web && target.origin === baseUrl) return url;
+      } catch {
+        // Not a URL at all.
+      }
       return `${baseUrl}/dashboard`;
     },
     async jwt({ token, user, account }) {

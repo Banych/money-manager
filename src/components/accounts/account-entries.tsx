@@ -36,7 +36,7 @@ export default function AccountEntries({
     isFetchingNextPage,
     fetchNextPage,
   } = useInfiniteAllTransactions(
-    { accountId, limit: ACCOUNT_ENTRIES_LIMIT },
+    { accountId, limit: ACCOUNT_ENTRIES_LIMIT, timeZone },
     initialPage,
     Date.parse(now)
   );

@@ -26,6 +26,7 @@ import { useAccounts } from '@/hooks/useAccounts';
 import { useCreateTransaction } from '@/hooks/useTransactions';
 import { formatMoney } from '@/lib/format-money';
 import {
+  amountInputText,
   categoryForType,
   parseAmountInput,
   pickDefaultAccountId,
@@ -54,6 +55,8 @@ const triggerClass = cn('w-full data-[size=default]:h-11');
 type TransactionFormProps = {
   defaultType?: TransactionType;
   defaultAccountId?: string;
+  /** An amount to start with (the balance check's missing entry). */
+  defaultAmount?: number;
   /** The request's zone, for the date the server renders. */
   timeZone: string;
 };
@@ -61,6 +64,7 @@ type TransactionFormProps = {
 const TransactionForm = ({
   defaultType,
   defaultAccountId,
+  defaultAmount,
   timeZone,
 }: TransactionFormProps) => {
   const { data: accounts, isLoading: accountsLoading } = useAccounts();
@@ -71,8 +75,10 @@ const TransactionForm = ({
     (!accounts || accounts.length === 0) && !accountsLoading;
 
   // The amount as typed ("12," on the way to "12,50"); the form holds the
-  // parsed number. Starts empty, not at 0.
-  const [amountText, setAmountText] = useState('');
+  // parsed number. Starts empty, not at 0, unless an amount was handed in.
+  const [amountText, setAmountText] = useState(
+    defaultAmount === undefined ? '' : amountInputText(defaultAmount)
+  );
 
   const form = useForm<CreateTransactionData>({
     resolver: zodResolver(createTransactionValidator),
@@ -82,6 +88,7 @@ const TransactionForm = ({
       category: '',
       date: new Date().toISOString(),
       accountId: defaultAccountId || '',
+      ...(defaultAmount === undefined ? {} : { amount: defaultAmount }),
     },
     mode: 'onTouched',
   });
@@ -309,7 +316,9 @@ const TransactionForm = ({
                 onValueChange={(value) =>
                   field.onChange(value === NO_CATEGORY ? '' : value)
                 }
-                value={field.value}
+                // None shows as "No category", as on the edit form: it is a
+                // choice, not a field left blank.
+                value={field.value || NO_CATEGORY}
               >
                 <FormControl>
                   <SelectTrigger className={triggerClass}>

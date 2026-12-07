@@ -1,11 +1,13 @@
 import { getAuthSession } from '@/lib/auth';
-import { Prisma } from '@/generated/prisma';
+import { FinancialAccountType, Prisma } from '@/generated/prisma';
 import { db } from '@/lib/db';
 import { refusesCurrencyChange } from '@/lib/account-currency';
 import { moneyToNumber, toJsonMoney } from '@/lib/money';
 import {
+  lockAccountForDelete,
   getAccountNetTransactions,
   lockAccountForBalanceWrite,
+  openingBalanceFor,
   roundToCents,
 } from '@/lib/transactions/balance';
 import { updateAccountValidator } from '@/lib/validators/account.validator';
@@ -110,6 +112,24 @@ export async function PUT(
 
     const { balance, currency, name, type } = validatedData;
 
+    // The validator checks a negative cash balance only when the type comes
+    // with it; a balance alone is checked against the stored type.
+    if (
+      balance !== undefined &&
+      balance < 0 &&
+      type === undefined &&
+      (existingAccount.type === FinancialAccountType.CASH ||
+        existingAccount.type === FinancialAccountType.PREPAID)
+    ) {
+      return NextResponse.json(
+        {
+          error: 'Invalid data provided',
+          details: 'Cash and prepaid accounts cannot have negative balances',
+        },
+        { status: 400 }
+      );
+    }
+
     // Build update data object with only provided fields
     const updateData: Prisma.FinancialAccountUpdateInput = {};
     if (name !== undefined) updateData.name = name;
@@ -152,8 +172,7 @@ export async function PUT(
         // balance is whatever makes openingBalance + net equal it.
         const net = await getAccountNetTransactions(prisma, id, householdId);
         const current = new Prisma.Decimal(roundToCents(balance));
-        updateData.balance = current;
-        updateData.openingBalance = current.minus(net);
+        Object.assign(updateData, openingBalanceFor(current, net));
       }
 
       return prisma.financialAccount.update({
@@ -170,7 +189,12 @@ export async function PUT(
       console.error('Error updating account:', error);
     }
 
-    if (error instanceof AccountGoneError) {
+    // Gone by the lock, or (a rename alone takes no lock) by the update.
+    if (
+      error instanceof AccountGoneError ||
+      (error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2025')
+    ) {
       return NextResponse.json({ error: 'Account not found' }, { status: 404 });
     }
     if (error instanceof CurrencyLockedError) {
@@ -215,30 +239,39 @@ export async function DELETE(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const existingAccount = await db.financialAccount.findUnique({
+    const owned = await db.financialAccount.findUnique({
       where: { id, householdId: session.user.householdId },
-      select: { id: true, balance: true },
+      select: { id: true },
     });
-    if (!existingAccount) {
+    if (!owned) {
       return NextResponse.json({ error: 'Account not found' }, { status: 404 });
     }
 
-    if (!existingAccount.balance.isZero()) {
+    // The zero check and the delete under one lock: an entry created or
+    // moved in meanwhile either shows in the balance read here (409) or
+    // finds the account gone, never vanishes with it.
+    const outcome = await db.$transaction(async (tx) => {
+      const balance = await lockAccountForDelete(tx, id);
+      if (!balance) return { status: 404 as const };
+      if (!balance.isZero()) return { status: 409 as const, balance };
+      // Cascade deletes transactions via onDelete: Cascade relation
+      await tx.financialAccount.delete({ where: { id } });
+      return { status: 204 as const };
+    });
+
+    if (outcome.status === 404) {
+      return NextResponse.json({ error: 'Account not found' }, { status: 404 });
+    }
+    if (outcome.status === 409) {
       return NextResponse.json(
         {
           error: 'NonZeroBalance',
           message: 'Account balance must be zero before deletion.',
-          balance: moneyToNumber(existingAccount.balance),
+          balance: moneyToNumber(outcome.balance),
         },
         { status: 409 }
       );
     }
-
-    // Cascade deletes transactions via onDelete: Cascade relation
-    await db.financialAccount.delete({
-      where: { id },
-    });
-
     return new NextResponse(null, { status: 204 });
   } catch (error) {
     if (process.env.NODE_ENV !== 'production') {

@@ -1,6 +1,8 @@
 import type { ShoppingListItemJson } from '@/lib/queries/shopping';
 import {
   applyQueueToList,
+  clearQueues,
+  waitingChanges,
   discardFailed,
   dropLocalItem,
   EMPTY_QUEUE,
@@ -508,5 +510,65 @@ describe('loading malformed changes', () => {
       'f3',
       'q3',
     ]);
+  });
+});
+
+describe('clearQueues', () => {
+  const storageWith = (entries: Record<string, string>) => {
+    const data = new Map(Object.entries(entries));
+    return {
+      get length() {
+        return data.size;
+      },
+      key: (i: number) => [...data.keys()][i] ?? null,
+      removeItem: (k: string) => void data.delete(k),
+      data,
+    };
+  };
+
+  // Sign-out on a shared browser: no item names or amounts stay behind.
+  it("removes every user's queue and nothing else", () => {
+    const storage = storageWith({
+      [queueKey('u1')]: '{}',
+      [queueKey('u2')]: '{}',
+      'money-manager:shopping-view': 'tiles',
+    });
+    clearQueues(storage);
+    expect([...storage.data.keys()]).toEqual(['money-manager:shopping-view']);
+  });
+
+  it('does nothing without storage', () => {
+    expect(() => clearQueues(null)).not.toThrow();
+  });
+});
+
+describe('waitingChanges', () => {
+  it("counts waiting and failed changes over every user's queue", () => {
+    const data = new Map<string, string>([
+      [queueKey('u1'), JSON.stringify({ ...EMPTY_QUEUE, changes: [add] })],
+      [
+        queueKey('u2'),
+        JSON.stringify({
+          ...EMPTY_QUEUE,
+          changes: [add],
+          failed: [
+            { id: 'f1', message: 'Refused', at: add.at, shopName: 'Lidl' },
+          ],
+        }),
+      ],
+      ['money-manager:shopping-view', 'rows'],
+    ]);
+    const storage = {
+      get length() {
+        return data.size;
+      },
+      key: (i: number) => [...data.keys()][i] ?? null,
+      getItem: (k: string) => data.get(k) ?? null,
+    };
+    expect(waitingChanges(storage)).toBe(3);
+  });
+
+  it('is zero without storage', () => {
+    expect(waitingChanges(null)).toBe(0);
   });
 });

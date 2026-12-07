@@ -23,6 +23,7 @@ import {
   parseQuantityInput,
   previewCategory,
   UNIT_OPTIONS,
+  OTHER_ITEMS_LABEL,
 } from '@/lib/shopping/list-view';
 import { normalizeName } from '@/lib/shopping/names';
 import { cn } from '@/lib/utils';
@@ -274,7 +275,7 @@ export default function AddListItemForm({
             <SelectValue placeholder="Category (optional)" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={NO_CATEGORY}>No category</SelectItem>
+            <SelectItem value={NO_CATEGORY}>{OTHER_ITEMS_LABEL}</SelectItem>
             {categories.map((category) => (
               <SelectItem
                 key={category.id}

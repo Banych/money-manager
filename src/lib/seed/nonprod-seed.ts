@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@/generated/prisma';
 import { createRecipe, replaceRecipe } from '@/lib/recipes/recipes';
 import {
+  LEGACY_SEED_IDS,
   SEED_ACCOUNTS,
   SEED_KINDS,
   SEED_LIST_ITEMS,
@@ -36,12 +37,61 @@ const dayBefore = (today: Date, daysAgo: number) =>
   );
 
 /**
+ * Moves seed rows off their pre-cuid ids; the foreign keys cascade the new
+ * ids (`ON UPDATE CASCADE`). Where both ids exist (a seed from an older
+ * checkout ran after the new one), `nonprod` keeps one set: every entry
+ * still in an old account moves to its new one first (entries logged there
+ * by hand, and a renamed seed entry, keep their ids and trip links), then
+ * the old seed entries and the then-empty old accounts are deleted. Lost
+ * with them: a trip's link to a deleted old seed entry (`SetNull`), and,
+ * once the balance check is merged, a bank check on an old account
+ * (cascade). Returns the accounts the deleted entries were in, for the
+ * recompute.
+ */
+async function renameLegacyIds(client: PrismaClient): Promise<string[]> {
+  for (const { model, from, to } of LEGACY_SEED_IDS) {
+    const where = { id: to };
+    const taken =
+      model === 'account'
+        ? await client.financialAccount.findUnique({ where })
+        : await client.transaction.findUnique({ where });
+    if (taken) continue;
+    const rename = { where: { id: from }, data: { id: to } };
+    if (model === 'account') await client.financialAccount.updateMany(rename);
+    else await client.transaction.updateMany(rename);
+  }
+  const leftovers = (model: 'account' | 'transaction') =>
+    LEGACY_SEED_IDS.filter((row) => row.model === model).map((row) => row.from);
+  for (const { model, from, to } of LEGACY_SEED_IDS) {
+    if (model !== 'account') continue;
+    await client.transaction.updateMany({
+      where: { accountId: from },
+      data: { accountId: to },
+    });
+  }
+  // An old seed entry moved in the app to another account leaves it here;
+  // that account is recomputed with the seed's.
+  const deletedFrom = await client.transaction.findMany({
+    where: { id: { in: leftovers('transaction') } },
+    select: { accountId: true },
+  });
+  await client.transaction.deleteMany({
+    where: { id: { in: leftovers('transaction') } },
+  });
+  await client.financialAccount.deleteMany({
+    where: { id: { in: leftovers('account') } },
+  });
+  return deletedFrom.map((row) => row.accountId);
+}
+
+/**
  * Writes the seed rows (`seed-data.ts`) into the only household, safely
  * again and again: accounts and transactions are upserted by their fixed
  * ids (dates move with `today`) and their balances recomputed; kinds are
  * found or created by name; list items are found by `clientId` and reset,
  * or replaced when a trip took them; recipes are found by name and
- * replaced. Nothing that is not the seed's is changed or deleted.
+ * replaced. Nothing that is not the seed's is changed or deleted, except
+ * what `renameLegacyIds()` moves off an old seed account.
  *
  * Runs on the client itself, never in one transaction: the kind and recipe
  * helpers re-read after a unique violation, which an aborted transaction
@@ -71,6 +121,19 @@ export async function seedNonprod(
   const author = users[0].id;
   const partner = users[1]?.id ?? null;
 
+  const emptiedAccounts = await renameLegacyIds(client);
+
+  // A seed entry moved to another account in the app goes back below; that
+  // account's balance is recomputed too, or it keeps the entry's amount.
+  const movedFrom = await client.transaction.findMany({
+    where: { id: { in: SEED_TRANSACTIONS.map((row) => row.id) } },
+    select: { accountId: true },
+  });
+  const seedAccountIds = new Set(SEED_ACCOUNTS.map((account) => account.id));
+  const otherAccounts = [
+    ...new Set([...movedFrom.map((row) => row.accountId), ...emptiedAccounts]),
+  ].filter((id) => !seedAccountIds.has(id));
+
   for (const account of SEED_ACCOUNTS) {
     const { id, ...fields } = account;
     await client.financialAccount.upsert({
@@ -95,9 +158,9 @@ export async function seedNonprod(
       update: data,
     });
   }
-  for (const account of SEED_ACCOUNTS) {
+  for (const accountId of [...seedAccountIds, ...otherAccounts]) {
     await client.$transaction((tx) =>
-      recomputeAccountBalance(tx, account.id, householdId)
+      recomputeAccountBalance(tx, accountId, householdId)
     );
   }
 

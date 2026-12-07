@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TransactionType } from '@/generated/prisma';
 import {
+  AMOUNT_FORMAT_MESSAGE,
   createTransactionValidator,
   editTransactionValidator,
 } from '@/lib/validators/transaction.validator';
@@ -61,7 +62,7 @@ describe('createTransactionValidator', () => {
       ...validTransaction,
       amount: '12.50',
     });
-    expect(result.error?.issues[0].message).toBe('Amount must be a number');
+    expect(result.error?.issues[0].message).toBe(AMOUNT_FORMAT_MESSAGE);
   });
 
   it('rejects a missing amount', () => {
