@@ -7,8 +7,6 @@ import {
   nextListPage,
   type SpendingFilters,
 } from '@/lib/spending';
-import { TransactionWithAccount } from '@/lib/db';
-import { TransactionTotals } from '@/lib/transactions/totals';
 import {
   CreateTransactionData,
   EditTransactionData,
