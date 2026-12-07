@@ -34,7 +34,9 @@ export async function GET(
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
     return NextResponse.json(toJsonMoney(transaction));
-  } catch {
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.error('Error fetching transaction:', error);
     return NextResponse.json(
       { error: 'Failed to fetch transaction' },
       { status: 500 }
@@ -167,6 +169,8 @@ export async function PUT(
         { status: 400 }
       );
     }
+    // eslint-disable-next-line no-console
+    console.error('Error updating transaction:', error);
     return NextResponse.json(
       { error: 'Failed to update transaction' },
       { status: 500 }
@@ -203,6 +207,8 @@ export async function DELETE(
     if (error instanceof Error && error.message === 'NOT_FOUND') {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
+    // eslint-disable-next-line no-console
+    console.error('Error deleting transaction:', error);
     return NextResponse.json(
       { error: 'Failed to delete transaction' },
       { status: 500 }

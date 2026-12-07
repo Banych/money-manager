@@ -5,7 +5,7 @@ import { formatMoney } from '@/lib/format-money';
 /**
  * The amount typed into the add-transaction form, as the validator wants it:
  * undefined while empty ("Amount is required"), NaN when it is not a number
- * ("Amount must be a number"). A decimal comma counts as a point, since a
+ * (`AMOUNT_FORMAT_MESSAGE`). A decimal comma counts as a point, since a
  * phone's decimal keypad shows a comma in many locales. More than two
  * decimals is NaN too: "1,234" is more likely a thousands separator than
  * 1.234, and the server would round it to 1.23 without a word.
@@ -24,6 +24,19 @@ export const parseAmountInput = (text: string): number | undefined => {
  */
 export const parseEditAmountInput = (text: string): number =>
   parseAmountInput(text) ?? Number.NaN;
+
+/**
+ * An amount handed to the add form in its URL (`?amount=3.20`, the balance
+ * check's "Add the missing entry"): a positive number with at most two
+ * decimals, else nothing, so a hand-made URL cannot prefill junk.
+ */
+export const parseAmountParam = (
+  value: string | undefined
+): number | undefined => {
+  if (!value || !/^\d+(\.\d{1,2})?$/.test(value)) return undefined;
+  const amount = Number(value);
+  return amount > 0 ? amount : undefined;
+};
 
 /** The edit form's starting text for a saved amount: "12.30", not "12.3". */
 export const amountInputText = (amount: number): string => amount.toFixed(2);

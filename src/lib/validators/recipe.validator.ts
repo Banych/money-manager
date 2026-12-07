@@ -60,7 +60,8 @@ export const recipeValidator = z.object({
     .string()
     .max(5000, 'Method must be at most 5,000 characters')
     .nullish()
-    .transform((value) => (value ? value : null)),
+    // Only spaces is no method, as the form sends it.
+    .transform((value) => (value?.trim() ? value : null)),
   ingredients: z
     .array(ingredient)
     .min(1, 'Add at least one ingredient')

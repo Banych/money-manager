@@ -5,6 +5,7 @@ import {
   parseEditAmountInput,
   LAST_ENTRY_KEY,
   parseAmountInput,
+  parseAmountParam,
   pickDefaultAccountId,
   readLastEntry,
   rememberEntry,
@@ -202,4 +203,21 @@ describe('transactionAddedMessage', () => {
       'Income of €1,234.50 added.'
     );
   });
+});
+
+describe('parseAmountParam', () => {
+  it.each([
+    ['3.2', 3.2],
+    ['3.20', 3.2],
+    ['12', 12],
+  ])('reads %s as %s', (value, amount) => {
+    expect(parseAmountParam(value)).toBe(amount);
+  });
+
+  it.each([undefined, '', '3.205', '-1', '0', '0.00', '1,5', 'abc', '1e3'])(
+    'refuses %j',
+    (value) => {
+      expect(parseAmountParam(value)).toBeUndefined();
+    }
+  );
 });

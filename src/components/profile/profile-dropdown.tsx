@@ -8,12 +8,31 @@ import {
 } from '@/components/ui/dropdown-menu';
 import UserAvatar from '@/components/user-avatar';
 import { User } from '@/generated/prisma';
+import { clearQueues, waitingChanges } from '@/lib/shopping/offline-queue';
+import { signOutAndClear } from '@/lib/sign-out';
+import { toast } from 'sonner';
 import { signOut } from 'next-auth/react';
 import { FC } from 'react';
 
 type Props = {
   user: Pick<User, 'image' | 'name' | 'email'>;
 };
+
+/** The rules (confirm, clear only after a sign-out that went through) are `signOutAndClear()`. */
+function signOutHere(callbackUrl: string) {
+  return signOutAndClear({
+    waiting: () => waitingChanges(window.localStorage),
+    confirm: (message) => window.confirm(message),
+    signOut: () => signOut({ callbackUrl, redirect: false }),
+    clear: () => clearQueues(window.localStorage),
+    navigate: (url) => {
+      window.location.href = url;
+    },
+    failed: () => {
+      toast.error('Could not sign out. Check the connection and try again.');
+    },
+  });
+}
 
 const ProfileDropdown: FC<Props> = ({ user }) => {
   return (
@@ -80,7 +99,7 @@ const ProfileDropdown: FC<Props> = ({ user }) => {
               typeof window !== 'undefined'
                 ? `${window.location.origin}/auth/signin`
                 : '/auth/signin';
-            signOut({ callbackUrl });
+            void signOutHere(callbackUrl);
           }}
           className="text-destructive hover:text-destructive focus:text-destructive cursor-pointer"
         >
