@@ -17,7 +17,7 @@ const transactionDate = z.iso.datetime({
 });
 
 /** A transaction date no later than the server's clock plus the tolerance. */
-const pastTransactionDate = transactionDate.refine(
+export const pastTransactionDate = transactionDate.refine(
   (date) => Date.parse(date) <= Date.now() + FUTURE_DATE_TOLERANCE_MS,
   { message: 'Date cannot be in the future' }
 );
@@ -48,17 +48,18 @@ const MIN_AMOUNT = 0.01;
 export const AMOUNT_FORMAT_MESSAGE =
   'Enter an amount like 12.50, with at most two decimals';
 
+/** A new entry's amount; a transfer's amounts follow the same rules. */
+export const amountSchema = z
+  .number({
+    error: (issue) =>
+      issue.input === undefined ? 'Amount is required' : AMOUNT_FORMAT_MESSAGE,
+  })
+  .positive('Amount must be greater than zero')
+  .min(MIN_AMOUNT, 'Amount must be at least 0.01')
+  .max(1000000, 'Amount cannot exceed 1,000,000');
+
 export const createTransactionValidator = z.object({
-  amount: z
-    .number({
-      error: (issue) =>
-        issue.input === undefined
-          ? 'Amount is required'
-          : AMOUNT_FORMAT_MESSAGE,
-    })
-    .positive('Amount must be greater than zero')
-    .min(MIN_AMOUNT, 'Amount must be at least 0.01')
-    .max(1000000, 'Amount cannot exceed 1,000,000'),
+  amount: amountSchema,
   description: z
     .string()
     .min(1, 'Description must be at least 1 character')
