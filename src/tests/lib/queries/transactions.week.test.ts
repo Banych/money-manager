@@ -44,6 +44,9 @@ describe('getWeekTotals', () => {
             type: TransactionType.EXPENSE,
             category: 'Food & Groceries',
             description: { contains: 'lidl', mode: 'insensitive' },
+            // Through the list's where: the strip's type is always set.
+            transferOut: { is: null },
+            transferIn: { is: null },
           },
           {
             date: {

@@ -79,6 +79,8 @@ describe('getTransactionTotals', () => {
     expect(args.where).toEqual({
       account: { householdId: 'household-1' },
       date: { gte: from, lte: to },
+      transferOut: { is: null },
+      transferIn: { is: null },
     });
     expect(args).not.toHaveProperty('take');
     expect(accountFindMany).toHaveBeenCalledWith({
@@ -180,6 +182,8 @@ describe('getCategoryTotals', () => {
     expect(args.where).toEqual({
       account: { householdId: 'household-1' },
       date: { gte: from, lte: to },
+      transferOut: { is: null },
+      transferIn: { is: null },
     });
     expect(args).not.toHaveProperty('take');
     expect(accountFindMany).toHaveBeenCalledWith({
