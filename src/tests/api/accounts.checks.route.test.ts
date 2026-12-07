@@ -147,6 +147,22 @@ describe('POST /api/accounts/[id]/checks', () => {
     expect(update).not.toHaveBeenCalled();
   });
 
+  it('locks the account for a plain check too', async () => {
+    stored('10.00');
+    groupBy.mockResolvedValue([]);
+
+    await post({ bankBalance: 10 });
+
+    expect(lockAccountForBalanceWrite).toHaveBeenCalledWith(
+      tx,
+      accountId,
+      'household-1'
+    );
+    expect(lockAccountForBalanceWrite.mock.invocationCallOrder[0]).toBeLessThan(
+      findUnique.mock.invocationCallOrder[0]
+    );
+  });
+
   it('records a mismatch with its difference in Decimal', async () => {
     stored('546.07');
     groupBy.mockResolvedValueOnce([]);

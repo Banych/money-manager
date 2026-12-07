@@ -109,6 +109,7 @@ export default async function AccountPage({ params }: AccountPageProps) {
 
         <BalanceCheck
           accountId={account.id}
+          balance={account.balance}
           checks={checks}
           timeZone={timeZone}
           now={now.toISOString()}

@@ -32,11 +32,14 @@ import { useId, useState } from 'react';
  */
 export default function BalanceCheck({
   accountId,
+  balance,
   checks,
   timeZone,
   now,
 }: {
   accountId: string;
+  /** The stored balance this render shows. */
+  balance: number;
   /** Newest first, from the server. */
   checks: AccountCheckJson[];
   timeZone: string;
@@ -46,7 +49,19 @@ export default function BalanceCheck({
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<AccountCheckJson | null>(null);
+  const [saved, setSaved] = useState<{
+    check: AccountCheckJson;
+    /** The balance it was made against; null for a balance fix. */
+    balance: number | null;
+  } | null>(null);
+  // A check's result stays while the balance it was made against does: once
+  // an entry is added (the missing one, say) the gap it shows is stale.
+  const result =
+    saved && (saved.balance === null || saved.balance === balance)
+      ? saved.check
+      : null;
+  const setResult = (check: AccountCheckJson | null, fix = false) =>
+    setSaved(check && { check, balance: fix ? null : balance });
   const [confirming, setConfirming] = useState(false);
   const record = useRecordCheck(accountId);
   const fieldId = useId();
@@ -81,7 +96,7 @@ export default function BalanceCheck({
       { bankBalance: result.bankBalance, setBalance: true },
       {
         onSuccess: (check) => {
-          setResult(check);
+          setResult(check, true);
           setConfirming(false);
         },
         onError: (e) => {
