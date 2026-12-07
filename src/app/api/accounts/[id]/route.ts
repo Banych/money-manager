@@ -256,6 +256,15 @@ export async function DELETE(
       if (!balance.isZero()) return { status: 409 as const, balance };
       // Cascade deletes transactions via onDelete: Cascade relation
       await tx.financialAccount.delete({ where: { id } });
+      // Each transfer side among them set its key to null (SetNull); a
+      // transfer whose other side was already gone has nothing left.
+      await tx.transfer.deleteMany({
+        where: {
+          householdId: session.user.householdId,
+          outId: null,
+          inId: null,
+        },
+      });
       return { status: 204 as const };
     });
 

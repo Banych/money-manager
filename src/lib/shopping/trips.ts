@@ -120,9 +120,17 @@ export async function finishTrip(
         if (!locked) throw new ShoppingNotFoundError('Expense not found');
         const expense = await tx.transaction.findUnique({
           where: { id: payment.transactionId },
-          select: { type: true, shoppingTrip: { select: { id: true } } },
+          select: {
+            type: true,
+            shoppingTrip: { select: { id: true } },
+            // An expense side is a transfer's out side.
+            transferOut: { select: { id: true } },
+          },
         });
         if (!expense) throw new ShoppingNotFoundError('Expense not found');
+        if (expense.transferOut) {
+          throw new ShoppingConflictError('A transfer cannot pay for a trip');
+        }
         if (expense.type !== TransactionType.EXPENSE) {
           throw new ShoppingInvalidError('Only an expense can pay for a trip');
         }

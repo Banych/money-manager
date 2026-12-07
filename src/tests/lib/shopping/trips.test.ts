@@ -350,6 +350,24 @@ describe('finishTrip, attaching an expense', () => {
     );
   });
 
+  it('refuses the out side of a transfer, creating nothing', async () => {
+    tx.transaction.findUnique.mockResolvedValue({
+      type: 'EXPENSE',
+      shoppingTrip: null,
+      transferOut: { id: 't1' },
+    });
+
+    await expect(
+      finishTrip(db, { ...base, input: { shopId: 'shop-1', payment: attach } })
+    ).rejects.toEqual(
+      new ShoppingConflictError('A transfer cannot pay for a trip')
+    );
+    expect(tx.transaction.findUnique.mock.calls[0][0].select).toMatchObject({
+      transferOut: { select: { id: true } },
+    });
+    expect(tx.shoppingTrip.create).not.toHaveBeenCalled();
+  });
+
   it('refuses an expense another trip already has', async () => {
     tx.transaction.findUnique.mockResolvedValue({
       type: 'EXPENSE',

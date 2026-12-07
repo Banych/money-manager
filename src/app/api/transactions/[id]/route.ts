@@ -11,6 +11,35 @@ import {
 import { editTransactionValidator } from '@/lib/validators/transaction.validator';
 import { NextRequest, NextResponse } from 'next/server';
 import { z, ZodError } from 'zod';
+import type { Prisma } from '@/generated/prisma';
+
+/** The entry is one side of a transfer: edit or delete the transfer. */
+class TransferSideError extends Error {
+  constructor(readonly transferId: string) {
+    super('TRANSFER_SIDE');
+  }
+}
+
+/**
+ * Refuse a transfer side, under the row lock the caller holds (a transfer
+ * write locks its sides first too, so the answer cannot go stale).
+ */
+async function refuseTransferSide(
+  prisma: Prisma.TransactionClient,
+  id: string
+) {
+  const transfer = await prisma.transfer.findFirst({
+    where: { OR: [{ outId: id }, { inId: id }] },
+    select: { id: true },
+  });
+  if (transfer) throw new TransferSideError(transfer.id);
+}
+
+const transferSideResponse = (error: TransferSideError) =>
+  NextResponse.json(
+    { error: 'TransferSide', transferId: error.transferId },
+    { status: 409 }
+  );
 
 export async function GET(
   _req: NextRequest,
@@ -73,6 +102,7 @@ export async function PUT(
       if (!existing) {
         throw new Error('NOT_FOUND');
       }
+      await refuseTransferSide(prisma, id);
 
       // An expense that pays for a shopping trip stays an expense: the
       // receipt and the price comparisons read it as what was paid. Checked
@@ -146,6 +176,7 @@ export async function PUT(
         { status: 400 }
       );
     }
+    if (error instanceof TransferSideError) return transferSideResponse(error);
     if (error instanceof Error && error.message === 'NOT_FOUND') {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
@@ -196,6 +227,7 @@ export async function DELETE(
       if (!existing) {
         throw new Error('NOT_FOUND');
       }
+      await refuseTransferSide(prisma, id);
       // Locked and checked above, so the id alone identifies the row.
       await prisma.transaction.delete({ where: { id } });
       await recomputeAccountBalance(prisma, existing.accountId, householdId);
@@ -204,6 +236,7 @@ export async function DELETE(
 
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
+    if (error instanceof TransferSideError) return transferSideResponse(error);
     if (error instanceof Error && error.message === 'NOT_FOUND') {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }

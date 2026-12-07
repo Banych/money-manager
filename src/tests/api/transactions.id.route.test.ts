@@ -10,6 +10,7 @@ const {
   recomputeAccountBalance,
   findFirst,
   tripFind,
+  transferFind,
   calls,
 } = vi.hoisted(() => {
   const calls: string[] = [];
@@ -24,6 +25,7 @@ const {
     recomputeAccountBalance: vi.fn(),
     findFirst: vi.fn(),
     tripFind: vi.fn(),
+    transferFind: vi.fn(),
   };
 });
 
@@ -40,6 +42,7 @@ const prisma = {
   transaction: { update, delete: remove },
   financialAccount: { findMany },
   shoppingTrip: { findFirst: tripFind },
+  transfer: { findFirst: transferFind },
 };
 vi.mock('@/lib/db', () => ({
   db: {
@@ -96,6 +99,62 @@ beforeEach(() => {
     { id: 'acc-b', currency: 'EUR' },
   ]);
   tripFind.mockResolvedValue(null);
+  transferFind.mockResolvedValue(null);
+});
+
+describe('a transfer side through the entry routes', () => {
+  const del = () =>
+    DELETE(
+      new Request(`http://localhost/api/transactions/${transactionId}`, {
+        method: 'DELETE',
+      }) as never,
+      { params: Promise.resolve({ id: transactionId }) }
+    );
+
+  beforeEach(() => {
+    transferFind.mockImplementation(async () => {
+      calls.push('check:transfer');
+      return { id: 't1' };
+    });
+  });
+
+  it.each([
+    ['an amount', { amount: 5 }],
+    ['a move', { accountId: 'acc-a' }],
+    ['a type', { type: 'INCOME' }],
+    ['a note', { description: 'x' }],
+  ])(
+    'answers 409 TransferSide to %s, checked under the row lock',
+    async (_what, body) => {
+      const response = await putJson(body);
+
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({
+        error: 'TransferSide',
+        transferId: 't1',
+      });
+      expect(transferFind).toHaveBeenCalledWith({
+        where: { OR: [{ outId: transactionId }, { inId: transactionId }] },
+        select: { id: true },
+      });
+      expect(calls).toEqual(['lock:tx', 'check:transfer']);
+      expect(update).not.toHaveBeenCalled();
+      expect(recomputeAccountBalance).not.toHaveBeenCalled();
+    }
+  );
+
+  it('answers 409 TransferSide to a delete, deleting nothing', async () => {
+    const response = await del();
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({
+      error: 'TransferSide',
+      transferId: 't1',
+    });
+    expect(calls).toEqual(['lock:tx', 'check:transfer']);
+    expect(remove).not.toHaveBeenCalled();
+    expect(recomputeAccountBalance).not.toHaveBeenCalled();
+  });
 });
 
 describe('PUT /api/transactions/[id]', () => {

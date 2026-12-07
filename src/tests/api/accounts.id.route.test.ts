@@ -13,7 +13,9 @@ const {
   txFindFirst,
   lockAccountForDelete,
   txDelete,
+  txTransferDeleteMany,
 } = vi.hoisted(() => ({
+  txTransferDeleteMany: vi.fn(),
   lockAccountForDelete: vi.fn(),
   txDelete: vi.fn(),
   getAuthSession: vi.fn(),
@@ -37,6 +39,7 @@ vi.mock('@/lib/transactions/balance', async (importOriginal) => ({
 const prisma = {
   financialAccount: { update, findUnique: txFindUnique, delete: txDelete },
   transaction: { findFirst: txFindFirst },
+  transfer: { deleteMany: txTransferDeleteMany },
 };
 vi.mock('@/lib/db', () => ({
   db: {
@@ -269,6 +272,20 @@ describe('DELETE /api/accounts/[id]', () => {
     );
   });
 
+  it('deletes the transfers left with no side, in the same transaction', async () => {
+    lockAccountForDelete.mockResolvedValue(D('0.00'));
+
+    expect((await del()).status).toBe(204);
+    // The delete's SetNull cascade cleared this account's sides; a transfer
+    // whose other side was already gone has nothing left.
+    expect(txTransferDeleteMany).toHaveBeenCalledWith({
+      where: { householdId: 'household-1', outId: null, inId: null },
+    });
+    expect(txDelete.mock.invocationCallOrder[0]).toBeLessThan(
+      txTransferDeleteMany.mock.invocationCallOrder[0]
+    );
+  });
+
   // An entry created or moved in before the lock shows in its balance.
   it('answers 409 with the locked balance as a number when it is not zero', async () => {
     lockAccountForDelete.mockResolvedValue(D('-0.01'));
@@ -278,6 +295,7 @@ describe('DELETE /api/accounts/[id]', () => {
     expect(response.status).toBe(409);
     expect((await response.json()).balance).toBe(-0.01);
     expect(txDelete).not.toHaveBeenCalled();
+    expect(txTransferDeleteMany).not.toHaveBeenCalled();
   });
 
   it("answers 404 for another household's account without locking", async () => {
