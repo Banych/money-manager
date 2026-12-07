@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -149,6 +150,10 @@ const EditAccountForm: FC<EditAccountFormProps> = ({
                     disabled={isUpdateAccountPending}
                   />
                 </FormControl>
+                <FormDescription>
+                  What the account holds now. Entries stay as they are: the
+                  opening balance changes to match.
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             )}
