@@ -41,11 +41,12 @@ const zTransactionType = z.enum(TransactionType);
 const MIN_AMOUNT = 0.01;
 
 /**
- * A refused amount: the forms read "1,234" or "12.345" as more than two
- * decimals, so the message says what is allowed rather than "not a number".
+ * A refused or empty amount: the forms read "1,234" or "12.345" as more than
+ * two decimals, so the message says what is allowed rather than "not a
+ * number". It also reads right for an emptied edit field (NaN as well).
  */
 export const AMOUNT_FORMAT_MESSAGE =
-  'Enter an amount like 12.50: at most two decimals, no thousands separator';
+  'Enter an amount like 12.50, with at most two decimals';
 
 export const createTransactionValidator = z.object({
   amount: z
