@@ -31,7 +31,7 @@
 
 1. **An entry dated after now** (an import's row, or an entry inside the validator's tolerance): the app's figure leaves it out, and the balance fix sets `balance` to the bank figure plus that entry's effect. → Task 2 `futureNet` tests, Task 4 route test "sets the balance with a future entry".
 2. **Another household's account id** on `GET`, `POST` and the balance fix: 404, nothing written. → Task 4.
-3. **A new entry landing during the balance fix:** the lock is taken before the net is read, so the fix and the entry run one after the other. → Task 4 test "takes the lock before reading the net".
+3. **A new entry landing during the balance fix:** the lock is taken before the net is read, so the fix and the entry run one after the other. → Task 4 test "takes the lock before reading the balance and the sums".
 4. **The bank figure as typed on a phone:** "1.234,56" is refused (not read as 1.23456), "-45,10" for a credit card is accepted, "" is refused, and a figure past ±1,000,000,000 answers 400. → Task 3 `parseBankFigure` tests, Task 4 validator test.
 5. **An account with checks in a currency it no longer has** (a currency change on an account with no entries): the status and history show each check in its stored `currency`. → Task 3 `checkStatus` test "formats in the check's currency".
 
@@ -64,7 +64,7 @@
 - [ ] **Step 2: Run it.** `yarn test src/tests/lib/account-checks-migration.test.ts` → FAIL (no file).
 - [ ] **Step 3: Write the schema and the migration.**
   - Edit the schema.
-  - Make the SQL offline, never from the shared database: `git show origin/master:prisma/schema.prisma > $SCRATCH/old.prisma`, then `yarn prisma migrate diff --from-schema-datamodel $SCRATCH/old.prisma --to-schema-datamodel prisma/schema.prisma --script`. The output may hold only the new table, its keys and its index. Never run `migrate dev`: it would drop the shopping and recipes expression indexes.
+  - Make the SQL offline, never from the shared database: `git show origin/master:prisma/schema.prisma > /tmp/claude-1000/s/322197572122/scratchpad/old.prisma`, then `yarn prisma migrate diff --from-schema-datamodel /tmp/claude-1000/s/322197572122/scratchpad/old.prisma --to-schema-datamodel prisma/schema.prisma --script`. The output may hold only the new table, its keys and its index. Never run `migrate dev`: it would drop the shopping and recipes expression indexes.
   - Then `yarn prisma generate`.
 - [ ] **Step 4: Write the checks script,** in the style of `20261206120000_drop_purchase_line_list_item.cjs`. It is read-only and runs in one transaction.
   - "before": the table does not exist.
@@ -135,7 +135,7 @@
 - `getLatestChecks(householdId): Promise<Map<string, CheckSummary>>`: one `accountCheck.findMany({ where: { householdId }, distinct: ['accountId'], orderBy: [{ accountId: 'asc' }, { checkedAt: 'desc' }], include: { user: authorSelect } })`.
 - Route `POST` → 201 with `AccountCheckJson`, or 404 on `null`. `GET` → 200 with `AccountCheckJson[]`, or 404 on `null`. Errors follow `src/app/api/accounts/[id]/route.ts`: 400 for malformed JSON and for validation, 500 logged with `console.error`.
 
-**Test mocks:** `@/lib/auth`, and `@/lib/db` with `$transaction` calling back a fake tx that has `financialAccount.{findUnique,update,findFirst}`, `transaction.groupBy` and `accountCheck.{create,findMany}`. In `@/lib/transactions/balance`, mock **only** `lockAccountForBalanceWrite` (through `importOriginal`), so `futureNet`, `getAccountNetTransactions` and `openingBalanceFor` really run. Feed `groupBy` one `mockResolvedValueOnce` per call, in order.
+**Test mocks:** `@/lib/auth`, and `@/lib/db` exposing `financialAccount.findFirst` and `accountCheck.findMany` on `db` itself (as `transactions.id.route.test.ts` does), with `$transaction` calling back a fake tx that has `financialAccount.{findUnique,update,findFirst}`, `transaction.groupBy` and `accountCheck.{create,findMany}`. In `@/lib/transactions/balance`, mock **only** `lockAccountForBalanceWrite` (through `importOriginal`), so `futureNet`, `getAccountNetTransactions` and `openingBalanceFor` really run. Feed `groupBy` one `mockResolvedValueOnce` per call, in order.
 
 - [ ] **Step 1: Failing route tests:**
   - "answers 401 signed out" (GET and POST).
@@ -158,9 +158,9 @@
 
 **Interfaces:**
 
-- Consumes `checkStatus`, `checkDifference`, `missingEntryPrefill` and `parseBankFigure` (Task 3), the routes (Task 4), and `getAccountChecks` for the server's first render.
+- Consumes `checkStatus`, `missingEntryPrefill` and `parseBankFigure` (Task 3), with the difference read from `AccountCheckJson.difference`, the routes (Task 4), and `getAccountChecks` for the server's first render.
 - `useAccountChecks(accountId, initial)` and `useRecordCheck(accountId)`, with keys `accountChecksKeys` exported from the hook file. A success invalidates `accountsKeys.all` and the checks, and calls `router.refresh()`.
-- `parseAmountParam(value: string | undefined): number | undefined` in `src/lib/transaction-entry.ts`: a positive number with at most 2 decimals, else undefined. Both new-entry pages pass `defaultAmount` to `TransactionForm`, which seeds `amountText` and the form's `amount`.
+- `parseAmountParam(value: string | undefined): number | undefined` in `src/lib/transaction-entry.ts`: a positive number with at most 2 decimals, else undefined. Both new-entry pages add `amount?: string` to their `searchParams` type and pass `defaultAmount` to `TransactionForm`, which seeds `amountText` and the form's `amount`.
 
 - [ ] **Step 1: Failing test** for `parseAmountParam`: `"3.2"` → 3.2, `"3.205"` → undefined, `"-1"` → undefined, `undefined` → undefined.
 - [ ] **Step 2: Run** → FAIL, **Step 3:** implement, **Step 4:** run → PASS.
@@ -191,7 +191,7 @@
 **Interfaces:**
 
 - `HouseholdFigures` gains `checks: { accountId: string; checkedAt: Date; bankBalance: Prisma.Decimal; appBalance: Prisma.Decimal; by: string }[]`, the newest per account.
-- `readSuccessTest` adds one read: `accountCheck.findMany({ distinct: ['accountId'], orderBy: [{ accountId: 'asc' }, { checkedAt: 'desc' }], select: {…, householdId, user: authorSelect} })`.
+- `readSuccessTest` adds one read: `accountCheck.findMany({ distinct: ['accountId'], orderBy: [{ accountId: 'asc' }, { checkedAt: 'desc' }], select: {…, householdId, userId, user: authorSelect} })`.
   - Checks are split per household like the accounts, and `by` is `authorName(user) ?? user id`.
   - It stays read-only, inside the script's transaction.
 - The numbers table gains a `last bank check` column: `2026-12-09 Vlad bank 549.27 app 549.27 ok`, `… OFF BY 3.20`, or `never`. The date is in the script's `--tz`.
