@@ -46,6 +46,7 @@ model Household {
   purchaseLines     PurchaseLine[]
   recipes           Recipe[]
   accountChecks     AccountCheck[]
+  transfers         Transfer[]
 }
 
 model User {
@@ -69,6 +70,7 @@ model User {
   tripsCreated      ShoppingTrip[]     @relation("TripCreatedBy")
   recipesCreated    Recipe[]           @relation("RecipeCreatedBy")
   accountChecks     AccountCheck[]
+  transfers         Transfer[]
 }
 
 model Account {
@@ -144,6 +146,10 @@ model Transaction {
   updatedAt    DateTime         @updatedAt
   // The shopping trip this expense paid for, if any (shopping spec).
   shoppingTrip ShoppingTrip?
+  // Set when this entry is a side of a transfer between two accounts
+  // (transfers spec); see src/lib/transactions/transfer-side.ts.
+  transferOut  Transfer?        @relation("TransferOut")
+  transferIn   Transfer?        @relation("TransferIn")
 
   @@index([accountId, date])
   @@index([userId, date])
@@ -169,6 +175,26 @@ model AccountCheck {
   currency    String
 
   @@index([accountId, checkedAt])
+}
+
+// Money moved between two of the household's accounts: an EXPENSE side on
+// one, an INCOME side on the other (transfers spec). A side's key is set to
+// null when its account is deleted, so the other side stays a transfer
+// side; a transfer with both sides gone is deleted with the account.
+model Transfer {
+  id          String       @id @default(cuid())
+  householdId String
+  household   Household    @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  // Who recorded it.
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outId       String?      @unique
+  outSide     Transaction? @relation("TransferOut", fields: [outId], references: [id], onDelete: SetNull)
+  inId        String?      @unique
+  inSide      Transaction? @relation("TransferIn", fields: [inId], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
+
+  @@index([householdId])
 }
 
 // Shopping list, receipts and price history
