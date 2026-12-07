@@ -377,9 +377,7 @@ describe('lockAccountForDelete', () => {
     const accountSql = (accountStrings as string[]).join('?');
     expect(accountSql).toContain('FROM "FinancialAccount"');
     // FOR UPDATE, not FOR NO KEY UPDATE: the row is deleted next.
-    expect(accountSql).toMatch(
-      /[^Y] FOR UPDATE|^\s*SELECT[\s\S]*\n\s*FOR UPDATE/
-    );
+    expect(accountSql).toMatch(/FOR UPDATE\s*$/);
     expect(accountSql).not.toContain('NO KEY');
     expect(accountValues).toEqual([accountId]);
   });
