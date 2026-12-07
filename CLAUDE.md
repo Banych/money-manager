@@ -330,6 +330,23 @@ Paths are relative to the repository root.
   missing entry" opens `/transactions/new?accountId=…&type=…&amount=…`
   (`parseAmountParam()`). The success test prints each account's last
   check.
+- Transfers (spec `docs/superpowers/specs/2026-12-07-transfers-design.md`,
+  plan `docs/superpowers/plans/2026-12-07-transfers.md`; split into A1, the
+  table and the exclusions, then A2, the writes and routes): `Transfer`
+  (migration `20261208120000_transfers`, additive) links an EXPENSE side
+  (`outId`) and an INCOME side (`inId`), plain `Transaction` rows with
+  category null; each key goes null when its entry is deleted, so the other
+  side stays a side. "Is a side" is spelled only through
+  `src/lib/transactions/transfer-side.ts` (`notTransferSide`,
+  `isTransferSide`, `notTransferInSide`; no `db` import, the success test
+  loads it through jiti). Household-wide figures leave sides out: a type
+  filter in `transactionListWhere()`, the household day totals (the pair
+  appended last to `AND`, so `AND[0]` stays the list's where),
+  `getTransactionTotals()`, `getCategoryTotals()`, Home's latest entries
+  (`excludeTransfers`), the trip-attachable expenses; the habit count takes
+  out sides only. An account's own figures and every balance path count
+  them. List rows carry `transfer` (`toListTransfer()`). A new
+  household-wide total needs the same condition.
 - `PUT /api/transactions/[id]` edits and moves a transaction: a missing field
   keeps its value, `''` or `null` clears the description or category. A new
   `accountId` moves it only between the household's accounts of one currency
