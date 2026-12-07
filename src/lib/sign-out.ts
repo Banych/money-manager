@@ -57,7 +57,7 @@ export async function signOutAndClear(
     steps.failed();
     return 'failed';
   }
-  if (signOutRefused(url)) {
+  if (typeof url !== 'string' || signOutRefused(url)) {
     steps.failed();
     return 'failed';
   }

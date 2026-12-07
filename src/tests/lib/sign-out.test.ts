@@ -55,6 +55,7 @@ describe('signOutAndClear', () => {
   it('signs out after a confirm when changes wait', async () => {
     const { s, order } = steps({ waiting: vi.fn(() => 1) });
     await expect(signOutAndClear(s)).resolves.toBe('signed-out');
+    expect(s.confirm).toHaveBeenCalledOnce();
     expect(order.slice(0, 2)).toEqual(['signOut', 'clear']);
   });
 
@@ -83,6 +84,14 @@ describe('signOutAndClear', () => {
     expect(s.navigate).not.toHaveBeenCalled();
     expect(s.failed).toHaveBeenCalledOnce();
   });
+});
+
+it('keeps the queue when the answer has no url', async () => {
+  const { s } = steps({
+    signOut: vi.fn(async () => ({}) as { url: string }),
+  });
+  await expect(signOutAndClear(s)).resolves.toBe('failed');
+  expect(s.clear).not.toHaveBeenCalled();
 });
 
 describe('signOutRefused', () => {
