@@ -5,7 +5,7 @@ import { formatMoney } from '@/lib/format-money';
 /**
  * The amount typed into the add-transaction form, as the validator wants it:
  * undefined while empty ("Amount is required"), NaN when it is not a number
- * ("Amount must be a number"). A decimal comma counts as a point, since a
+ * (`AMOUNT_FORMAT_MESSAGE`). A decimal comma counts as a point, since a
  * phone's decimal keypad shows a comma in many locales. More than two
  * decimals is NaN too: "1,234" is more likely a thousands separator than
  * 1.234, and the server would round it to 1.23 without a word.

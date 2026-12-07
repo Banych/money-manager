@@ -16,7 +16,11 @@ import {
 } from '@/hooks/useShoppingList';
 import { useAddLine, useProducts } from '@/hooks/useShoppingTrips';
 import type { KindSuggestion } from '@/lib/shopping/client';
-import { parseQuantityInput, UNIT_OPTIONS } from '@/lib/shopping/list-view';
+import {
+  parseQuantityInput,
+  UNIT_OPTIONS,
+  OTHER_ITEMS_LABEL,
+} from '@/lib/shopping/list-view';
 import { normalizeName } from '@/lib/shopping/names';
 import { parsePriceInput } from '@/lib/shopping/receipt-form';
 import { useDebouncedValue } from '@mantine/hooks';
@@ -170,7 +174,7 @@ export default function AddReceiptLineForm({
             <SelectValue placeholder="Category (optional)" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={NO_CATEGORY}>No category</SelectItem>
+            <SelectItem value={NO_CATEGORY}>{OTHER_ITEMS_LABEL}</SelectItem>
             {categories.map((category) => (
               <SelectItem
                 key={category.id}

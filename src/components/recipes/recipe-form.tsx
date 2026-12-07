@@ -42,6 +42,10 @@ export default function RecipeForm({
   // The row "Add ingredient" just made, so its kind field takes the focus.
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const { mutate: save, isPending } = useSaveRecipe(recipe?.id);
+  // Saved and on its way to the recipe page: a second tap would save again
+  // and be refused as a duplicate name.
+  const [saved, setSaved] = useState(false);
+  const busy = isPending || saved;
 
   const setRows = (update: (rows: IngredientDraft[]) => IngredientDraft[]) =>
     setDraft((current) => ({
@@ -51,16 +55,17 @@ export default function RecipeForm({
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (isPending) return;
+    if (busy) return;
     const result = recipeFormBody(draft);
     if (!result.ok) {
       toast.error(result.error);
       return;
     }
     save(result.body, {
-      onSuccess: (saved) => {
+      onSuccess: (result) => {
+        setSaved(true);
         toast.success('Recipe saved.');
-        router.push(`/shopping/recipes/${saved.id}`);
+        router.push(`/shopping/recipes/${result.id}`);
         router.refresh();
       },
       onError: (error) => toast.error(error.message),
@@ -186,9 +191,9 @@ export default function RecipeForm({
       <Button
         type="submit"
         className="h-11 w-full"
-        disabled={isPending}
+        disabled={busy}
       >
-        {isPending && <Loader2 className="h-5 w-5 animate-spin" />}
+        {busy && <Loader2 className="h-5 w-5 animate-spin" />}
         Save
       </Button>
     </form>

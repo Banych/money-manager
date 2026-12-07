@@ -18,7 +18,11 @@ import {
   type IngredientDraft,
 } from '@/lib/recipes/recipe-form';
 import { pickKind } from '@/lib/shopping/kind-pick';
-import { parseQuantityInput, UNIT_OPTIONS } from '@/lib/shopping/list-view';
+import {
+  parseQuantityInput,
+  UNIT_OPTIONS,
+  OTHER_ITEMS_LABEL,
+} from '@/lib/shopping/list-view';
 import { ArrowDown, ArrowUp, X } from 'lucide-react';
 import { useDebouncedValue } from '@mantine/hooks';
 
@@ -125,7 +129,7 @@ export default function IngredientRow({
       {visibleSuggestions.length > 0 && (
         <ul
           className="flex flex-wrap gap-2"
-          aria-label="Suggestions"
+          aria-label={`Suggestions for ${label}`}
         >
           {visibleSuggestions.map((suggestion) => (
             <li key={suggestion.id}>
@@ -154,12 +158,12 @@ export default function IngredientRow({
         >
           <SelectTrigger
             className="w-full data-[size=default]:h-11"
-            aria-label="Category for the new item"
+            aria-label={`Category for ${label}`}
           >
             <SelectValue placeholder="Category (optional)" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={NO_CATEGORY}>No category</SelectItem>
+            <SelectItem value={NO_CATEGORY}>{OTHER_ITEMS_LABEL}</SelectItem>
             {categories.map((category) => (
               <SelectItem
                 key={category.id}
@@ -182,6 +186,9 @@ export default function IngredientRow({
           placeholder="Amount (optional)"
           aria-label={`Amount of ${label}`}
           aria-invalid={quantityInvalid}
+          aria-describedby={
+            quantityInvalid ? `${row.key}-amount-error` : undefined
+          }
           className={controlClass}
         />
         <Select
@@ -209,7 +216,10 @@ export default function IngredientRow({
         </Select>
       </div>
       {quantityInvalid && (
-        <p className="text-destructive text-sm">
+        <p
+          id={`${row.key}-amount-error`}
+          className="text-destructive text-sm"
+        >
           Amount must be a number above zero, up to 100,000, with at most 3
           decimals.
         </p>
