@@ -203,14 +203,17 @@ describe('seedNonprod', () => {
     );
     // Renamed before the deletes: deleting first would drop every old row
     // (and, by cascade, anything else in the old accounts).
-    const renamedAccount =
-      fake.financialAccount.updateMany.mock.invocationCallOrder[0];
+    const lastRename = Math.max(
+      ...fake.financialAccount.updateMany.mock.invocationCallOrder,
+      ...fake.transaction.updateMany.mock.invocationCallOrder.filter(
+        (_order, i) => 'id' in fake.transaction.updateMany.mock.calls[i][0].data
+      )
+    );
     for (const deleted of [
       fake.transaction.deleteMany.mock.invocationCallOrder[0],
       fake.financialAccount.deleteMany.mock.invocationCallOrder[0],
     ]) {
-      expect(renamed).toBeLessThan(deleted);
-      expect(renamedAccount).toBeLessThan(deleted);
+      expect(lastRename).toBeLessThan(deleted);
     }
   });
 
@@ -268,6 +271,28 @@ describe('seedNonprod', () => {
     ).toBeLessThan(
       fake.financialAccount.deleteMany.mock.invocationCallOrder[0]
     );
+  });
+
+  it('recomputes an account an old seed entry is deleted from', async () => {
+    fake.financialAccount.findUnique.mockImplementation(async ({ where }) => ({
+      id: where.id,
+    }));
+    fake.transaction.findUnique.mockImplementation(async ({ where }) => ({
+      id: where.id,
+    }));
+    fake.transaction.findMany.mockImplementation(async ({ where }) =>
+      where.id.in.includes('seed-tx-03') ? [{ accountId: 'account-x' }] : []
+    );
+    await seedNonprod(client, today);
+
+    // Read before the delete, which would leave nothing to read.
+    expect(fake.transaction.findMany.mock.invocationCallOrder[0]).toBeLessThan(
+      fake.transaction.deleteMany.mock.invocationCallOrder[0]
+    );
+    expect(recomputeAccountBalance.mock.calls).toEqual([
+      ...SEED_ACCOUNTS.map((account) => [tx, account.id, 'h']),
+      [tx, 'account-x', 'h'],
+    ]);
   });
 
   it('finds or creates the kinds with their categories', async () => {

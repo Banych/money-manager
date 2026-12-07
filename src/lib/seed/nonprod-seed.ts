@@ -42,10 +42,13 @@ const dayBefore = (today: Date, daysAgo: number) =>
  * checkout ran after the new one), `nonprod` keeps one set: every entry
  * still in an old account moves to its new one first (entries logged there
  * by hand, and a renamed seed entry, keep their ids and trip links), then
- * the old seed entries and the then-empty old accounts are deleted. A bank
- * check on an old account is the one thing that goes with it (cascade).
+ * the old seed entries and the then-empty old accounts are deleted. Lost
+ * with them: a trip's link to a deleted old seed entry (`SetNull`), and,
+ * once the balance check is merged, a bank check on an old account
+ * (cascade). Returns the accounts the deleted entries were in, for the
+ * recompute.
  */
-async function renameLegacyIds(client: PrismaClient): Promise<void> {
+async function renameLegacyIds(client: PrismaClient): Promise<string[]> {
   for (const { model, from, to } of LEGACY_SEED_IDS) {
     const where = { id: to };
     const taken =
@@ -66,12 +69,19 @@ async function renameLegacyIds(client: PrismaClient): Promise<void> {
       data: { accountId: to },
     });
   }
+  // An old seed entry moved in the app to another account leaves it here;
+  // that account is recomputed with the seed's.
+  const deletedFrom = await client.transaction.findMany({
+    where: { id: { in: leftovers('transaction') } },
+    select: { accountId: true },
+  });
   await client.transaction.deleteMany({
     where: { id: { in: leftovers('transaction') } },
   });
   await client.financialAccount.deleteMany({
     where: { id: { in: leftovers('account') } },
   });
+  return deletedFrom.map((row) => row.accountId);
 }
 
 /**
@@ -111,7 +121,7 @@ export async function seedNonprod(
   const author = users[0].id;
   const partner = users[1]?.id ?? null;
 
-  await renameLegacyIds(client);
+  const emptiedAccounts = await renameLegacyIds(client);
 
   // A seed entry moved to another account in the app goes back below; that
   // account's balance is recomputed too, or it keeps the entry's amount.
@@ -121,7 +131,7 @@ export async function seedNonprod(
   });
   const seedAccountIds = new Set(SEED_ACCOUNTS.map((account) => account.id));
   const otherAccounts = [
-    ...new Set(movedFrom.map((row) => row.accountId)),
+    ...new Set([...movedFrom.map((row) => row.accountId), ...emptiedAccounts]),
   ].filter((id) => !seedAccountIds.has(id));
 
   for (const account of SEED_ACCOUNTS) {

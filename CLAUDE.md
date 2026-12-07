@@ -133,8 +133,10 @@ app; a run renames rows still under the old `seed-*` ids (tried on
 `nonprod` 2026-12-07, then renamed back until this merges). Where both
 ids exist (an older checkout seeded after a newer one; nothing stops it,
 and the next newer run tidies up), every entry in an old seed account moves
-to its new one, then the old seed entries and accounts are deleted, so a
-bank check on an old seed account is lost (the delete path ran in tests
+to its new one, then the old seed entries and accounts are deleted (an
+account an old entry had been moved to is recomputed). A trip's link to a
+deleted old seed entry is lost, and so, once the balance check is merged,
+is a bank check on an old seed account (the delete path ran in tests
 only). It reads the
 database from `.env` only, refuses an exported `DATABASE_URL`/`DIRECT_URL`
 that differs, and refuses a string whose sha256 prefix is not in
