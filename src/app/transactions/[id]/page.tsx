@@ -2,6 +2,7 @@ import BackLink from '@/components/back-link';
 import CategoryTile from '@/components/home/category-tile';
 import RefreshOnChange from '@/components/home/refresh-on-change';
 import DeleteTransactionButton from '@/components/transactions/delete-transaction-button';
+import TransferDetails from '@/components/transfers/transfer-details';
 import { Button } from '@/components/ui/button';
 import { accountTile } from '@/lib/accounts-view';
 import { getAuthSession } from '@/lib/auth';
@@ -9,9 +10,11 @@ import { authorName, authorSelect } from '@/lib/author';
 import { db } from '@/lib/db';
 import { formatSignedMoney } from '@/lib/format-money';
 import { moneyToNumber } from '@/lib/money';
+import { getTransfer } from '@/lib/queries/transfers';
 import { entryTitle } from '@/lib/spending';
 import { getRequestTimeZone } from '@/lib/time-zone-server';
 import { transactionWhen } from '@/lib/transaction-view';
+import { transferIdOf } from '@/lib/transfers/view';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -52,10 +55,34 @@ export default async function TransactionPage({ params }: Props) {
       include: {
         account: { select: { id: true, name: true, currency: true } },
         user: authorSelect,
+        transferOut: { select: { id: true } },
+        transferIn: { select: { id: true } },
       },
     }),
     getRequestTimeZone(),
   ]);
+  const transferId = transaction && transferIdOf(transaction);
+  const transfer =
+    transferId && (await getTransfer(transferId, session.user.householdId));
+
+  if (transfer) {
+    return (
+      <div className={frame}>
+        <RefreshOnChange page={`/transactions/${id}`} />
+        <div className={column}>
+          <BackLink
+            label="Back"
+            href="/transactions"
+            back
+          />
+          <TransferDetails
+            transfer={transfer}
+            timeZone={timeZone}
+          />
+        </div>
+      </div>
+    );
+  }
 
   if (!transaction) {
     return (

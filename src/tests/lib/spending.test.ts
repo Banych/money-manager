@@ -258,3 +258,44 @@ describe('nextListPage', () => {
     expect(nextListPage({ page: 1, pages: 1 })).toBeUndefined();
   });
 });
+
+describe('a transfer side in a list', () => {
+  const side = (
+    direction: 'out' | 'in',
+    otherAccountName: string | null,
+    extra: { description?: string | null; category?: string | null } = {}
+  ) => ({
+    description: extra.description ?? null,
+    category: extra.category ?? null,
+    account: { name: 'Bank' },
+    user: { name: 'Vlad B', email: 'v@x' },
+    transfer: { id: 'tr1', direction, otherAccountName },
+  });
+
+  it('is titled by the other account, whatever its note', () => {
+    expect(entryTitle(side('out', 'Savings', { description: 'Top-up' }))).toBe(
+      'To Savings'
+    );
+    expect(entryTitle(side('in', 'Bank'))).toBe('From Bank');
+    expect(entryTitle(side('in', null))).toBe('From a deleted account');
+    expect(entryTitle(side('out', null))).toBe('To a deleted account');
+  });
+
+  it('puts the note in the detail line and never a category', () => {
+    expect(entryDetail(side('out', 'Savings', { description: 'Top-up' }))).toBe(
+      'Top-up · Bank · Vlad'
+    );
+    // A side carrying a category (a hand-edited row) still leaves it out.
+    expect(
+      entryDetail(side('out', 'Savings', { category: 'Food' }), {
+        account: false,
+      })
+    ).toBe('Vlad');
+  });
+
+  it('keeps an ordinary entry as before', () => {
+    expect(
+      entryTitle({ description: 'Lidl', category: 'Food', transfer: null })
+    ).toBe('Lidl');
+  });
+});

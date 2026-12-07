@@ -263,7 +263,7 @@ Paths are relative to the repository root.
   (`docs/superpowers/specs/2026-11-10-auth-guards-design.md`): every
   `src/app/api/**/route.ts` calls `getAuthSession()` and returns 401 itself;
   server pages call it too. Signed out: `/accounts`, `/transactions`,
-  `/transactions/[id]` and the edit pages and modals → `redirect('/auth/signin')`; `/dashboard` →
+  `/transactions/[id]`, `/transfers/[id]/edit` and the edit pages and modals → `redirect('/auth/signin')`; `/dashboard` →
   `redirect('/')`; `/accounts/[id]` → `notFound()`; `/accounts/new` and
   `/transactions/new` (and their modals) have no check, their APIs 401.
   Home's page calls it once and passes data down.
@@ -347,6 +347,21 @@ Paths are relative to the repository root.
   leaves out in sides only (one per transfer). An account's own figures and
   every balance path count them. List rows carry `transfer`
   (`toListTransfer()`). A new household-wide total needs the same condition.
+- Transfer screens (plan Task 10; recording, Task 9, comes later): a side in
+  a list is "To Savings" / "From Bank" / "From a deleted account"
+  (`entryTitle()`), its note in place of the category (`entryDetail()`),
+  and `EntryRow` gives it `TransferTile` and the neutral amount colour. Its
+  details page (`/transactions/[id]`) returns early with `TransferDetails`
+  (`src/components/transfers/`): both accounts and amounts, Edit transfer and
+  Delete transfer (both sides, one confirm), no plain Edit or Delete. Both
+  edit routes for a side (page and modal) redirect to
+  `/transfers/[id]/edit` (plain page, `notFound()` for another household's),
+  which edits the amount, the amount received only between two currencies,
+  the date and the note; a half transfer edits the side left. The rules
+  (`transferIdOf()`, `transferEditDraft()`, `transferEditBody()`,
+  `transferErrorMessage()`) are `src/lib/transfers/view.ts`, which imports
+  no `db`; mutations are `src/hooks/useTransfers.ts` (invalidate
+  `transactionsKeys.all` and `accountsKeys.all`).
 - Transfer writes: `POST /api/transfers` and `GET`/`PUT`/`DELETE
 /api/transfers/[id]` over `createTransfer()`, `updateTransfer()`,
   `deleteTransfer()` (`src/lib/transfers/transfers.ts`, each its own
