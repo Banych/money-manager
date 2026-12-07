@@ -1,7 +1,7 @@
 import { Prisma, PrismaClient, TransactionType } from '@/generated/prisma';
-import { authorName } from '@/lib/author';
+import { authorName, authorSelect } from '@/lib/author';
 import { ZERO } from '@/lib/money';
-import { addDays, dayRange, isCalendarDay } from '@/lib/time-zone';
+import { addDays, dayRange, isCalendarDay, localDay } from '@/lib/time-zone';
 
 /**
  * The trial's success test (docs/family-plan.md, "Success test"), read-only:
@@ -189,18 +189,29 @@ export function balanceReport(
   return { rows, totals };
 }
 
+/** An account's newest balance check (balance check spec). */
+export interface LastCheck {
+  accountId: string;
+  checkedAt: Date;
+  bankBalance: Prisma.Decimal;
+  appBalance: Prisma.Decimal;
+  by: string;
+}
+
 export interface HouseholdFigures {
   householdId: string;
   members: Member[];
   entries: Entry[];
   accounts: AccountFigures[];
   sums: NetByType[];
+  /** Each account's newest check; an account never checked has none. */
+  checks: LastCheck[];
 }
 
 type Client = PrismaClient | Prisma.TransactionClient;
 
 /**
- * Everything the report needs, per household, in four reads. Run it inside
+ * Everything the report needs, per household, in five reads. Run it inside
  * a read-only transaction (the script does).
  */
 export async function readSuccessTest(
@@ -209,7 +220,7 @@ export async function readSuccessTest(
 ): Promise<HouseholdFigures[]> {
   const from = weeks[0].from;
   const to = weeks[weeks.length - 1].to;
-  const [users, entries, accounts, sums] = await Promise.all([
+  const [users, entries, accounts, sums, checks] = await Promise.all([
     db.user.findMany({
       where: { householdId: { not: null } },
       select: { id: true, name: true, email: true, householdId: true },
@@ -238,6 +249,19 @@ export async function readSuccessTest(
       by: ['accountId', 'type'],
       _sum: { amount: true },
     }),
+    db.accountCheck.findMany({
+      distinct: ['accountId'],
+      orderBy: [{ accountId: 'asc' }, { checkedAt: 'desc' }],
+      select: {
+        accountId: true,
+        householdId: true,
+        checkedAt: true,
+        bankBalance: true,
+        appBalance: true,
+        userId: true,
+        user: authorSelect,
+      },
+    }),
   ]);
   const ids = [...new Set(users.map((u) => u.householdId as string))];
   return ids.map((householdId) => {
@@ -259,11 +283,26 @@ export async function readSuccessTest(
           type: s.type,
           sum: s._sum.amount,
         })),
+      checks: checks
+        .filter((c) => c.householdId === householdId && ownIds.has(c.accountId))
+        .map((c) => ({
+          accountId: c.accountId,
+          checkedAt: c.checkedAt,
+          bankBalance: c.bankBalance,
+          appBalance: c.appBalance,
+          by: authorName(c.user) ?? c.userId,
+        })),
     };
   });
 }
 
 const money = (d: Prisma.Decimal) => d.toFixed(2);
+
+/** "2026-12-09 Vlad bank 549.27 app 549.27 ok", or "… OFF BY 3.20". */
+function lastCheckText(check: LastCheck, zone: string): string {
+  const gap = check.bankBalance.minus(check.appBalance);
+  return `${localDay(check.checkedAt, zone)} ${check.by} bank ${money(check.bankBalance)} app ${money(check.appBalance)} ${gap.isZero() ? 'ok' : `OFF BY ${money(gap)}`}`;
+}
 
 /** The report as plain text for a terminal. */
 export function formatSuccessTest(
@@ -310,9 +349,17 @@ export function formatSuccessTest(
     const { rows, totals } = balanceReport(h.accounts, h.sums);
     out.push('', '2. Numbers (hold these against the bank apps)');
     out.push(
-      ['account', 'currency', 'balance', 'from entries', 'check'].join('\t')
+      [
+        'account',
+        'currency',
+        'balance',
+        'from entries',
+        'check',
+        'last bank check',
+      ].join('\t')
     );
-    for (const r of rows) {
+    for (const [i, r] of rows.entries()) {
+      const last = h.checks.find((c) => c.accountId === h.accounts[i].id);
       out.push(
         [
           r.name,
@@ -320,6 +367,7 @@ export function formatSuccessTest(
           money(r.stored),
           money(r.recomputed),
           r.difference.isZero() ? 'ok' : `OFF BY ${money(r.difference)}`,
+          last ? lastCheckText(last, zone) : 'never',
         ].join('\t')
       );
     }
