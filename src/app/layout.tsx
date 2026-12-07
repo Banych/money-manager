@@ -17,6 +17,8 @@ const archivo = Archivo({
 });
 
 export const metadata: Metadata = {
+  // The public production domain (previews sit behind Vercel's login).
+  metadataBase: new URL('https://money-manager-simple.vercel.app'),
   title: 'Money Manager',
   description: 'A simple money management app',
   keywords: 'money, management, finance, budget, expenses',
@@ -30,32 +32,16 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Money Manager',
     description: 'A simple money management app',
-    url: 'https://money-manager.example.com',
+    url: '/',
     siteName: 'Money Manager',
-    images: [
-      {
-        url: 'https://money-manager.example.com/og-image.png',
-        width: 1200,
-        height: 630,
-        alt: 'Money Manager Open Graph Image',
-      },
-    ],
     locale: 'en_US',
     type: 'website',
   },
   twitter: {
-    card: 'summary_large_image',
+    card: 'summary',
     title: 'Money Manager',
     description: 'A simple money management app',
     creator: '@Banych',
-    images: [
-      {
-        url: 'https://money-manager.example.com/twitter-image.png',
-        width: 1200,
-        height: 630,
-        alt: 'Money Manager Twitter Image',
-      },
-    ],
   },
   // No `icons` here: it would replace the file-based ones (favicon.ico,
   // icon.tsx, apple-icon.tsx), dropping the apple-touch-icon link.

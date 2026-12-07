@@ -45,6 +45,7 @@ model Household {
   shoppingTrips     ShoppingTrip[]
   purchaseLines     PurchaseLine[]
   recipes           Recipe[]
+  accountChecks     AccountCheck[]
 }
 
 model User {
@@ -67,6 +68,7 @@ model User {
   listItemsChecked  ShoppingListItem[] @relation("ListItemCheckedBy")
   tripsCreated      ShoppingTrip[]     @relation("TripCreatedBy")
   recipesCreated    Recipe[]           @relation("RecipeCreatedBy")
+  accountChecks     AccountCheck[]
 }
 
 model Account {
@@ -108,6 +110,7 @@ model FinancialAccount {
   // default and sets NOT NULL (household spec, rollout step 7).
   householdId    String?              @default("cu2agxpbni9x778g1knpdjepm")
   household      Household?           @relation(fields: [householdId], references: [id])
+  checks         AccountCheck[]
 
   @@index([householdId])
 }
@@ -144,6 +147,28 @@ model Transaction {
 
   @@index([accountId, date])
   @@index([userId, date])
+}
+
+// One comparison of an account with the bank app (balance check spec). A
+// match is bankBalance = appBalance, worked out when read.
+model AccountCheck {
+  id          String           @id @default(cuid())
+  householdId String
+  household   Household        @relation(fields: [householdId], references: [id])
+  accountId   String
+  account     FinancialAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  // Who checked.
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  checkedAt   DateTime         @default(now())
+  // The bank app's figure, as typed, rounded to cents.
+  bankBalance Decimal          @db.Decimal(14, 2)
+  // The app's balance at checkedAt: the stored balance less entries dated later.
+  appBalance  Decimal          @db.Decimal(14, 2)
+  // The account's currency at checkedAt.
+  currency    String
+
+  @@index([accountId, checkedAt])
 }
 
 // Shopping list, receipts and price history

@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Prisma, PrismaClient, TransactionType } from '@/generated/prisma';
 import {
+  futureNet,
   getAccountNetTransactions,
   lockAccountForBalanceWrite,
   lockTransactionForWrite,
+  openingBalanceFor,
   recomputeAccountBalance,
   roundToCents,
 } from '@/lib/transactions/balance';
@@ -344,5 +346,64 @@ describe('lockTransactionForWrite', () => {
       lockTransactionForWrite(prisma, 'tx-1', householdId)
     ).resolves.toBeNull();
     expect(fake.$queryRaw).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('openingBalanceFor', () => {
+  it('sets the balance and the opening balance that gives it, in Decimal', () => {
+    const result = openingBalanceFor(D('549.27'), D('25.10'));
+
+    expect(text(result.balance)).toBe('549.27');
+    expect(text(result.openingBalance)).toBe('524.17');
+  });
+
+  it('keeps a negative net exact', () => {
+    expect(text(openingBalanceFor(D('0.30'), D('-0.10')).openingBalance)).toBe(
+      '0.40'
+    );
+  });
+});
+
+describe('futureNet', () => {
+  const at = new Date('2026-12-07T10:00:00Z');
+
+  it("reads only the account's entries dated after the moment", async () => {
+    const { fake, prisma } = createFakePrisma();
+    sumsByType(fake, '10.00', null);
+
+    await futureNet(prisma, accountId, householdId, at);
+
+    expect(fake.transaction.groupBy).toHaveBeenCalledWith({
+      by: ['type'],
+      where: { accountId, account: { householdId }, date: { gt: at } },
+      _sum: { amount: true },
+    });
+  });
+
+  it('counts a later income up', async () => {
+    const { fake, prisma } = createFakePrisma();
+    sumsByType(fake, '10.00', null);
+
+    expect(text(await futureNet(prisma, accountId, householdId, at))).toBe(
+      '10.00'
+    );
+  });
+
+  it('counts a later expense down', async () => {
+    const { fake, prisma } = createFakePrisma();
+    sumsByType(fake, null, '4.20');
+
+    expect(text(await futureNet(prisma, accountId, householdId, at))).toBe(
+      '-4.20'
+    );
+  });
+
+  it('is zero with nothing later', async () => {
+    const { fake, prisma } = createFakePrisma();
+    fake.transaction.groupBy.mockResolvedValue([]);
+
+    expect(text(await futureNet(prisma, accountId, householdId, at))).toBe(
+      '0.00'
+    );
   });
 });

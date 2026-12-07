@@ -5,8 +5,10 @@ import {
   lastDayEnds,
   lastEntryLabel,
 } from '@/lib/accounts-view';
+import { checkStatus } from '@/lib/accounts/balance-check';
 import { getAuthSession } from '@/lib/auth';
 import { formatMoney } from '@/lib/format-money';
+import { getLatestChecks } from '@/lib/queries/account-checks';
 import { getAccountsOverview } from '@/lib/queries/accounts';
 import { getBalanceTotals } from '@/lib/queries/transactions';
 import { getRequestTimeZone } from '@/lib/time-zone-server';
@@ -30,9 +32,10 @@ export default async function AccountsPage() {
   const timeZone = await getRequestTimeZone();
   const now = new Date();
 
-  const [accounts, balances] = await Promise.all([
+  const [accounts, balances, checks] = await Promise.all([
     getAccountsOverview(householdId, lastDayEnds(now, timeZone)),
     getBalanceTotals(householdId),
+    getLatestChecks(householdId),
   ]);
   const groups = groupByCurrency(accounts, balances);
 
@@ -75,6 +78,11 @@ export default async function AccountsPage() {
                     balance={account.balance}
                     line={account.line}
                     lastEntry={lastEntryLabel(account.lastEntry, now, timeZone)}
+                    check={checkStatus(
+                      checks.get(account.id) ?? null,
+                      now,
+                      timeZone
+                    )}
                   />
                 </li>
               ))}
