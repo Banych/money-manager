@@ -117,10 +117,52 @@ describe('GET /api/export/transactions', () => {
       /^attachment; filename="money-manager-transactions-\d{4}-\d{2}-\d{2}\.csv"$/
     );
     expect(await lines(response)).toEqual([
-      'id,date,type,amount,currency,accountId,accountName,category,description,receiptUrl,createdAt',
-      'tx-1,2026-11-12T00:00:00.000Z,EXPENSE,12.50,EUR,acc-1,Wallet,Groceries,"\'=cmd|""/c calc""!A1",,2026-11-12T08:30:00.000Z',
+      'id,date,type,amount,currency,accountId,accountName,category,description,receiptUrl,createdAt,transfer',
+      'tx-1,2026-11-12T00:00:00.000Z,EXPENSE,12.50,EUR,acc-1,Wallet,Groceries,"\'=cmd|""/c calc""!A1",,2026-11-12T08:30:00.000Z,',
       '',
     ]);
+  });
+
+  it('marks transfer sides with the transfer id', async () => {
+    const side = {
+      date: new Date('2026-11-12T00:00:00.000Z'),
+      amount: new Prisma.Decimal('10'),
+      category: null,
+      description: null,
+      receiptUrl: null,
+      createdAt: new Date('2026-11-12T08:30:00.000Z'),
+    };
+    transactionFindMany.mockResolvedValue([
+      {
+        ...side,
+        id: 'tx-out',
+        type: 'EXPENSE',
+        accountId: 'acc-1',
+        account: { name: 'Card', currency: 'EUR' },
+        transferOut: { id: 't1' },
+        transferIn: null,
+      },
+      {
+        ...side,
+        id: 'tx-in',
+        type: 'INCOME',
+        accountId: 'acc-2',
+        account: { name: 'Cash', currency: 'EUR' },
+        transferOut: null,
+        transferIn: { id: 't1' },
+      },
+    ]);
+
+    const response = await exportTransactions();
+
+    expect(transactionFindMany.mock.calls[0][0].include).toMatchObject({
+      transferOut: { select: { id: true } },
+      transferIn: { select: { id: true } },
+    });
+    const [header, out, inn] = await lines(response);
+    expect(header.split(',').at(-1)).toBe('transfer');
+    expect(out.split(',').at(-1)).toBe('t1');
+    expect(inn.split(',').at(-1)).toBe('t1');
   });
 
   it('answers 500 when the query fails', async () => {

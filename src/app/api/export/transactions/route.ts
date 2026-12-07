@@ -15,6 +15,8 @@ const HEADERS = [
   'description',
   'receiptUrl',
   'createdAt',
+  // The transfer a row is a side of, else empty: the two rows share it.
+  'transfer',
 ] as const;
 
 export async function GET() {
@@ -31,7 +33,11 @@ export async function GET() {
         account: { householdId: session.user.householdId },
       },
       orderBy: [{ date: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
-      include: { account: { select: { name: true, currency: true } } },
+      include: {
+        account: { select: { name: true, currency: true } },
+        transferOut: { select: { id: true } },
+        transferIn: { select: { id: true } },
+      },
     });
 
     const rows = transactions.map((transaction) => [
@@ -46,6 +52,7 @@ export async function GET() {
       transaction.description,
       transaction.receiptUrl,
       transaction.createdAt,
+      transaction.transferOut?.id ?? transaction.transferIn?.id ?? null,
     ]);
 
     return csvDownload('transactions', toCsv(HEADERS, rows));

@@ -343,10 +343,29 @@ Paths are relative to the repository root.
   filter in `transactionListWhere()` (so the week strip too), the household day totals (the pair
   appended last to `AND`, so `AND[0]` stays the list's where),
   `getTransactionTotals()`, `getCategoryTotals()`, Home's latest entries
-  (`excludeTransfers`), the trip-attachable expenses; the habit count takes
-  out sides only. An account's own figures and every balance path count
-  them. List rows carry `transfer` (`toListTransfer()`). A new
-  household-wide total needs the same condition.
+  (`excludeTransfers`), the trip-attachable expenses; the habit count
+  leaves out in sides only (one per transfer). An account's own figures and
+  every balance path count them. List rows carry `transfer`
+  (`toListTransfer()`). A new household-wide total needs the same condition.
+- Transfer writes: `POST /api/transfers` and `GET`/`PUT`/`DELETE
+/api/transfers/[id]` over `createTransfer()`, `updateTransfer()`,
+  `deleteTransfer()` (`src/lib/transfers/transfers.ts`, each its own
+  `db.$transaction`; errors 404/400/409 through `transferErrorResponse()`),
+  reads `getTransfer()`/`TransferJson` (`src/lib/queries/transfers.ts`).
+  Both accounts are locked under the session's household and their
+  currencies read under the locks: one currency moves one amount, two need
+  `receivedAmount`. Lock order on every transfer write: the side rows by id
+  (`lockTransactionForWrite()`), then the `Transfer` row (`FOR UPDATE`,
+  compared with the sides just locked: a side gone meanwhile is 409
+  `TransferChanged`, the row gone 404), then the accounts by id. The account
+  delete takes them the other way (entries, account, then `Transfer` rows
+  through SetNull) and then deletes transfers left with no side; that is
+  safe only because transfer writes hold the sides first, so never lock a
+  `Transfer` row without its sides, and never link an existing entry as a
+  side. A side answers 409 `{ error: 'TransferSide', transferId }` to `PUT`
+  and `DELETE /api/transactions/[id]` (checked under the row lock) and
+  cannot pay for a shopping trip. The transactions CSV carries a
+  `transfer` column (the id both sides share).
 - `PUT /api/transactions/[id]` edits and moves a transaction: a missing field
   keeps its value, `''` or `null` clears the description or category. A new
   `accountId` moves it only between the household's accounts of one currency
@@ -366,7 +385,8 @@ Paths are relative to the repository root.
   `POST /api/accounts` and `POST /api/transactions` take the bodies in
   `src/lib/validators/account.validator.ts` and `transaction.validator.ts`.
   `DELETE /api/accounts/[id]` answers 409 while the balance is not zero, so
-  cleanup deletes the transactions, then `PUT`s `{ id, balance: 0 }`, then
+  cleanup deletes the transfers (`DELETE /api/transfers/[id]`; a side answers
+  409 `TransferSide` to the entry route), then the transactions, then `PUT`s `{ id, balance: 0 }`, then
   deletes the account. Without a browser (the phone), a session cookie
   minted with `encode` from `next-auth/jwt` and the local `NEXTAUTH_SECRET`
   (token fields as the `jwt` callback in `src/lib/auth.ts` sets them, for an
