@@ -94,6 +94,26 @@ export function clearQueues(
   }
 }
 
+/** Changes still waiting or failed, over every user's queue in `storage`. */
+export function waitingChanges(
+  storage: (ReadableStorage & Pick<Storage, 'length' | 'key'>) | null
+): number {
+  if (!storage) return 0;
+  const prefix = queueKey('');
+  let count = 0;
+  try {
+    for (let i = 0; i < storage.length; i += 1) {
+      const key = storage.key(i);
+      if (!key?.startsWith(prefix)) continue;
+      const state = loadQueue(storage, key.slice(prefix.length));
+      count += state.changes.length + state.failed.length;
+    }
+  } catch {
+    return count;
+  }
+  return count;
+}
+
 const LOCAL_PREFIX = 'local:';
 
 /** The id an item added offline has on this phone until its add is sent. */

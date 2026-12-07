@@ -8,13 +8,39 @@ import {
 } from '@/components/ui/dropdown-menu';
 import UserAvatar from '@/components/user-avatar';
 import { User } from '@/generated/prisma';
-import { clearQueues } from '@/lib/shopping/offline-queue';
+import { clearQueues, waitingChanges } from '@/lib/shopping/offline-queue';
+import { toast } from 'sonner';
 import { signOut } from 'next-auth/react';
 import { FC } from 'react';
 
 type Props = {
   user: Pick<User, 'image' | 'name' | 'email'>;
 };
+
+/**
+ * Signs out, then clears the offline shopping queue, so a shared browser
+ * keeps no item names or amounts for the next person. Waiting changes are
+ * dropped only after a confirm, and only once the sign-out went through:
+ * offline it fails, and the queue stays to be sent.
+ */
+async function signOutAndClear(callbackUrl: string) {
+  const waiting = waitingChanges(window.localStorage);
+  if (
+    waiting > 0 &&
+    !window.confirm(
+      `${waiting} shopping ${waiting === 1 ? 'change has' : 'changes have'} not been sent yet. Sign out and drop ${waiting === 1 ? 'it' : 'them'}?`
+    )
+  ) {
+    return;
+  }
+  try {
+    const { url } = await signOut({ callbackUrl, redirect: false });
+    clearQueues(window.localStorage);
+    window.location.href = url;
+  } catch {
+    toast.error('Could not sign out. Check the connection and try again.');
+  }
+}
 
 const ProfileDropdown: FC<Props> = ({ user }) => {
   return (
@@ -81,9 +107,7 @@ const ProfileDropdown: FC<Props> = ({ user }) => {
               typeof window !== 'undefined'
                 ? `${window.location.origin}/auth/signin`
                 : '/auth/signin';
-            // A shared browser keeps no shopping queue for the next person.
-            clearQueues(window.localStorage);
-            signOut({ callbackUrl });
+            void signOutAndClear(callbackUrl);
           }}
           className="text-destructive hover:text-destructive focus:text-destructive cursor-pointer"
         >

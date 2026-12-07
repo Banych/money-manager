@@ -30,7 +30,7 @@ import {
 import { useDebouncedValue, useIntersection } from '@mantine/hooks';
 import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 /**
  * The Spending screen: the week strip, then entries by day in the phone's
@@ -72,10 +72,16 @@ export default function SpendingPageClient({
 
   // A page left open across Monday midnight asks the server for the new
   // week (it decides "this week"), checked on return and every minute.
+  // Asked once per server week: a phone clock set to another day would
+  // otherwise refresh every minute.
+  const askedFor = useRef<string | null>(null);
   useEffect(() => {
     const check = () => {
       if (document.visibilityState !== 'visible') return;
-      if (weekOf(new Date(), timeZone) !== currentWeek) router.refresh();
+      if (askedFor.current === currentWeek) return;
+      if (weekOf(new Date(), timeZone) === currentWeek) return;
+      askedFor.current = currentWeek;
+      router.refresh();
     };
     document.addEventListener('visibilitychange', check);
     const timer = window.setInterval(check, 60_000);
