@@ -58,7 +58,7 @@
   - `CREATE TABLE "AccountCheck"`.
   - The foreign key `AccountCheck_accountId_fkey` with `ON DELETE CASCADE`.
   - The index `AccountCheck_accountId_checkedAt_idx`.
-  - No `ALTER TABLE "FinancialAccount"`, `"Transaction"` or `"User"` other than none: `expect(sql).not.toMatch(/ALTER TABLE "(FinancialAccount|Transaction|User|Household)"/)`.
+  - It changes no existing table: `expect(sql).not.toMatch(/ALTER TABLE "(FinancialAccount|Transaction|User|Household)"/)`.
 - [ ] **Step 2: Run it.** `yarn test src/tests/lib/account-checks-migration.test.ts` → FAIL (no file).
 - [ ] **Step 3: Write the schema and the migration.**
   - Edit the schema.
