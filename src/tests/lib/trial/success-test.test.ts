@@ -284,6 +284,8 @@ describe('readSuccessTest', () => {
     });
     expect(fake.transaction.findMany.mock.calls[0][0].where).toEqual({
       createdAt: { gte: weeks[0].from, lte: weeks[3].to },
+      // A transfer's in side is left out, so the transfer counts once.
+      transferIn: { is: null },
     });
     expect(households.map((h) => h.householdId)).toEqual(['h1', 'h2']);
     const [h1] = households;
@@ -309,6 +311,20 @@ describe('readSuccessTest', () => {
       },
     ]);
     expect(households[1].checks.map((c) => c.by)).toEqual(['o']);
+  });
+
+  it('counts a transfer once in the habit and fully in the balances', async () => {
+    const { fake, db } = fakeDb();
+    await readSuccessTest(db, weeks);
+
+    expect(fake.transaction.findMany.mock.calls[0][0].where).toMatchObject({
+      transferIn: { is: null },
+    });
+    // The balance check sums every entry, both sides of a transfer included,
+    // as recomputeAccountBalance() does.
+    expect(fake.transaction.groupBy.mock.calls[0][0]).not.toHaveProperty(
+      'where'
+    );
   });
 });
 

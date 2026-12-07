@@ -2,6 +2,7 @@ import { Prisma, PrismaClient, TransactionType } from '@/generated/prisma';
 import { authorName, authorSelect } from '@/lib/author';
 import { ZERO } from '@/lib/money';
 import { addDays, dayRange, isCalendarDay, localDay } from '@/lib/time-zone';
+import { notTransferInSide } from '@/lib/transactions/transfer-side';
 
 /**
  * The trial's success test (docs/family-plan.md, "Success test"), read-only:
@@ -227,7 +228,8 @@ export async function readSuccessTest(
       orderBy: { createdAt: 'asc' },
     }),
     db.transaction.findMany({
-      where: { createdAt: { gte: from, lte: to } },
+      // One per transfer: its out side counts, its in side does not.
+      where: { createdAt: { gte: from, lte: to }, ...notTransferInSide },
       select: {
         userId: true,
         createdAt: true,
