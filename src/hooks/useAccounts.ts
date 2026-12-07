@@ -257,9 +257,7 @@ export function useUpdateAccount() {
               key.some(
                 (k) =>
                   typeof k === 'string' &&
-                  (k.includes('account') ||
-                    k.includes('balance') ||
-                    k.includes('statistics'))
+                  (k.includes('account') || k.includes('balance'))
               ))
           );
         },
