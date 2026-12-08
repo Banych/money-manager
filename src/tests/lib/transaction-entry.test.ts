@@ -1,7 +1,13 @@
 import { TransactionType } from '@/generated/prisma';
 import {
   amountInputText,
+  categoryForKind,
   categoryForType,
+  parseEntryKind,
+  receivedNeeded,
+  transferAddedMessage,
+  transferBody,
+  transferTargets,
   parseEditAmountInput,
   LAST_ENTRY_KEY,
   parseAmountInput,
@@ -220,4 +226,101 @@ describe('parseAmountParam', () => {
       expect(parseAmountParam(value)).toBeUndefined();
     }
   );
+});
+
+describe('recording a transfer', () => {
+  const eur = { id: 'a', name: 'Bank', currency: 'EUR' };
+  const savings = { id: 'b', name: 'Savings', currency: 'EUR' };
+  const pln = { id: 'c', name: 'Zloty', currency: 'PLN' };
+  const accounts = [eur, savings, pln];
+
+  it('says what moved where', () => {
+    expect(transferAddedMessage(100, 'EUR', 'Savings')).toBe(
+      'Moved €100.00 to Savings.'
+    );
+  });
+
+  it('asks for the amount received only across currencies', () => {
+    expect(receivedNeeded(eur, pln)).toBe(true);
+    expect(receivedNeeded(eur, savings)).toBe(false);
+    expect(receivedNeeded(eur, undefined)).toBe(false);
+  });
+
+  it('gives a transfer no category and keeps the others', () => {
+    const last = { category: { EXPENSE: 'Food & Groceries' } };
+    expect(categoryForKind('TRANSFER', last)).toBe('');
+    expect(categoryForKind(TransactionType.EXPENSE, last)).toBe(
+      'Food & Groceries'
+    );
+    expect(categoryForKind(TransactionType.INCOME, null)).toBe('');
+  });
+
+  it('reads the kind from the URL, Transfer included', () => {
+    expect(parseEntryKind('TRANSFER')).toBe('TRANSFER');
+    expect(parseEntryKind('INCOME')).toBe(TransactionType.INCOME);
+    expect(parseEntryKind('junk')).toBeUndefined();
+    expect(parseEntryKind(undefined)).toBeUndefined();
+  });
+
+  it('offers every account but the one the money leaves', () => {
+    expect(transferTargets(accounts, 'a').map((a) => a.id)).toEqual(['b', 'c']);
+    expect(transferTargets(accounts, '')).toHaveLength(3);
+  });
+
+  describe('transferBody', () => {
+    const draft = {
+      fromAccountId: 'a',
+      toAccountId: 'b',
+      amount: '12,50',
+      received: '',
+      date: '2026-12-07T10:00:00.000Z',
+      note: ' Rent ',
+    };
+
+    it('builds the request in one currency', () => {
+      expect(transferBody(draft, accounts)).toEqual({
+        body: {
+          fromAccountId: 'a',
+          toAccountId: 'b',
+          amount: 12.5,
+          date: '2026-12-07T10:00:00.000Z',
+          description: 'Rent',
+        },
+      });
+    });
+
+    it('adds the amount received across currencies', () => {
+      expect(
+        transferBody(
+          { ...draft, toAccountId: 'c', received: '54.10', note: '' },
+          accounts
+        ).body
+      ).toEqual({
+        fromAccountId: 'a',
+        toAccountId: 'c',
+        amount: 12.5,
+        receivedAmount: 54.1,
+        date: '2026-12-07T10:00:00.000Z',
+      });
+    });
+
+    it('says what is missing', () => {
+      expect(
+        transferBody({ ...draft, fromAccountId: '' }, accounts).error
+      ).toBe('Pick the account the money leaves');
+      expect(transferBody({ ...draft, toAccountId: '' }, accounts).error).toBe(
+        'Pick the account the money goes to'
+      );
+      expect(transferBody({ ...draft, toAccountId: 'a' }, accounts).error).toBe(
+        'Pick two different accounts'
+      );
+      expect(transferBody({ ...draft, amount: '' }, accounts).error).toBe(
+        'Enter the amount, like 12.50'
+      );
+      expect(
+        transferBody({ ...draft, toAccountId: 'c', received: '' }, accounts)
+          .error
+      ).toBe('Enter the amount received in PLN, like 12.50');
+    });
+  });
 });

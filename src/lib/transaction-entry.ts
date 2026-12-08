@@ -132,3 +132,109 @@ export const rememberEntry = (
     // Nothing to do: the next entry simply starts without defaults.
   }
 };
+
+/**
+ * What the "+" form records: an entry of a type, or a transfer. TRANSFER is
+ * UI-only; it never reaches a transaction route (transfers spec, Screens).
+ */
+export type EntryKind = TransactionType | 'TRANSFER';
+
+/** The kind a URL's `?type=` asks for, else undefined. */
+export const parseEntryKind = (
+  value: string | undefined
+): EntryKind | undefined =>
+  value === 'TRANSFER' ||
+  value === TransactionType.EXPENSE ||
+  value === TransactionType.INCOME
+    ? value
+    : undefined;
+
+/** The category the form starts on for a kind: none for a transfer. */
+export const categoryForKind = (
+  kind: EntryKind,
+  last: Pick<LastEntry, 'category'> | null
+): string =>
+  kind === 'TRANSFER' ? '' : categoryForType(kind, last?.category?.[kind]);
+
+/** The toast after a transfer is saved. */
+export const transferAddedMessage = (
+  amount: number,
+  currency: string,
+  toName: string
+): string => `Moved ${formatMoney(amount, currency)} to ${toName}.`;
+
+type TransferAccount = { id: string; name: string; currency: string };
+
+/** Whether the form asks for the amount received: two different currencies. */
+export const receivedNeeded = (
+  from: Pick<TransferAccount, 'currency'> | undefined,
+  to: Pick<TransferAccount, 'currency'> | undefined
+): boolean => Boolean(from && to && from.currency !== to.currency);
+
+/** The To choices: every account but the one the money leaves. */
+export const transferTargets = <T extends { id: string }>(
+  accounts: T[],
+  fromAccountId: string
+): T[] => accounts.filter((account) => account.id !== fromAccountId);
+
+/** The transfer form's fields, as typed. */
+export interface TransferDraft {
+  fromAccountId: string;
+  toAccountId: string;
+  amount: string;
+  /** Used only when the currencies differ. */
+  received: string;
+  /** ISO */
+  date: string;
+  note: string;
+}
+
+export interface CreateTransferBody {
+  fromAccountId: string;
+  toAccountId: string;
+  amount: number;
+  receivedAmount?: number;
+  date: string;
+  description?: string;
+}
+
+const positiveAmount = (text: string) => {
+  const amount = parseAmountInput(text);
+  return amount !== undefined && Number.isFinite(amount) && amount > 0
+    ? amount
+    : null;
+};
+
+/** `POST /api/transfers`'s body, or the sentence that stops it. */
+export const transferBody = (
+  draft: TransferDraft,
+  accounts: TransferAccount[]
+):
+  | { body: CreateTransferBody; error?: undefined }
+  | { body?: undefined; error: string } => {
+  const from = accounts.find((a) => a.id === draft.fromAccountId);
+  const to = accounts.find((a) => a.id === draft.toAccountId);
+  if (!from) return { error: 'Pick the account the money leaves' };
+  if (!to) return { error: 'Pick the account the money goes to' };
+  if (from.id === to.id) return { error: 'Pick two different accounts' };
+  const amount = positiveAmount(draft.amount);
+  if (amount === null) return { error: 'Enter the amount, like 12.50' };
+  const body: CreateTransferBody = {
+    fromAccountId: from.id,
+    toAccountId: to.id,
+    amount,
+    date: draft.date,
+  };
+  if (receivedNeeded(from, to)) {
+    const received = positiveAmount(draft.received);
+    if (received === null) {
+      return {
+        error: `Enter the amount received in ${to.currency}, like 12.50`,
+      };
+    }
+    body.receivedAmount = received;
+  }
+  const note = draft.note.trim();
+  if (note) body.description = note;
+  return { body };
+};
