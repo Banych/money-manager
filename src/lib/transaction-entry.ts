@@ -149,13 +149,6 @@ export const parseEntryKind = (
     ? value
     : undefined;
 
-/** The category the form starts on for a kind: none for a transfer. */
-export const categoryForKind = (
-  kind: EntryKind,
-  last: Pick<LastEntry, 'category'> | null
-): string =>
-  kind === 'TRANSFER' ? '' : categoryForType(kind, last?.category?.[kind]);
-
 /** The toast after a transfer is saved. */
 export const transferAddedMessage = (
   amount: number,

@@ -57,6 +57,13 @@ export default function CreateTransferForm({
   const [date, setDate] = useState(() => new Date().toISOString());
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // A changed field makes the last refusal's sentence stale.
+  const edited =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      setError(null);
+      set(value);
+    };
 
   const from = accounts.find((a) => a.id === fromAccountId);
   const to = accounts.find((a) => a.id === toAccountId);
@@ -126,7 +133,7 @@ export default function CreateTransferForm({
           className="h-11 text-lg"
           aria-invalid={amountInvalid || undefined}
           value={amountText}
-          onChange={(event) => onAmountText(event.target.value)}
+          onChange={(event) => edited(onAmountText)(event.target.value)}
         />
       </div>
 
@@ -135,6 +142,7 @@ export default function CreateTransferForm({
         <Select
           value={fromAccountId}
           onValueChange={(id) => {
+            setError(null);
             setFrom(id);
             // The same account on both ends is no transfer.
             if (id === toAccountId) setTo('');
@@ -159,7 +167,7 @@ export default function CreateTransferForm({
         ) : (
           <Select
             value={toAccountId}
-            onValueChange={setTo}
+            onValueChange={edited(setTo)}
           >
             <SelectTrigger
               id="transfer-to"
@@ -183,7 +191,7 @@ export default function CreateTransferForm({
             placeholder="0.00"
             className="h-11"
             value={received}
-            onChange={(event) => setReceived(event.target.value)}
+            onChange={(event) => edited(setReceived)(event.target.value)}
           />
         </div>
       )}
@@ -196,7 +204,7 @@ export default function CreateTransferForm({
           className="h-11"
           maxLength={200}
           value={note}
-          onChange={(event) => setNote(event.target.value)}
+          onChange={(event) => edited(setNote)(event.target.value)}
         />
       </div>
 

@@ -25,6 +25,8 @@ import { DEFAULT_CATEGORIES } from '@/constants/categories';
 import { TransactionType } from '@/generated/prisma';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useCreateTransaction } from '@/hooks/useTransactions';
+import { createTransferKey } from '@/hooks/useTransfers';
+import { useIsMutating } from '@tanstack/react-query';
 import { formatMoney } from '@/lib/format-money';
 import {
   amountInputText,
@@ -91,6 +93,9 @@ const TransactionForm = ({
 
   // Expense and Income share the entry form; Transfer has its own.
   const [isTransfer, setIsTransfer] = useState(defaultType === 'TRANSFER');
+  // Switching away mid-save would unmount the transfer form and lose its
+  // toast and the modal's close, while the transfer is still saved.
+  const savingTransfer = useIsMutating({ mutationKey: createTransferKey }) > 0;
 
   const form = useForm<CreateTransactionData>({
     resolver: zodResolver(createTransactionValidator),
@@ -132,8 +137,9 @@ const TransactionForm = ({
 
   const selectKind = (kind: EntryKind) => {
     setIsTransfer(kind === 'TRANSFER');
-    // The amount typed on the transfer form carries over to the entry form.
-    if (kind !== 'TRANSFER' && amountText !== '') {
+    // The amount box is shared: the entry form takes whatever it shows now,
+    // empty included (the form keeps its old value while unmounted).
+    if (kind !== 'TRANSFER') {
       form.setValue('amount', parseAmountInput(amountText) as number);
     }
     if (kind !== 'TRANSFER') selectType(kind);
@@ -211,6 +217,7 @@ const TransactionForm = ({
               variant={pressed ? 'default' : 'outline'}
               aria-pressed={pressed}
               className="h-11"
+              disabled={savingTransfer || isPending}
               onClick={() => selectKind(kind)}
             >
               {label}

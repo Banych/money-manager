@@ -26,10 +26,14 @@ function useRefreshMoney() {
   };
 }
 
+/** Marks a transfer being saved, so the "+" form can hold its toggle. */
+export const createTransferKey = ['transfers', 'create'] as const;
+
 /** `POST /api/transfers`; the error is a sentence to show. */
 export function useCreateTransfer() {
   const refresh = useRefreshMoney();
   return useMutation({
+    mutationKey: createTransferKey,
     mutationFn: async (body: CreateTransferBody) =>
       (await (
         await send('/api/transfers', {

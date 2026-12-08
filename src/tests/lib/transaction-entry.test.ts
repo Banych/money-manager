@@ -1,7 +1,6 @@
 import { TransactionType } from '@/generated/prisma';
 import {
   amountInputText,
-  categoryForKind,
   categoryForType,
   parseEntryKind,
   receivedNeeded,
@@ -244,15 +243,6 @@ describe('recording a transfer', () => {
     expect(receivedNeeded(eur, pln)).toBe(true);
     expect(receivedNeeded(eur, savings)).toBe(false);
     expect(receivedNeeded(eur, undefined)).toBe(false);
-  });
-
-  it('gives a transfer no category and keeps the others', () => {
-    const last = { category: { EXPENSE: 'Food & Groceries' } };
-    expect(categoryForKind('TRANSFER', last)).toBe('');
-    expect(categoryForKind(TransactionType.EXPENSE, last)).toBe(
-      'Food & Groceries'
-    );
-    expect(categoryForKind(TransactionType.INCOME, null)).toBe('');
   });
 
   it('reads the kind from the URL, Transfer included', () => {
