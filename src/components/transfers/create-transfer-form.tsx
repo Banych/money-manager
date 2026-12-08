@@ -1,0 +1,243 @@
+'use client';
+
+import BackButton from '@/components/back-button';
+import { Button } from '@/components/ui/button';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
+import { Input } from '@/components/ui/input';
+import { useInterceptedModal } from '@/components/ui/intercepted-modal';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { useCreateTransfer } from '@/hooks/useTransfers';
+import { formatMoney } from '@/lib/format-money';
+import type { FinancialAccountJson } from '@/lib/money';
+import {
+  parseAmountInput,
+  receivedNeeded,
+  transferAddedMessage,
+  transferBody,
+  transferTargets,
+} from '@/lib/transaction-entry';
+import { cn } from '@/lib/utils';
+import { Loader2 } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+
+const triggerClass = cn('w-full data-[size=default]:h-11');
+
+/**
+ * The "+" form's Transfer (transfers spec, Screens, Recording): From and To
+ * (To leaves out From), the amount, the amount received when the two
+ * currencies differ, the date and a note; no category. The amount's text is
+ * the parent's, so it survives a switch between Expense and Transfer.
+ */
+export default function CreateTransferForm({
+  accounts,
+  defaultFromAccountId,
+  amountText,
+  onAmountText,
+  timeZone,
+}: {
+  accounts: FinancialAccountJson[];
+  defaultFromAccountId: string;
+  amountText: string;
+  onAmountText: (text: string) => void;
+  timeZone: string;
+}) {
+  const modal = useInterceptedModal();
+  const { mutate, isPending } = useCreateTransfer();
+  const [fromAccountId, setFrom] = useState(defaultFromAccountId);
+  const [toAccountId, setTo] = useState('');
+  const [received, setReceived] = useState('');
+  const [date, setDate] = useState(() => new Date().toISOString());
+  const [note, setNote] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const from = accounts.find((a) => a.id === fromAccountId);
+  const to = accounts.find((a) => a.id === toAccountId);
+  const targets = transferTargets(accounts, fromAccountId);
+  const asksReceived = receivedNeeded(from, to);
+  const amountInvalid = Number.isNaN(parseAmountInput(amountText));
+
+  const accountItems = (list: FinancialAccountJson[]) =>
+    list.map((account) => (
+      <SelectItem
+        key={account.id}
+        value={account.id}
+      >
+        {account.name} ({formatMoney(account.balance, account.currency)})
+      </SelectItem>
+    ));
+
+  return (
+    <form
+      className="space-y-6"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const result = transferBody(
+          {
+            fromAccountId,
+            toAccountId,
+            amount: amountText,
+            received,
+            date,
+            note,
+          },
+          accounts
+        );
+        if (result.error !== undefined) {
+          setError(result.error);
+          return;
+        }
+        setError(null);
+        const body = result.body;
+        mutate(body, {
+          onSuccess: () => {
+            toast.success(
+              transferAddedMessage(body.amount, from!.currency, to!.name)
+            );
+            // Ready for another move between the same two accounts.
+            onAmountText('');
+            setReceived('');
+            setNote('');
+            setDate(new Date().toISOString());
+            modal?.onClose();
+          },
+          onError: (err) => setError(err.message),
+        });
+      }}
+    >
+      <div className="space-y-2">
+        <Label htmlFor="transfer-amount">
+          Amount{from ? ` (${from.currency})` : ''}
+        </Label>
+        <Input
+          id="transfer-amount"
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          autoFocus
+          placeholder="0.00"
+          className="h-11 text-lg"
+          aria-invalid={amountInvalid || undefined}
+          value={amountText}
+          onChange={(event) => onAmountText(event.target.value)}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="transfer-from">From</Label>
+        <Select
+          value={fromAccountId}
+          onValueChange={(id) => {
+            setFrom(id);
+            // The same account on both ends is no transfer.
+            if (id === toAccountId) setTo('');
+          }}
+        >
+          <SelectTrigger
+            id="transfer-from"
+            className={triggerClass}
+          >
+            <SelectValue placeholder="Select an account" />
+          </SelectTrigger>
+          <SelectContent>{accountItems(accounts)}</SelectContent>
+        </Select>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="transfer-to">To</Label>
+        {targets.length === 0 ? (
+          <p className="text-muted-foreground text-sm">
+            Add a second account to move money between them.
+          </p>
+        ) : (
+          <Select
+            value={toAccountId}
+            onValueChange={setTo}
+          >
+            <SelectTrigger
+              id="transfer-to"
+              className={triggerClass}
+            >
+              <SelectValue placeholder="Select an account" />
+            </SelectTrigger>
+            <SelectContent>{accountItems(targets)}</SelectContent>
+          </Select>
+        )}
+      </div>
+
+      {asksReceived && to && (
+        <div className="space-y-2">
+          <Label htmlFor="transfer-received">Received ({to.currency})</Label>
+          <Input
+            id="transfer-received"
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="0.00"
+            className="h-11"
+            value={received}
+            onChange={(event) => setReceived(event.target.value)}
+          />
+        </div>
+      )}
+
+      <div className="space-y-2">
+        <Label htmlFor="transfer-note">Note (Optional)</Label>
+        <Input
+          id="transfer-note"
+          placeholder="What it is for"
+          className="h-11"
+          maxLength={200}
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label>Date</Label>
+        <DateTimePicker
+          className="h-11"
+          value={new Date(date)}
+          onChange={(value) => value && setDate(value.toISOString())}
+          timeZone={timeZone}
+        />
+      </div>
+
+      {error && (
+        <p
+          role="alert"
+          className="text-destructive text-sm"
+        >
+          {error}
+        </p>
+      )}
+
+      <div
+        className={cn(
+          'flex gap-3 pt-4',
+          modal && 'bg-background sticky bottom-0 z-10 pb-1'
+        )}
+      >
+        <BackButton
+          label="Cancel"
+          className="h-11 flex-1"
+        />
+        <Button
+          type="submit"
+          disabled={isPending}
+          className="h-11 flex-1"
+        >
+          {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          Move money
+        </Button>
+      </div>
+    </form>
+  );
+}

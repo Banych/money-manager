@@ -19,6 +19,7 @@ import { getAllTransactions } from '@/lib/queries/transactions';
 import { zonedMonth } from '@/lib/time-zone';
 import { getRequestTimeZone } from '@/lib/time-zone-server';
 import { Metadata } from 'next';
+import { ArrowLeftRight } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
@@ -149,6 +150,16 @@ export default async function AccountPage({ params }: AccountPageProps) {
         />
 
         <div className="flex flex-col gap-3 pt-2">
+          <Button
+            asChild
+            variant="outline"
+            className="min-h-11 w-full"
+          >
+            <Link href={`/transactions/new?type=TRANSFER&from=${account.id}`}>
+              <ArrowLeftRight className="size-4" />
+              Move money
+            </Link>
+          </Button>
           <Button
             asChild
             className="min-h-11 w-full"
