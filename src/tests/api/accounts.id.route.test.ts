@@ -166,6 +166,10 @@ describe('PUT /api/accounts/[id] refusals', () => {
 
       expect(response.status).toBe(400);
       expect(lockAccountForBalanceWrite).toHaveBeenCalled();
+      // The type and balance it checks are the row read under the lock.
+      expect(
+        lockAccountForBalanceWrite.mock.invocationCallOrder[0]
+      ).toBeLessThan(txFindUnique.mock.invocationCallOrder[0]);
       expect(update).not.toHaveBeenCalled();
     }
   );
@@ -239,7 +243,11 @@ describe('PUT /api/accounts/[id] with a currency', () => {
       id: accountId,
       openingBalance: D('0'),
     });
-    txFindUnique.mockResolvedValue({ currency: 'EUR' });
+    txFindUnique.mockResolvedValue({
+      currency: 'EUR',
+      type: 'BANK_ACCOUNT',
+      balance: D('0'),
+    });
     txFindFirst.mockResolvedValue({ id: 't1' });
     getAccountNetTransactions.mockResolvedValue(D('0'));
     update.mockImplementation(async ({ data }) => ({ id: accountId, ...data }));
