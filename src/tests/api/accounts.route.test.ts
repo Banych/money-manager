@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { create, getAuthSession } = vi.hoisted(() => ({
   create: vi.fn(),
@@ -136,7 +136,12 @@ describe('POST /api/accounts, a failed write', () => {
       'Error creating account:',
       expect.any(Error)
     );
-    logged.mockRestore();
-    vi.unstubAllEnvs();
   });
+});
+
+// A failed assertion must not leave production env or a muted console.error
+// to the tests after it.
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });

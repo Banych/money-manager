@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Prisma } from '@/generated/prisma';
 
@@ -176,8 +176,6 @@ describe('PUT /api/accounts/[id] refusals', () => {
       'Error updating account:',
       expect.any(Error)
     );
-    error.mockRestore();
-    vi.unstubAllEnvs();
   });
 });
 
@@ -334,4 +332,11 @@ describe('DELETE /api/accounts/[id]', () => {
     expect((await del()).status).toBe(404);
     expect(txDelete).not.toHaveBeenCalled();
   });
+});
+
+// A failed assertion must not leave production env or a muted console.error
+// to the tests after it.
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });

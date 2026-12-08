@@ -7,10 +7,8 @@ import { z, ZodError } from 'zod';
  * body, never the error's own message.
  */
 export function internalError(error: unknown, what: string) {
-  if (process.env.NODE_ENV !== 'production') {
-    // eslint-disable-next-line no-console
-    console.error(`Error ${what}:`, error);
-  }
+  // eslint-disable-next-line no-console
+  console.error(`Error ${what}:`, error);
   return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
 }
 
