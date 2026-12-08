@@ -19,6 +19,12 @@ class AccountGoneError extends Error {}
 /** A currency change on an account that already has entries. */
 class CurrencyLockedError extends Error {}
 
+/** The edit would leave a cash or prepaid account below zero. */
+class NegativeCashError extends Error {}
+
+const keepsAtOrAboveZero = (type: FinancialAccountType) =>
+  type === FinancialAccountType.CASH || type === FinancialAccountType.PREPAID;
+
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
@@ -112,24 +118,6 @@ export async function PUT(
 
     const { balance, currency, name, type } = validatedData;
 
-    // The validator checks a negative cash balance only when the type comes
-    // with it; a balance alone is checked against the stored type.
-    if (
-      balance !== undefined &&
-      balance < 0 &&
-      type === undefined &&
-      (existingAccount.type === FinancialAccountType.CASH ||
-        existingAccount.type === FinancialAccountType.PREPAID)
-    ) {
-      return NextResponse.json(
-        {
-          error: 'Invalid data provided',
-          details: 'Cash and prepaid accounts cannot have negative balances',
-        },
-        { status: 400 }
-      );
-    }
-
     // Build update data object with only provided fields
     const updateData: Prisma.FinancialAccountUpdateInput = {};
     if (name !== undefined) updateData.name = name;
@@ -137,9 +125,14 @@ export async function PUT(
     if (type !== undefined) updateData.type = type;
 
     const householdId = session.user.householdId;
+    // A cash or prepaid account never goes below zero by an edit: a balance,
+    // or a type change onto a negative balance. Checked against the row read
+    // under the lock, since an entry in flight moves the balance.
+    const checksNegative =
+      balance !== undefined || (type !== undefined && keepsAtOrAboveZero(type));
     const account = await db.$transaction(async (prisma) => {
-      if (balance !== undefined || currency !== undefined) {
-        // One lock for both: entry creates take this lock before they insert
+      if (balance !== undefined || currency !== undefined || checksNegative) {
+        // One lock for all: entry creates take this lock before they insert
         // (balance.ts), so the entry check below cannot miss one in flight.
         const locked = await lockAccountForBalanceWrite(
           prisma,
@@ -149,14 +142,31 @@ export async function PUT(
         if (!locked) throw new AccountGoneError();
       }
 
+      const stored =
+        currency !== undefined || checksNegative
+          ? await prisma.financialAccount.findUnique({
+              where: { id, householdId },
+              select: { currency: true, type: true, balance: true },
+            })
+          : null;
+
+      if (checksNegative) {
+        if (!stored) throw new AccountGoneError();
+        const finalType = type ?? stored.type;
+        const negative =
+          balance !== undefined ? balance < 0 : stored.balance.isNegative();
+        // An unchanged type and no balance (a rename that sends the form's
+        // type back) leaves an account that entries took below zero alone.
+        const changed = balance !== undefined || finalType !== stored.type;
+        if (changed && negative && keepsAtOrAboveZero(finalType)) {
+          throw new NegativeCashError();
+        }
+      }
+
       if (currency !== undefined) {
         // Compare with the row read under the lock, not the one read before
         // it: a currency change relabels every past entry, so it is refused
         // once the account has one (redesign finishing spec, PR A).
-        const stored = await prisma.financialAccount.findUnique({
-          where: { id, householdId },
-          select: { currency: true },
-        });
         if (!stored) throw new AccountGoneError();
         const entry = await prisma.transaction.findFirst({
           where: { accountId: id, account: { householdId } },
@@ -196,6 +206,15 @@ export async function PUT(
         error.code === 'P2025')
     ) {
       return NextResponse.json({ error: 'Account not found' }, { status: 404 });
+    }
+    if (error instanceof NegativeCashError) {
+      return NextResponse.json(
+        {
+          error: 'Invalid data provided',
+          details: 'Cash and prepaid accounts cannot have negative balances',
+        },
+        { status: 400 }
+      );
     }
     if (error instanceof CurrencyLockedError) {
       return NextResponse.json(
