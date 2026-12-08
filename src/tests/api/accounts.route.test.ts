@@ -117,3 +117,26 @@ describe('POST /api/accounts money', () => {
     expect(create).not.toHaveBeenCalled();
   });
 });
+
+describe('POST /api/accounts, a failed write', () => {
+  it('logs the error in production too and answers 500', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    create.mockRejectedValue(new Error('connection lost'));
+
+    const response = await post({
+      name: 'Wallet',
+      balance: 5,
+      currency: 'EUR',
+      type: 'CASH',
+    });
+
+    expect(response.status).toBe(500);
+    expect(logged).toHaveBeenCalledWith(
+      'Error creating account:',
+      expect.any(Error)
+    );
+    logged.mockRestore();
+    vi.unstubAllEnvs();
+  });
+});

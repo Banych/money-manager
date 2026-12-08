@@ -158,7 +158,26 @@ describe('PUT /api/accounts/[id] refusals', () => {
     const response = await put({ name: 'Wallet' });
 
     expect(response.status).toBe(404);
+    // An expected refusal is not an error to log.
+    expect(error).not.toHaveBeenCalled();
     error.mockRestore();
+  });
+
+  it('logs an unexpected failure in production too and answers 500', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    findUnique.mockResolvedValue({ id: accountId, type: 'CASH' });
+    update.mockRejectedValue(new Error('connection lost'));
+
+    const response = await put({ name: 'Wallet' });
+
+    expect(response.status).toBe(500);
+    expect(error).toHaveBeenCalledWith(
+      'Error updating account:',
+      expect.any(Error)
+    );
+    error.mockRestore();
+    vi.unstubAllEnvs();
   });
 });
 

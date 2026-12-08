@@ -25,10 +25,8 @@ export async function GET() {
 
     return NextResponse.json(toJsonMoney(accounts), { status: 200 });
   } catch (error) {
-    // Log error for debugging in development/staging
-    if (process.env.NODE_ENV !== 'production') {
-      console.error('Error fetching accounts:', error);
-    }
+    // eslint-disable-next-line no-console
+    console.error('Error fetching accounts:', error);
     return NextResponse.json(
       { error: 'Internal Server Error' },
       { status: 500 }
@@ -82,10 +80,8 @@ export async function POST(request: Request) {
       );
     }
 
-    // Log error for debugging in development/staging
-    if (process.env.NODE_ENV !== 'production') {
-      console.error('Error creating account:', error);
-    }
+    // eslint-disable-next-line no-console
+    console.error('Error creating account:', error);
     return NextResponse.json(
       { error: 'Internal Server Error' },
       { status: 500 }
