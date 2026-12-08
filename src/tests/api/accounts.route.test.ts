@@ -27,14 +27,12 @@ beforeEach(() => {
 
 describe('POST /api/accounts', () => {
   it('answers 400 with field errors for invalid data', async () => {
-    const response = await post({ name: 'ab', balance: 10 });
+    const response = await post({ name: '   ', balance: 10 });
 
     expect(response.status).toBe(400);
     const json = await response.json();
     expect(json.error).toBe('Invalid data provided');
-    expect(json.details.fieldErrors.name).toEqual([
-      'Name must be at least 3 characters long',
-    ]);
+    expect(json.details.fieldErrors.name).toEqual(['Name is required']);
     expect(create).not.toHaveBeenCalled();
   });
 

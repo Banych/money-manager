@@ -24,8 +24,8 @@ import { accountTypeLabels } from '@/constants/accounts';
 import { currencyOptions, isCurrencyLocked } from '@/lib/account-currency';
 import { useUpdateAccount } from '@/hooks/useAccounts';
 import {
+  editAccountFormValidator,
   UpdateAccountData,
-  updateAccountValidator,
 } from '@/lib/validators/account.validator';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FC } from 'react';
@@ -49,7 +49,13 @@ const EditAccountForm: FC<EditAccountFormProps> = ({
   const modal = useInterceptedModal();
 
   const form = useForm<UpdateAccountData>({
-    resolver: zodResolver(updateAccountValidator),
+    // Renaming a cash account that entries took below zero stays possible.
+    resolver: zodResolver(
+      editAccountFormValidator({
+        balance: initialAccount.balance,
+        type: initialAccount.type,
+      })
+    ),
     defaultValues: {
       id: initialAccount.id,
       name: initialAccount.name,
