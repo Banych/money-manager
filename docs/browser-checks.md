@@ -277,6 +277,19 @@ two signed-in phones:
 - [ ] Edit a trip's expense to Income: refused with "This expense pays for
       a shopping trip".
 
+## Shopping tab counts on first paint (overnight, 2026-12-09)
+
+Not run against the app overnight (the night's guard refuses the env file a
+session-cookie mint needs). With a slow connection (DevTools → Network →
+Slow 4G), cold-load each page:
+
+- [ ] `/shopping/recipes` and `/shopping/prices`: the List and Receipts
+      pills show their counts in the first paint; they do not widen a moment
+      later.
+- [ ] `/shopping/trips`: the List pill's count is there from the start.
+- [ ] Airplane mode, add an item on the list, then open Recipes: the List
+      count already includes it.
+
 ## Cleanup
 
 - [ ] Delete the `Smoke` transactions, then set each `Smoke` account's

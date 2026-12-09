@@ -64,13 +64,15 @@ export interface UndoResult {
 /**
  * Takes the rows an add put on the list off it again, through the list's
  * own delete, so its rules hold: a row the partner ticked stays (409, it
- * is in their basket). A row already gone counts as removed.
+ * is in their basket). A row already gone counts as removed. No time limit,
+ * as for the add: a delete cut off could still have gone through, and would
+ * be reported as staying.
  */
 export async function undoRecipeAdd(
   items: Pick<ShoppingListItemJson, 'id' | 'kind'>[]
 ): Promise<UndoResult> {
   const results = await Promise.allSettled(
-    items.map((item) => deleteListItem(item.id))
+    items.map((item) => deleteListItem(item.id, { timeLimit: false }))
   );
   const kept = results.flatMap((result, index) =>
     result.status === 'fulfilled'

@@ -476,13 +476,18 @@ Paths are relative to the repository root.
   kept per device under `money-manager:shopping-view` (`useListView()`);
   a tile only ticks, deleting stays in rows. Tabs: List, Recipes, Prices,
   Receipts (`/shopping/trips`, the trips waiting for prices), the same
-  row on all four pages (`ShoppingTabs`, which takes only `current`);
-  sub-pages (a recipe, a kind, a product, a receipt) have a back link
-  instead. The row reads its counts itself (`useShoppingTabCounts()`,
-  rules in `src/lib/shopping/tabs.ts`: the list's merged lines with the
-  offline queue applied, as the list page counts them) through a plain
-  `useQuery` on the shared keys, never `useShoppingList()`, whose 15 s
-  poll would then run on Recipes and Prices too. Every shopping page's
+  row on all four pages (`ShoppingTabs`, which takes `current` and a
+  required `seed`); sub-pages (a recipe, a kind, a product, a receipt)
+  have a back link instead. The row reads its counts itself
+  (`useShoppingTabCounts()`, rules in `src/lib/shopping/tabs.ts`: the
+  list's merged lines with the offline queue applied, as the list page
+  counts them) through a plain `useQuery` on the shared keys, never
+  `useShoppingList()`, whose 15 s poll would then run on Recipes and
+  Prices too. Each tab page's server render reads the list and the
+  pending trips and passes them with the user as `seed` (initial data,
+  and the user the queue is applied for until the session loads), so the
+  counts are in the first paint (since 2026-12-09; the redesign finish
+  plan's "no props but `current`" no longer holds). Every shopping page's
   title, and the Accounts list's, is `PageHeading`
   (`src/components/ui/page-heading.tsx`); section headings with the aisle
   dot are `AisleHeading` (list and Prices). The block
@@ -504,7 +509,9 @@ Paths are relative to the repository root.
   line tick or delete sends the list's own request once per row
   (`sendLineTicks()`, `deleteLineRows()` in
   `src/lib/shopping/line-actions.ts`, hooks `useSetLineChecked()`, scoped
-  per kind name, and `useDeleteListLine()`); a line of two or more rows
+  per kind name, and `useDeleteListLine()`); a tick retries each row
+  itself (once after a 5xx, `retryShoppingChange`), since the mutation's
+  own retry never sees a row's error; a line of two or more rows
   asks before deleting and has no Undo; one row keeps the delete with Undo.
 - Trips (`src/lib/shopping/trips.ts`): `finishTrip()` logs the expense as
   `POST /api/transactions` does (category `Food & Groceries`, the balance
@@ -794,12 +801,14 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   (`src/components/back-link.tsx`); with `back` it goes back only when
   `browserCanGoBack()` (`src/lib/nav.ts`: the Navigation API's
   `canGoBack`, which counts only this site's entries, else
-  `history.length > 1`), else to its `href`. `ChangeCounter`
-  (root layout) counts every successful React Query mutation, on any page;
-  `RefreshOnChange` keeps, per page, the count it last showed
+  `history.length > 1`), else to its `href`. The count of saved changes is
+  `src/lib/change-count.ts`: `ChangeCounter` (root layout) adds every
+  successful React Query mutation, on any page, and `flushShoppingQueue()`
+  every change the offline queue sent (plain `fetch`es the mutation cache
+  never sees); `RefreshOnChange` keeps, per page, the count it last showed
   (`pageIsStale()`), so a page `router.back()` restores after a change
-  saved elsewhere renders again. Offline-queue sends are plain `fetch`es
-  and are not counted.
+  saved elsewhere renders again, and refreshes a page on screen through
+  `onSavedChange()`.
 - The monthly report, `/reports` (`src/app/reports/page.tsx`, the
   redesign's Report PR; `?month=YYYY-MM` in the phone's zone from
   `parseMonth()` in `src/lib/month.ts`, `?currency=`): one currency at a

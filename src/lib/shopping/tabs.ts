@@ -52,6 +52,24 @@ export function shoppingTabItems(counts: ShoppingTabCounts): ShoppingTab[] {
   ];
 }
 
+/** Who the tab row counts for: a user id and name, as the queue applies them. */
+export type TabRowUser = { id: string; name: string | null };
+
+/**
+ * The user the tab row applies the offline queue for: the session's once it
+ * has loaded, else the one the server page passed in, so queued adds count
+ * from the first render instead of a second after it.
+ */
+export function tabRowUser(
+  sessionUser: { id?: string | null; name?: string | null } | undefined,
+  serverUser: TabRowUser | undefined
+): TabRowUser | null {
+  if (sessionUser?.id) {
+    return { id: sessionUser.id, name: sessionUser.name ?? null };
+  }
+  return serverUser ?? null;
+}
+
 /**
  * The counts as the list page shows them: the list's lines (merged rows,
  * `groupShoppingList()`) with this phone's waiting changes applied once the
@@ -66,7 +84,7 @@ export function shoppingTabCounts({
   items: ShoppingListItemJson[] | undefined;
   trips: PendingTripJson[] | undefined;
   queue: QueueState;
-  user: { id: string; name: string | null } | null;
+  user: TabRowUser | null;
 }): ShoppingTabCounts {
   let list: number | null = null;
   if (items) {

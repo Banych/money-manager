@@ -2,7 +2,9 @@ import AisleHeading from '@/components/shopping/aisle-heading';
 import ShoppingTabs from '@/components/shopping/shopping-tabs';
 import { getAuthSession } from '@/lib/auth';
 import { aisleColor } from '@/lib/colors';
+import { getShoppingList } from '@/lib/queries/shopping';
 import { getPriceIndex } from '@/lib/queries/shopping-prices';
+import { getPendingTrips } from '@/lib/queries/shopping-trips';
 import { formatUnitPrice } from '@/lib/shopping/prices';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -16,12 +18,24 @@ import PageHeading from '@/components/ui/page-heading';
 export default async function PricesPage() {
   const session = await getAuthSession();
   if (!session?.user) redirect('/auth/signin');
-  const categories = await getPriceIndex(session.user.householdId);
+  const { householdId } = session.user;
+  const [categories, items, trips] = await Promise.all([
+    getPriceIndex(householdId),
+    getShoppingList(householdId),
+    getPendingTrips(householdId),
+  ]);
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-6">
       <PageHeading className="mb-3">Prices</PageHeading>
-      <ShoppingTabs current="prices" />
+      <ShoppingTabs
+        current="prices"
+        seed={{
+          items,
+          trips,
+          user: { id: session.user.id, name: session.user.name ?? null },
+        }}
+      />
       {categories.length === 0 ? (
         <p className="text-muted-foreground">
           Nothing here yet: items added to the list show here, and prices come
