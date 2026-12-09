@@ -1,6 +1,7 @@
 import { accountsKeys } from '@/hooks/useAccounts';
 import { transactionsKeys } from '@/hooks/useTransactions';
 import type { TransferJson } from '@/lib/queries/transfers';
+import type { CreateTransferBody } from '@/lib/transaction-entry';
 import {
   transferErrorMessage,
   type TransferEditBody,
@@ -23,6 +24,26 @@ function useRefreshMoney() {
     void queryClient.invalidateQueries({ queryKey: transactionsKeys.all });
     void queryClient.invalidateQueries({ queryKey: accountsKeys.all });
   };
+}
+
+/** Marks a transfer being saved, so the "+" form can hold its toggle. */
+export const createTransferKey = ['transfers', 'create'] as const;
+
+/** `POST /api/transfers`; the error is a sentence to show. */
+export function useCreateTransfer() {
+  const refresh = useRefreshMoney();
+  return useMutation({
+    mutationKey: createTransferKey,
+    mutationFn: async (body: CreateTransferBody) =>
+      (await (
+        await send('/api/transfers', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        })
+      ).json()) as TransferJson,
+    onSuccess: refresh,
+  });
 }
 
 /** `PUT /api/transfers/[id]`; the error is a sentence to show. */
