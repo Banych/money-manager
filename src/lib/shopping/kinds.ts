@@ -10,6 +10,27 @@ export type KindClient = Pick<PrismaClient, 'productKind' | 'productCategory'>;
 
 /**
  * The household's kind with this name, compared case-insensitively after
+ * normalising (as the `lower(name)` index compares), or null. Creates
+ * nothing, so a caller can check a whole request before writing.
+ */
+export function findKindByName(
+  client: Pick<PrismaClient, 'productKind'>,
+  householdId: string,
+  name: string
+): Promise<ProductKind | null> {
+  return client.productKind.findFirst({
+    where: {
+      householdId,
+      name: {
+        equals: escapeLikePattern(normalizeName(name)),
+        mode: 'insensitive',
+      },
+    },
+  });
+}
+
+/**
+ * The household's kind with this name, compared case-insensitively after
  * normalising, or a new one (with `categoryId`, when given). A category
  * outside the household is refused first, whether or not the kind exists.
  *
@@ -32,13 +53,7 @@ export async function findOrCreateKind(
   }
 
   const normalized = normalizeName(name);
-  const find = () =>
-    client.productKind.findFirst({
-      where: {
-        householdId,
-        name: { equals: escapeLikePattern(normalized), mode: 'insensitive' },
-      },
-    });
+  const find = () => findKindByName(client, householdId, normalized);
 
   const existing = await find();
   if (existing) return existing;

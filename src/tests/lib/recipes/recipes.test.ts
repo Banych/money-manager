@@ -7,8 +7,11 @@ import {
 import type { RecipeInput } from '@/lib/validators/recipe.validator';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { findOrCreateKind } = vi.hoisted(() => ({ findOrCreateKind: vi.fn() }));
-vi.mock('@/lib/shopping/kinds', () => ({ findOrCreateKind }));
+const { findKindByName, findOrCreateKind } = vi.hoisted(() => ({
+  findKindByName: vi.fn(),
+  findOrCreateKind: vi.fn(),
+}));
+vi.mock('@/lib/shopping/kinds', () => ({ findKindByName, findOrCreateKind }));
 
 import {
   createRecipe,
@@ -24,7 +27,8 @@ const tx = {
 };
 const fake = {
   productKind: { findMany: vi.fn() },
-  recipe: { findFirst: vi.fn(), deleteMany: vi.fn() },
+  productCategory: { findMany: vi.fn() },
+  recipe: { findFirst: vi.fn(), count: vi.fn(), deleteMany: vi.fn() },
   $transaction: vi.fn(),
 };
 const client = fake as unknown as RecipeClient;
@@ -49,6 +53,13 @@ beforeEach(() => {
     for (const f of Object.values(group)) f.mockReset();
   }
   fake.productKind.findMany.mockReset();
+  fake.productCategory.findMany.mockReset();
+  fake.productCategory.findMany.mockImplementation(async ({ where }) =>
+    where.id.in.map((id: string) => ({ id }))
+  );
+  fake.recipe.count.mockResolvedValue(1);
+  findKindByName.mockReset();
+  findKindByName.mockResolvedValue(null);
   findOrCreateKind.mockReset();
   findOrCreateKind.mockImplementation(async () => {
     calls.push('findOrCreateKind');
@@ -107,6 +118,102 @@ describe('createRecipe', () => {
       new ShoppingInvalidError('Each kind can appear once in a recipe')
     );
     expect(fake.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('refuses a foreign category before creating any kind', async () => {
+    fake.productCategory.findMany.mockResolvedValue([]);
+
+    await expect(
+      createRecipe(
+        client,
+        'h',
+        'u',
+        input({
+          ingredients: [
+            { kindName: 'Onions' },
+            { kindName: 'Leeks', categoryId: 'c-foreign' },
+          ],
+        })
+      )
+    ).rejects.toEqual(new ShoppingNotFoundError('Category not found'));
+    expect(fake.productCategory.findMany).toHaveBeenCalledWith({
+      where: { id: { in: ['c-foreign'] }, householdId: 'h' },
+      select: { id: true },
+    });
+    expect(findOrCreateKind).not.toHaveBeenCalled();
+    expect(fake.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('ignores the category of an ingredient given by kind id', async () => {
+    await createRecipe(
+      client,
+      'h',
+      'u',
+      input({ ingredients: [{ kindId: 'k1', categoryId: 'c1' }] })
+    );
+
+    expect(fake.productCategory.findMany).not.toHaveBeenCalled();
+  });
+
+  it('refuses a name that is a kind given by id before creating any kind', async () => {
+    findKindByName.mockImplementation(async (_client, _household, name) =>
+      name === 'onions' ? { id: 'k1' } : null
+    );
+
+    await expect(
+      createRecipe(
+        client,
+        'h',
+        'u',
+        input({
+          ingredients: [
+            { kindName: 'Leeks' },
+            { kindId: 'k1' },
+            { kindName: 'onions' },
+          ],
+        })
+      )
+    ).rejects.toEqual(
+      new ShoppingInvalidError('Each kind can appear once in a recipe')
+    );
+    expect(findOrCreateKind).not.toHaveBeenCalled();
+    expect(fake.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('refuses a new name twice, any case or spacing, before creating it', async () => {
+    await expect(
+      createRecipe(
+        client,
+        'h',
+        'u',
+        input({
+          ingredients: [
+            { kindName: 'Red onions' },
+            { kindName: ' red  ONIONS' },
+          ],
+        })
+      )
+    ).rejects.toEqual(
+      new ShoppingInvalidError('Each kind can appear once in a recipe')
+    );
+    expect(findOrCreateKind).not.toHaveBeenCalled();
+  });
+
+  it('uses a kind found by name without creating it', async () => {
+    findKindByName.mockResolvedValue({ id: 'k9' });
+
+    await createRecipe(
+      client,
+      'h',
+      'u',
+      input({ ingredients: [{ kindName: 'Onions' }] })
+    );
+
+    expect(findKindByName).toHaveBeenCalledWith(client, 'h', 'Onions');
+    expect(findOrCreateKind).not.toHaveBeenCalled();
+    expect(tx.recipeIngredient.createMany.mock.calls[0][0].data[0].kindId).toBe(
+      'k9'
+    );
   });
 
   it('refuses a name the household already has, any case', async () => {
@@ -191,6 +298,24 @@ describe('createRecipe', () => {
 });
 
 describe('replaceRecipe', () => {
+  it("answers 404 for another household's recipe before creating any kind", async () => {
+    fake.recipe.count.mockResolvedValue(0);
+
+    await expect(
+      replaceRecipe(
+        client,
+        'h',
+        'r1',
+        input({ ingredients: [{ kindName: 'Onions' }] })
+      )
+    ).rejects.toEqual(new ShoppingNotFoundError('Recipe not found'));
+    expect(fake.recipe.count).toHaveBeenCalledWith({
+      where: { id: 'r1', householdId: 'h' },
+    });
+    expect(findOrCreateKind).not.toHaveBeenCalled();
+    expect(fake.$transaction).not.toHaveBeenCalled();
+  });
+
   it("answers 404 when the recipe is not the household's", async () => {
     tx.recipe.updateMany.mockResolvedValue({ count: 0 });
 

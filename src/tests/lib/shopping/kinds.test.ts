@@ -1,6 +1,10 @@
 import { Prisma } from '@/generated/prisma';
 import { ShoppingNotFoundError } from '@/lib/shopping/errors';
-import { findOrCreateKind, type KindClient } from '@/lib/shopping/kinds';
+import {
+  findKindByName,
+  findOrCreateKind,
+  type KindClient,
+} from '@/lib/shopping/kinds';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const kindFindFirst = vi.fn();
@@ -125,5 +129,22 @@ describe('findOrCreateKind', () => {
     await expect(findOrCreateKind(client, 'household-1', 'Milk')).rejects.toBe(
       failure
     );
+  });
+});
+
+describe('findKindByName', () => {
+  it('looks the name up normalised, escaped and in any case, creating nothing', async () => {
+    kindFindFirst.mockResolvedValue(null);
+
+    const kind = await findKindByName(client, 'household-1', ' Milk  3.5% ');
+
+    expect(kind).toBeNull();
+    expect(kindFindFirst).toHaveBeenCalledWith({
+      where: {
+        householdId: 'household-1',
+        name: { equals: 'Milk 3.5\\%', mode: 'insensitive' },
+      },
+    });
+    expect(kindCreate).not.toHaveBeenCalled();
   });
 });
