@@ -116,6 +116,20 @@ Vercel's Development environment and local runs: the main checkout's `.env`
 points at it, and worktrees link to that file. Vercel holds `DATABASE_URL` and
 `DIRECT_URL` once per environment, six variables, all sensitive, so they
 cannot be read back; locally both hold the same direct connection string.
+Production's `DATABASE_URL` is the **pooled** string (host
+`pooled.db.prisma.io`) and its `DIRECT_URL` the direct one (`db.prisma.io`),
+since 2026-12-09: Starter allows 10 direct connections and keeps 5 for the
+platform, and on 2026-12-06 production, then direct, failed on `/shopping` with
+P1001 and P2037 "too many connections" (`docs/decisions/2026-12-09-pooled-prod-connection.md`).
+Preview and Development (`nonprod`) are still direct. Prisma's console lists
+each database's connection strings with only their creation time; match one
+to Vercel through the variable's "updated" time (`filter_project_envs` on the
+Vercel connector, without `decrypt`). The `Prisma-Remote` plugin lists and
+deletes them by ID (`list_prisma_postgres_connection_strings`,
+`delete_prisma_postgres_connection_string`); a write to `prod` waits for an
+approval in the console's agent page, which expires after 5 minutes. Its
+`create_prisma_postgres_connection_string` returns the password in its
+answer, so create strings in the console instead.
 
 `nonprod` is shared by every worktree and every preview: a migration applied
 there from one branch changes the schema under the others. Resetting it is
@@ -171,7 +185,10 @@ The steps, in a terminal of Vlad's own:
    `docs/backups.md`, "Checking the household migration". Tried against
    `nonprod` on 2026-12-05: the `.env` string refused, another spelling of
    it showed "up to date" and applied nothing on "no".
-3. Delete that connection string in the Prisma console.
+3. Delete that connection string in the Prisma console. Paste the
+   **direct** string (`db.prisma.io`) at the prompt, not the pooled one.
+   Four migration strings (2026-12-04 to 12-06) had been left on `prod` and
+   were deleted on 2026-12-09.
 
 Never run `prisma migrate reset` or `prisma migrate dev` against `prod`.
 
@@ -852,7 +869,16 @@ ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ':(exclude)*.md' …`). So a
   commits change code (PR 87, 2026-12-01; probably no previous SHA on a new
   branch, so the step compares against `HEAD^`, unconfirmed), and a
   changed environment variable reaches production only with the next merge
-  that touches other files, or a redeploy with that step cleared.
+  that touches other files, or a redeploy with that step cleared. The whole
+  command (from a cancelled deployment's build log, 2026-12-09): `git diff
+--quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ':(exclude)*.md'
+':(exclude)docs' ':(exclude).claude' && exit 0; exit 1`. The Vercel
+  connector's `get_project` does not return it; `list_deployment_events` on
+  any deployment prints it. Done on 2026-12-09 for the pooled-connection
+  switch, on Vlad's request: `update_project` with
+  `commandForIgnoringBuildStep: null`, `create_deployment` (`gitSource`
+  GitHub, `repoId`, `ref: master`, the `sha`, `target: production`;
+  READY in about 2 minutes), then `update_project` with the command again.
 - Vercel's deployment protection is on: a preview URL and a production
   deployment's own URL answer every path (manifest and icons included) with a
   302 to Vercel's login; only the production domain,
