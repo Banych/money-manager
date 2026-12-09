@@ -283,10 +283,15 @@ Not run against the app overnight (the night's guard refuses the env file a
 session-cookie mint needs). With a slow connection (DevTools → Network →
 Slow 4G), cold-load each page:
 
-- [ ] `/shopping/recipes` and `/shopping/prices`: the List and Receipts
+- [x] `/shopping/recipes` and `/shopping/prices`: the List and Receipts
       pills show their counts in the first paint; they do not widen a moment
       later.
-- [ ] `/shopping/trips`: the List pill's count is there from the start.
+- [x] `/shopping/trips`: the List pill's count is there from the start.
+
+  Both ticked 2026-12-09 (headless Chromium, minted cookie, `yarn dev` on
+  `nonprod`): the counts were in the server HTML of all four tabs and
+  unchanged after hydration. The airplane-mode item below was not run.
+
 - [ ] Airplane mode, add an item on the list, then open Recipes: the List
       count already includes it.
 

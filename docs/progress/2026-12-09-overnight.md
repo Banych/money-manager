@@ -60,6 +60,27 @@ None of these was checked in a browser. The guard refuses `node --env-file`, so 
   - `git cherry-pick --continue` without an editor, which needs `-c core.editor` or `GIT_EDITOR`;
   - `yarn run <script> <file args>` for one file.
 
+## Morning follow-up (2026-12-09, by day)
+
+At Vlad's request the stack was merged in order, each PR updated with the one before it, given a fresh green `quality` run and `CLEAN`, then merged: 185, 186, 187, 188, 189 and 190 with merge commits, 191 squashed (its middle commits failed `tsc` or `format:check` on their own), then this report. Every conflict was in `docs/parking-lot.md`, where both sides had only removed rows or 187 had reworded one; every removal was kept.
+
+Before the merges, the owed browser checks ran in headless Chromium (Playwright, a session cookie minted with the local `NEXTAUTH_SECRET`) against a local branch merging 185-191, on `nonprod`:
+
+| PR  | Check                                                                   | Result                                                                                                                       |
+| --- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 186 | Tab counts on a cold load of List, Recipes, Prices, Receipts            | Pass: "List 27" and "Receipts 10" in the server HTML of all four, unchanged after hydration                                  |
+| 187 | A line tick of two rows, the first PATCH answered with a fake 503       | Pass: that row retried once (200), the second went through, both ticked, no error toast                                      |
+| 188 | Offline finish of a trip, back online, Back to Home                     | Pass (under `next start`): the queued finish was sent (201), and Home re-rendered with the new −€7.77 entry without a reload |
+| 189 | Undo after adding a dish, each DELETE held 12 s                         | Pass: five 204s after 12.4 s, toast "Removed 5 items"                                                                        |
+| 190 | Three refused saves (same kind twice, foreign category, missing recipe) | Pass: 400, 404, 404, and no new kind behind any of them                                                                      |
+| 191 | Date picker, new-entry form, edit form, icons                           | Pass: Dec 8 picked and saved, edit saved, icons on four pages, no console errors                                             |
+
+Not run: the airplane-mode item of PR 186's section in `docs/browser-checks.md` (a queued add counted on Recipes).
+
+Found on the way: under `yarn dev` the offline finish answered 500 twice (Prisma P2010, "syntax error at or near $1", from the row-to-line `UPDATE` in `finishTrip()`). No PR touches that file. The same queued request went through under `next start`, and the statement ran fine from a plain `node` script against `nonprod`, so it looks like a dev-only fault, with the cause not confirmed. `CLAUDE.md` now says to check trip finishes against `next start`.
+
+Everything the checks created was removed: both test trips undone, their two expenses and the test entry deleted, and `yarn seed:nonprod` re-run.
+
 ## Link
 
 The same report as a private page: https://claude.ai/artifact/Dt3kHtbQEd3gav9QZ9TfiF
