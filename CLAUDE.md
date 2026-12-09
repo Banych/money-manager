@@ -509,7 +509,9 @@ Paths are relative to the repository root.
   line tick or delete sends the list's own request once per row
   (`sendLineTicks()`, `deleteLineRows()` in
   `src/lib/shopping/line-actions.ts`, hooks `useSetLineChecked()`, scoped
-  per kind name, and `useDeleteListLine()`); a line of two or more rows
+  per kind name, and `useDeleteListLine()`); a tick retries each row
+  itself (once after a 5xx, `retryShoppingChange`), since the mutation's
+  own retry never sees a row's error; a line of two or more rows
   asks before deleting and has no Undo; one row keeps the delete with Undo.
 - Trips (`src/lib/shopping/trips.ts`): `finishTrip()` logs the expense as
   `POST /api/transactions` does (category `Food & Groceries`, the balance

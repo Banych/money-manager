@@ -17,8 +17,10 @@ const asError = (error: unknown) =>
  * (recipes spec, flow 3: "one change per row through the existing tick and
  * offline queue"). When changes must wait, every row is queued. A row not on
  * the server yet is queued. When a send fails for lack of signal, that row
- * and every one after it are queued, so nothing overtakes it; a row the
- * server refuses is reported and the rest still go.
+ * and every one after it are queued, so nothing overtakes it. A failed send
+ * is tried again while `retry` allows it (once after a server error, as a
+ * one-row change is: `retryShoppingChange`), after `wait`; a row the
+ * server still refuses is reported and the rest still go.
  */
 export async function sendLineTicks(
   ids: string[],
@@ -29,6 +31,8 @@ export async function sendLineTicks(
     mustQueue(): boolean;
     shouldQueue(error: unknown): boolean;
     isLocal(id: string): boolean;
+    retry(failureCount: number, error: Error): boolean;
+    wait(): Promise<void>;
   }
 ): Promise<LineActionResult> {
   const result: LineActionResult = { queued: [], refused: [] };
@@ -45,14 +49,22 @@ export async function sendLineTicks(
       queue(id);
       continue;
     }
-    try {
-      await deps.send(id, checked);
-    } catch (error) {
-      if (deps.shouldQueue(error)) {
-        ids.slice(index).forEach(queue);
-        return result;
+    for (let failures = 0; ; failures++) {
+      try {
+        await deps.send(id, checked);
+        break;
+      } catch (error) {
+        if (deps.shouldQueue(error)) {
+          ids.slice(index).forEach(queue);
+          return result;
+        }
+        if (deps.retry(failures, asError(error))) {
+          await deps.wait();
+          continue;
+        }
+        result.refused.push({ id, error: asError(error) });
+        break;
       }
-      result.refused.push({ id, error: asError(error) });
     }
   }
   return result;
