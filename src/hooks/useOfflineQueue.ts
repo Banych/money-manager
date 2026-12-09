@@ -1,5 +1,6 @@
 import { accountsKeys } from '@/hooks/useAccounts';
 import { transactionsKeys } from '@/hooks/useTransactions';
+import { countSavedChanges } from '@/lib/change-count';
 import { shoppingKeys } from '@/lib/shopping/client';
 import {
   discardFailed,
@@ -14,7 +15,9 @@ import { toast } from 'sonner';
 
 /**
  * Sends the user's queue and, when anything was sent or refused, fetches
- * the shopping data and balances again; shows each refusal once.
+ * the shopping data and balances again; shows each refusal once. Each sent
+ * change counts as a saved change (`countSavedChanges()`), as a mutation
+ * does, so Home and the other `RefreshOnChange` pages render again.
  */
 export async function flushShoppingQueue(
   queryClient: QueryClient,
@@ -37,6 +40,8 @@ export async function flushShoppingQueue(
       toast.error(`A change made without signal was not saved: ${message}`);
     }
   }
+  // Counted by the starter only: a joined call gets the same result.
+  if (starter) countSavedChanges(result.sent);
   if (result.sent > 0 || result.refused.length > 0) {
     void queryClient.invalidateQueries({ queryKey: shoppingKeys.all });
     void queryClient.invalidateQueries({ queryKey: accountsKeys.all });
