@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { FinancialAccountType } from '@/generated/prisma';
 import {
   createAccountValidator,
+  editAccountFormValidator,
   updateAccountValidator,
 } from '@/lib/validators/account.validator';
 
@@ -20,13 +21,25 @@ describe('createAccountValidator', () => {
     expect(createAccountValidator.parse(validAccount)).toEqual(validAccount);
   });
 
-  it('rejects a name shorter than 3 characters', () => {
+  it('accepts a short name, trimmed', () => {
+    expect(
+      createAccountValidator.parse({ ...validAccount, name: ' N26 ' }).name
+    ).toBe('N26');
+    expect(
+      createAccountValidator.safeParse({ ...validAccount, name: 'X' }).success
+    ).toBe(true);
+  });
+
+  it('rejects a blank name', () => {
     const result = createAccountValidator.safeParse({
       ...validAccount,
-      name: 'ab',
+      name: '   ',
     });
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0].path).toEqual(['name']);
+    expect(result.error?.issues[0]).toMatchObject({
+      path: ['name'],
+      message: 'Name is required',
+    });
   });
 
   it('rejects an empty currency', () => {
@@ -146,5 +159,47 @@ describe('account balance cap', () => {
       balance,
     });
     expect(updated.error?.issues[0].message).toBe(message);
+  });
+});
+
+describe('editAccountFormValidator', () => {
+  const wallet = {
+    id: accountId,
+    name: 'Wallet',
+    balance: -12.5,
+    currency: 'EUR',
+    type: FinancialAccountType.CASH,
+  };
+  const form = editAccountFormValidator({
+    balance: -12.5,
+    type: FinancialAccountType.CASH,
+  });
+
+  it('lets a cash account already below zero be renamed', () => {
+    expect(form.safeParse({ ...wallet, name: 'Pocket' }).success).toBe(true);
+  });
+
+  it('refuses setting a negative balance on a cash account', () => {
+    const result = form.safeParse({ ...wallet, balance: -20 });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].path).toEqual(['balance']);
+  });
+
+  it('refuses turning a negative account into cash or prepaid', () => {
+    const card = editAccountFormValidator({
+      balance: -12.5,
+      type: FinancialAccountType.CREDIT_CARD,
+    });
+    expect(
+      card.safeParse({ ...wallet, type: FinancialAccountType.PREPAID }).success
+    ).toBe(false);
+    expect(
+      card.safeParse({ ...wallet, type: FinancialAccountType.CREDIT_CARD })
+        .success
+    ).toBe(true);
+  });
+
+  it('refuses a blank name', () => {
+    expect(form.safeParse({ ...wallet, name: ' ' }).success).toBe(false);
   });
 });

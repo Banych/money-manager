@@ -119,6 +119,9 @@ describe('transferErrorMessage', () => {
     expect(transferErrorMessage(404, { error: 'Not found' })).toBe(
       'This transfer no longer exists.'
     );
+    expect(transferErrorMessage(404, { error: 'Account not found' })).toBe(
+      'One of the accounts no longer exists.'
+    );
     expect(
       transferErrorMessage(400, {
         error: 'Invalid data',

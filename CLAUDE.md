@@ -350,7 +350,17 @@ Paths are relative to the repository root.
   leaves out in sides only (one per transfer). An account's own figures and
   every balance path count them. List rows carry `transfer`
   (`toListTransfer()`). A new household-wide total needs the same condition.
-- Transfer screens (plan Task 10; recording, Task 9, comes later): a side in
+- Transfer screens (plan Tasks 9 and 10): the "+" form's third button,
+  Transfer, swaps in `CreateTransferForm` (`src/components/transfers/`):
+  From and To (To leaves out From), the amount (its text shared with the
+  entry form across switches), "Received (PLN)" only between two
+  currencies, a note, the date, no category; it posts `/api/transfers`
+  through `useCreateTransfer()`, and the toggle is disabled while that
+  saves. Its rules are in `src/lib/transaction-entry.ts` (`EntryKind`,
+  `parseEntryKind()`, `transferBody()`, `transferTargets()`,
+  `receivedNeeded()`, `transferAddedMessage()`). The account page's "Move
+  money" opens `/transactions/new?type=TRANSFER&from=<id>` (page and modal
+  both read `from`). A side in
   a list is "To Savings" / "From Bank" / "From a deleted account"
   (`entryTitle()`), its note in place of the category (`entryDetail()`),
   and `EntryRow` gives it `TransferTile` and the neutral amount colour. Its
@@ -643,8 +653,8 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   check a screen in dark, give Playwright's context `colorScheme: 'dark'`.
 - The add-transaction form (`create-transaction-form.tsx`) is tuned for
   phones: the amount is a text input with `inputMode="decimal"` that starts
-  empty (`parseAmountInput()` takes a comma too), type is a two-button
-  toggle, and the last account and per-type category are remembered in
+  empty (`parseAmountInput()` takes a comma too), type is a three-button
+  toggle (Expense, Income, Transfer), and the last account and per-type category are remembered in
   `localStorage` (`src/lib/transaction-entry.ts`), read after mount. Form
   controls and list-row menus are 44px tall on phones. The edit form
   (`edit-transaction-form.tsx`) shares that amount input through
