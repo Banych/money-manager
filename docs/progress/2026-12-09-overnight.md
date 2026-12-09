@@ -59,8 +59,7 @@ None of these was checked in a browser. The guard refuses `node --env-file`, so 
   - `gh label list`;
   - `git cherry-pick --continue` without an editor, which needs `-c core.editor` or `GIT_EDITOR`;
   - `yarn run <script> <file args>` for one file.
-- **The report's private artifact page was not published:** the overnight guard refuses the artifacts connector (`guide` refused; publishing is not on the overnight list). Read the report on draft PR 192, or publish it by day.
 
 ## Link
 
-https://github.com/Banych/money-manager/pull/192
+The same report as a private page: https://claude.ai/artifact/Dt3kHtbQEd3gav9QZ9TfiF
