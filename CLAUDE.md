@@ -788,12 +788,14 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   (`src/components/back-link.tsx`); with `back` it goes back only when
   `browserCanGoBack()` (`src/lib/nav.ts`: the Navigation API's
   `canGoBack`, which counts only this site's entries, else
-  `history.length > 1`), else to its `href`. `ChangeCounter`
-  (root layout) counts every successful React Query mutation, on any page;
-  `RefreshOnChange` keeps, per page, the count it last showed
+  `history.length > 1`), else to its `href`. The count of saved changes is
+  `src/lib/change-count.ts`: `ChangeCounter` (root layout) adds every
+  successful React Query mutation, on any page, and `flushShoppingQueue()`
+  every change the offline queue sent (plain `fetch`es the mutation cache
+  never sees); `RefreshOnChange` keeps, per page, the count it last showed
   (`pageIsStale()`), so a page `router.back()` restores after a change
-  saved elsewhere renders again. Offline-queue sends are plain `fetch`es
-  and are not counted.
+  saved elsewhere renders again, and refreshes a page on screen through
+  `onSavedChange()`.
 - The monthly report, `/reports` (`src/app/reports/page.tsx`, the
   redesign's Report PR; `?month=YYYY-MM` in the phone's zone from
   `parseMonth()` in `src/lib/month.ts`, `?currency=`): one currency at a
