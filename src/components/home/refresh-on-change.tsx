@@ -1,6 +1,11 @@
 'use client';
 
 import {
+  countSavedChanges,
+  onSavedChange,
+  savedChangeCount,
+} from '@/lib/change-count';
+import {
   isSuccessfulMutation,
   pageIsStale,
   refreshOnArrival,
@@ -9,11 +14,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
-// Counted by `ChangeCounter` in the root layout, on every page, so a page
-// that was unmounted while a change was saved elsewhere (Spending's "+", a
-// trip on Shopping, an entry deleted on its own page) still renders again
-// when `router.back()` restores it.
-let changes = 0;
+// The count each page last showed. Changes are counted in
+// `src/lib/change-count.ts`, on every page, so a page that was unmounted
+// while a change was saved elsewhere (Spending's "+", a trip on Shopping,
+// an entry deleted on its own page, an offline-queue send) still renders
+// again when `router.back()` restores it.
 const seen = new Map<string, number>();
 
 /**
@@ -30,12 +35,9 @@ export default function RefreshOnChange({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const queryClient = useQueryClient();
 
   useEffect(() => {
-    const unsubscribe = queryClient.getMutationCache().subscribe((event) => {
-      if (isSuccessfulMutation(event)) router.refresh();
-    });
+    const unsubscribe = onSavedChange(() => router.refresh());
     const onVisible = () => {
       if (document.visibilityState === 'visible') router.refresh();
     };
@@ -44,9 +46,10 @@ export default function RefreshOnChange({
       unsubscribe();
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [queryClient, router]);
+  }, [router]);
 
   useEffect(() => {
+    const changes = savedChangeCount();
     const stale = pageIsStale(seen.get(page), changes);
     if (pathname === page) seen.set(page, changes);
     if (!refreshOnArrival(pathname, stale, page)) return;
@@ -57,15 +60,17 @@ export default function RefreshOnChange({
 }
 
 /**
- * Counts saved changes for every `RefreshOnChange`, mounted once in the
- * root layout so a change saved on a page without one is counted too.
+ * Counts each successful React Query mutation as a saved change, mounted
+ * once in the root layout so a change saved on a page without a
+ * `RefreshOnChange` is counted too. Offline-queue sends are counted by
+ * `flushShoppingQueue()`.
  */
 export function ChangeCounter() {
   const queryClient = useQueryClient();
   useEffect(
     () =>
       queryClient.getMutationCache().subscribe((event) => {
-        if (isSuccessfulMutation(event)) changes += 1;
+        if (isSuccessfulMutation(event)) countSavedChanges();
       }),
     [queryClient]
   );

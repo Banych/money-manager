@@ -5,7 +5,11 @@ import {
   enqueue,
   type QueuedChange,
 } from '@/lib/shopping/offline-queue';
-import { shoppingTabCounts, shoppingTabItems } from '@/lib/shopping/tabs';
+import {
+  shoppingTabCounts,
+  shoppingTabItems,
+  tabRowUser,
+} from '@/lib/shopping/tabs';
 import { describe, expect, it } from 'vitest';
 
 const row = (
@@ -64,6 +68,48 @@ describe('shoppingTabItems', () => {
     expect(
       shoppingTabItems({ list: null, receipts: 0 }).map((t) => t.count)
     ).toEqual([null, null, null, null]);
+  });
+});
+
+describe('tabRowUser', () => {
+  const server = { id: 'u1', name: 'Vlad' };
+
+  it("takes the server page's user while the session has not loaded", () => {
+    expect(tabRowUser(undefined, server)).toEqual(server);
+  });
+
+  it('takes the session user once it has one', () => {
+    expect(tabRowUser({ id: 'u2', name: 'Ola' }, server)).toEqual({
+      id: 'u2',
+      name: 'Ola',
+    });
+  });
+
+  it('reads a session user without a name as a null name', () => {
+    expect(tabRowUser({ id: 'u2' }, undefined)).toEqual({
+      id: 'u2',
+      name: null,
+    });
+  });
+
+  it('falls back to the server user for a session user without an id', () => {
+    expect(tabRowUser({ name: 'Ola' }, server)).toEqual(server);
+  });
+
+  it('answers null with neither', () => {
+    expect(tabRowUser(undefined, undefined)).toBeNull();
+  });
+
+  it('lets queued adds count on the first render, before the session', () => {
+    const queue = enqueue(EMPTY_QUEUE, queuedAdd('c1', 'Eggs'));
+    expect(
+      shoppingTabCounts({
+        items: [row('a', 'Milk')],
+        trips: [],
+        queue,
+        user: tabRowUser(undefined, server),
+      }).list
+    ).toBe(2);
   });
 });
 
