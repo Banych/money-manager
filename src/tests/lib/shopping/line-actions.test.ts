@@ -4,7 +4,9 @@ import {
   lineTickIds,
   sendLineTicks,
 } from '@/lib/shopping/line-actions';
+import { ShoppingRequestError } from '@/lib/shopping/client';
 import type { ShoppingListLine } from '@/lib/shopping/list-view';
+import { retryShoppingChange } from '@/lib/shopping/query-sync';
 import { describe, expect, it, vi } from 'vitest';
 
 class Offline extends Error {}
@@ -26,6 +28,8 @@ const tickDeps = (
     mustQueue: () => false,
     shouldQueue: (error: unknown) => error instanceof Offline,
     isLocal: (id: string) => id.startsWith('local:'),
+    retry: retryShoppingChange,
+    wait: vi.fn(async () => {}),
     ...overrides,
   };
   return { deps, send, queued, sent };
@@ -88,6 +92,86 @@ describe('sendLineTicks', () => {
       queued: [],
       refused: [{ id: 'b', error: conflict }],
     });
+  });
+});
+
+describe('sendLineTicks after a server error', () => {
+  const serverError = () => new ShoppingRequestError('Server error', 503);
+
+  it('sends a row again once after a 5xx, after the pause', async () => {
+    const { deps, send, sent } = tickDeps();
+    let failed = false;
+    send.mockImplementation(async (id: string) => {
+      if (id === 'b' && !failed) {
+        failed = true;
+        throw serverError();
+      }
+      sent.push(id);
+    });
+
+    const result = await sendLineTicks(['a', 'b', 'c'], true, deps);
+
+    expect(sent).toEqual(['a', 'b', 'c']);
+    expect(send).toHaveBeenCalledTimes(4);
+    expect(deps.wait).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ queued: [], refused: [] });
+  });
+
+  it('reports the row when the second send fails too, and sends the rest', async () => {
+    const { deps, send, sent } = tickDeps();
+    const second = serverError();
+    let calls = 0;
+    send.mockImplementation(async (id: string) => {
+      if (id === 'b') {
+        calls++;
+        throw calls === 1 ? serverError() : second;
+      }
+      sent.push(id);
+    });
+
+    const result = await sendLineTicks(['a', 'b', 'c'], true, deps);
+
+    expect(calls).toBe(2);
+    expect(sent).toEqual(['a', 'c']);
+    expect(result).toEqual({
+      queued: [],
+      refused: [{ id: 'b', error: second }],
+    });
+  });
+
+  it('does not send a refused row again (4xx)', async () => {
+    const { deps, send } = tickDeps();
+    const conflict = new ShoppingRequestError('Already bought', 409);
+    send.mockImplementation(async (id: string) => {
+      if (id === 'a') throw conflict;
+    });
+
+    const result = await sendLineTicks(['a'], true, deps);
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(deps.wait).not.toHaveBeenCalled();
+    expect(result.refused).toEqual([{ id: 'a', error: conflict }]);
+  });
+
+  it('queues the row and the rest when the retry finds no signal', async () => {
+    const { deps, send, queued, sent } = tickDeps();
+    let calls = 0;
+    send.mockImplementation(async (id: string) => {
+      if (id === 'b') {
+        calls++;
+        throw calls === 1 ? serverError() : new Offline('no answer');
+      }
+      sent.push(id);
+    });
+
+    const result = await sendLineTicks(['a', 'b', 'c'], false, deps);
+
+    expect(sent).toEqual(['a']);
+    expect(queued).toEqual([
+      ['b', false],
+      ['c', false],
+    ]);
+    expect(result).toEqual({ queued: ['b', 'c'], refused: [] });
   });
 });
 
