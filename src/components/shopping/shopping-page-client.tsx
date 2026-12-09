@@ -179,7 +179,14 @@ export default function ShoppingPageClient({
         Shopping list
       </PageHeading>
       {shopping && <ShoppingHero progress={progress} />}
-      <ShoppingTabs current="list" />
+      <ShoppingTabs
+        current="list"
+        seed={{
+          items: initialItems,
+          trips: initialPendingTrips,
+          user: { id: userId, name: userName },
+        }}
+      />
 
       {waiting > 0 && (
         <div className="border-shopping bg-shopping/25 text-foreground mb-3 flex items-center justify-between rounded-xl border px-3 py-2 text-sm">
