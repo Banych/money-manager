@@ -151,6 +151,15 @@ describe('undoing a recipe add', () => {
     ]);
   });
 
+  it('deletes without a time limit, as the add posts', async () => {
+    fetchMock.mockResolvedValue(answer(204));
+
+    await undoRecipeAdd([item('i1', 'Rice')]);
+    expect(fetchMock).toHaveBeenCalledWith('/api/shopping/items/i1', {
+      method: 'DELETE',
+    });
+  });
+
   it('keeps a row the partner ticked and goes on with the others', async () => {
     fetchMock.mockImplementation(async (url: string) =>
       url.endsWith('/i2')

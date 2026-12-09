@@ -115,11 +115,18 @@ export async function setItemChecked(
 /**
  * Deletes an item. A 404 counts as done: the item is gone either way (a
  * retry after a lost answer, or the partner deleted it first).
+ *
+ * `timeLimit: false` drops the write time limit, for a caller with no queue
+ * to resend through (a recipe add's Undo): there a delete cut off by the
+ * limit may still have gone through, and would be reported as failed.
  */
-export async function deleteListItem(id: string): Promise<void> {
+export async function deleteListItem(
+  id: string,
+  { timeLimit: limited = true }: { timeLimit?: boolean } = {}
+): Promise<void> {
   const response = await fetch(
     `/api/shopping/items/${encodeURIComponent(id)}`,
-    { method: 'DELETE', ...timeLimit() }
+    { method: 'DELETE', ...(limited ? timeLimit() : {}) }
   );
   if (response.status === 404) return;
   await ensureOk(response);

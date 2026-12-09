@@ -3,6 +3,8 @@ import ShoppingTabs from '@/components/shopping/shopping-tabs';
 import { Button } from '@/components/ui/button';
 import { getAuthSession } from '@/lib/auth';
 import { getRecipes } from '@/lib/queries/recipes';
+import { getShoppingList } from '@/lib/queries/shopping';
+import { getPendingTrips } from '@/lib/queries/shopping-trips';
 import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -12,7 +14,12 @@ import PageHeading from '@/components/ui/page-heading';
 export default async function RecipesPage() {
   const session = await getAuthSession();
   if (!session?.user) redirect('/auth/signin');
-  const recipes = await getRecipes(session.user.householdId);
+  const { householdId } = session.user;
+  const [recipes, items, trips] = await Promise.all([
+    getRecipes(householdId),
+    getShoppingList(householdId),
+    getPendingTrips(householdId),
+  ]);
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-6">
@@ -28,7 +35,14 @@ export default async function RecipesPage() {
           </Link>
         </Button>
       </div>
-      <ShoppingTabs current="recipes" />
+      <ShoppingTabs
+        current="recipes"
+        seed={{
+          items,
+          trips,
+          user: { id: session.user.id, name: session.user.name ?? null },
+        }}
+      />
       <RecipeListClient recipes={recipes} />
     </div>
   );

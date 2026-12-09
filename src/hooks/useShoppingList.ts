@@ -152,6 +152,9 @@ export function useAddListItem(userId: string) {
   });
 }
 
+/** React Query's first retry delay, kept for a line's per-row retry. */
+const LINE_RETRY_DELAY_MS = 1000;
+
 /**
  * Ticks or unticks a whole line, one request per row (`sendLineTicks`),
  * showing the change at once. A row the server refuses (409 once a trip took
@@ -183,6 +186,10 @@ export function useSetLineChecked(userId: string, kindName: string) {
         mustQueue: () => mustQueue(userId),
         shouldQueue: (error) => shouldQueue(error, isOnline()),
         isLocal: (itemId) => itemId.startsWith(localItemId('')),
+        // Per row: the mutation's own retry never sees a row's error.
+        retry: retryShoppingChange,
+        wait: () =>
+          new Promise((resolve) => setTimeout(resolve, LINE_RETRY_DELAY_MS)),
       }),
     onMutate: async ({ ids, checked }) => {
       await queryClient.cancelQueries({ queryKey: shoppingKeys.list() });
