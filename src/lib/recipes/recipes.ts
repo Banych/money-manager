@@ -58,9 +58,10 @@ async function assertRecipeExists(
 /**
  * The kind id of each ingredient, in order: ids are checked against the
  * household (404 for any other), names found or created. Everything the
- * request can be refused for (a foreign kind or category, the same kind
- * twice) is checked before the first kind is created, so a refused save
- * leaves no new kind behind. Runs on the client itself, never in a
+ * request itself can be refused for (a foreign kind or category, the same
+ * kind twice) is checked before the first kind is created, so such a
+ * refusal leaves no new kind behind; only a race, or two names Postgres
+ * folds alike and JavaScript does not, can still leave one. Runs on the client itself, never in a
  * transaction: `findOrCreateKind` re-reads after a unique violation, which
  * an aborted transaction would refuse.
  */

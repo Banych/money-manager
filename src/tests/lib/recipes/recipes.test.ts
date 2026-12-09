@@ -92,6 +92,40 @@ describe('createRecipe', () => {
     expect(tx.recipe.create).not.toHaveBeenCalled();
   });
 
+  it('refuses a foreign kind id before creating any kind', async () => {
+    fake.productKind.findMany.mockResolvedValue([]);
+
+    await expect(
+      createRecipe(
+        client,
+        'h',
+        'u',
+        input({ ingredients: [{ kindName: 'Leeks' }, { kindId: 'k-foreign' }] })
+      )
+    ).rejects.toEqual(new ShoppingNotFoundError('Kind not found'));
+    expect(findOrCreateKind).not.toHaveBeenCalled();
+  });
+
+  it('refuses one kind id twice before creating any kind', async () => {
+    await expect(
+      createRecipe(
+        client,
+        'h',
+        'u',
+        input({
+          ingredients: [
+            { kindName: 'Leeks' },
+            { kindId: 'k1' },
+            { kindId: 'k1' },
+          ],
+        })
+      )
+    ).rejects.toEqual(
+      new ShoppingInvalidError('Each kind can appear once in a recipe')
+    );
+    expect(findOrCreateKind).not.toHaveBeenCalled();
+  });
+
   it('finds or creates kinds named by name, before the transaction', async () => {
     await createRecipe(
       client,

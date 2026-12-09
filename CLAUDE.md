@@ -581,10 +581,13 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
 - Writes in `src/lib/recipes/recipes.ts` (`createRecipe()`,
   `replaceRecipe()`, `deleteRecipe()`): the name check and kinds
   (`findOrCreateKind()`) run on `db` first, then one `db.$transaction`; a
-  `P2002` that ends it is a 409. Every refusal a save can meet (a foreign
-  kind, category or recipe, the same kind twice) is checked before the
-  first kind is created (`findKindByName()` looks names up without
-  creating), so a refused save leaves no new kind behind. Reads in `src/lib/queries/recipes.ts`,
+  `P2002` that ends it is a 409. Every refusal the request itself can
+  meet (a foreign kind, category or recipe, the same kind twice) is
+  checked before the first kind is created (`findKindByName()` looks names
+  up without creating), so it leaves no new kind behind. Still possible: a
+  recipe deleted or a name taken mid-save, or two names Postgres folds
+  alike and JavaScript's `toLowerCase()` does not (the check after the
+  creates catches those, with the kind left). Reads in `src/lib/queries/recipes.ts`,
   input in `src/lib/validators/recipe.validator.ts`. Routes
   `/api/recipes` (GET, POST) and `/api/recipes/[id]` (GET, PUT with the
   whole recipe, DELETE → 204), errors through `handleShoppingError()`.
