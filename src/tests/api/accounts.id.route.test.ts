@@ -56,6 +56,12 @@ const D = (value: string) => new Prisma.Decimal(value);
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // The row read under the lock (type, balance, currency); tests override it.
+  txFindUnique.mockResolvedValue({
+    type: 'BANK_ACCOUNT',
+    balance: D('0'),
+    currency: 'EUR',
+  });
   getAuthSession.mockResolvedValue({
     user: { id: 'user-1', householdId: 'household-1' },
   });
@@ -120,18 +126,77 @@ describe('PUT /api/accounts/[id] refusals', () => {
       context
     );
 
+  // The stored type and balance are read under the account lock.
+  const stored = (type: string, balance: string) => {
+    findUnique.mockResolvedValue({ id: accountId, type });
+    lockAccountForBalanceWrite.mockResolvedValue({
+      id: accountId,
+      openingBalance: D('0'),
+    });
+    txFindUnique.mockResolvedValue({
+      type,
+      balance: D(balance),
+      currency: 'EUR',
+    });
+    getAccountNetTransactions.mockResolvedValue(D('0'));
+    update.mockImplementation(async ({ data }) => ({ id: accountId, ...data }));
+  };
+
   it.each(['CASH', 'PREPAID'])(
     'answers 400 to a negative balance alone on a stored %s account',
     async (type) => {
-      findUnique.mockResolvedValue({ id: accountId, type });
+      stored(type, '10');
 
       const response = await put({ balance: -5 });
 
       expect(response.status).toBe(400);
-      expect(lockAccountForBalanceWrite).not.toHaveBeenCalled();
+      expect(await response.json()).toMatchObject({
+        details: 'Cash and prepaid accounts cannot have negative balances',
+      });
       expect(update).not.toHaveBeenCalled();
     }
   );
+
+  it.each(['CASH', 'PREPAID'])(
+    'answers 400 to turning a negative account into %s by its type alone',
+    async (type) => {
+      stored('CREDIT_CARD', '-12.50');
+
+      const response = await put({ type });
+
+      expect(response.status).toBe(400);
+      expect(lockAccountForBalanceWrite).toHaveBeenCalled();
+      // The type and balance it checks are the row read under the lock.
+      expect(
+        lockAccountForBalanceWrite.mock.invocationCallOrder[0]
+      ).toBeLessThan(txFindUnique.mock.invocationCallOrder[0]);
+      expect(update).not.toHaveBeenCalled();
+    }
+  );
+
+  it('accepts turning an account at or above zero into cash', async () => {
+    stored('BANK_ACCOUNT', '0');
+
+    expect((await put({ type: 'CASH' })).status).toBe(200);
+    expect(update).toHaveBeenCalled();
+  });
+
+  it('accepts a rename of a cash account below zero, its type sent unchanged', async () => {
+    stored('CASH', '-12.50');
+
+    const response = await put({
+      name: 'Pocket',
+      type: 'CASH',
+      currency: 'EUR',
+    });
+
+    expect(response.status).toBe(200);
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ name: 'Pocket' }),
+      })
+    );
+  });
 
   it('accepts a negative balance alone on a credit card', async () => {
     findUnique.mockResolvedValue({ id: accountId, type: 'CREDIT_CARD' });
@@ -178,7 +243,11 @@ describe('PUT /api/accounts/[id] with a currency', () => {
       id: accountId,
       openingBalance: D('0'),
     });
-    txFindUnique.mockResolvedValue({ currency: 'EUR' });
+    txFindUnique.mockResolvedValue({
+      currency: 'EUR',
+      type: 'BANK_ACCOUNT',
+      balance: D('0'),
+    });
     txFindFirst.mockResolvedValue({ id: 't1' });
     getAccountNetTransactions.mockResolvedValue(D('0'));
     update.mockImplementation(async ({ data }) => ({ id: accountId, ...data }));

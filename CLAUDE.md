@@ -281,7 +281,10 @@ Paths are relative to the repository root.
   `balance = openingBalance + Σ income − Σ expense`, rounded to cents. Any
   write that derives one of the two columns from the transaction sums (the
   recompute, `PUT /api/accounts/[id]` with a balance) calls
-  `lockAccountForBalanceWrite()` first, inside `db.$transaction`. `DELETE
+  `lockAccountForBalanceWrite()` first, inside `db.$transaction`. The same
+  `PUT` refuses a cash or prepaid account below zero only when its balance
+  or type changes, checked on the row read under that lock; a rename leaves
+  one that entries took negative alone. `DELETE
   /api/accounts/[id]` checks the zero balance and deletes under
   `lockAccountForDelete()` (the account's transaction rows by id, then the
   account `FOR UPDATE`, in one `db.$transaction`): the old check-then-delete
