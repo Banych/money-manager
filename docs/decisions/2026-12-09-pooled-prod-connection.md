@@ -19,21 +19,24 @@ each instance opens its own connections.
 Common to both: no code change; `prisma/schema.prisma` already reads
 `DATABASE_URL` for the app and `DIRECT_URL` for the CLI.
 
-- **Keep the direct string.** Two people on the app at once can exhaust the
-  5 connections; each such moment is a page of errors during the trial.
+- **Keep the direct string.** Each function instance opens its own
+  connections, so two people on the app at once can likely use up the 5
+  (not measured); each such moment is a page of errors during the trial.
 - **Pooled string for the app, direct for `DIRECT_URL`.** Migrations keep
-  the direct string. Pooled connections cannot hold session state
-  (`LISTEN`/`NOTIFY`, temporary tables) or run past 10 minutes; the app
-  uses neither.
+  the direct string. Prisma's docs say pooled connections suit neither
+  session state (`LISTEN`/`NOTIFY`, temporary tables) nor queries past 10
+  minutes; `src` uses no `LISTEN`, `NOTIFY` or temporary table (grep,
+  2026-12-09).
 
 ## Decision
 
 Pooled for production's `DATABASE_URL`, direct for its `DIRECT_URL`, from
 a new connection string created on 2026-12-09 (16:02 UTC). Deployed as
 `dpl_J5RLyGYQ1w3qSVagHJJwDr91QYQv` (commit `457298f`, READY); Home and the
-shopping list loaded on Vlad's phone and no runtime errors followed. The
-old strings (two from 2026-11-14, four left over from migrations) were
-deleted. Preview and Development (`nonprod`) stay direct for now.
+shopping list loaded for Vlad, and the runtime-errors summary showed none
+in the following two hours. The old strings were deleted: two from
+2026-11-14 that production had used, and four that migrations on 2026-12-04
+to 12-06 had left behind (step 3 of the migration procedure skipped). Preview and Development (`nonprod`) stay direct for now.
 
 ## Revisit when
 
