@@ -57,9 +57,8 @@ export async function GET() {
 
     return csvDownload('transactions', toCsv(HEADERS, rows));
   } catch (error) {
-    if (process.env.NODE_ENV !== 'production') {
-      console.error('Error exporting transactions:', error);
-    }
+    // eslint-disable-next-line no-console
+    console.error('Error exporting transactions:', error);
     return NextResponse.json(
       { error: 'Internal Server Error' },
       { status: 500 }

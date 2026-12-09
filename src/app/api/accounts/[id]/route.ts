@@ -51,11 +51,8 @@ export async function GET(
 
     return NextResponse.json(toJsonMoney(account), { status: 200 });
   } catch (error) {
-    // Log error for debugging in development/staging
-    if (process.env.NODE_ENV !== 'production') {
-      // eslint-disable-next-line no-console
-      console.error('Error fetching account:', error);
-    }
+    // eslint-disable-next-line no-console
+    console.error('Error fetching account:', error);
     return NextResponse.json(
       { error: 'Internal Server Error' },
       { status: 500 }
@@ -193,12 +190,6 @@ export async function PUT(
 
     return NextResponse.json(toJsonMoney(account), { status: 200 });
   } catch (error) {
-    // Log error for debugging in development/staging
-    if (process.env.NODE_ENV !== 'production') {
-      // eslint-disable-next-line no-console
-      console.error('Error updating account:', error);
-    }
-
     // Gone by the lock, or (a rename alone takes no lock) by the update.
     if (
       error instanceof AccountGoneError ||
@@ -240,6 +231,9 @@ export async function PUT(
       }
     }
 
+    // Only what no branch above expected is logged, in production too.
+    // eslint-disable-next-line no-console
+    console.error('Error updating account:', error);
     return NextResponse.json(
       { error: 'Failed to update account' },
       { status: 500 }
@@ -302,10 +296,8 @@ export async function DELETE(
     }
     return new NextResponse(null, { status: 204 });
   } catch (error) {
-    if (process.env.NODE_ENV !== 'production') {
-      // eslint-disable-next-line no-console
-      console.error('Error deleting account:', error);
-    }
+    // eslint-disable-next-line no-console
+    console.error('Error deleting account:', error);
     return NextResponse.json(
       { error: 'Failed to delete account' },
       { status: 500 }

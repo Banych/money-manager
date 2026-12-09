@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { create, getAuthSession } = vi.hoisted(() => ({
   create: vi.fn(),
@@ -114,4 +114,32 @@ describe('POST /api/accounts money', () => {
     expect(response.status).toBe(400);
     expect(create).not.toHaveBeenCalled();
   });
+});
+
+describe('POST /api/accounts, a failed write', () => {
+  it('logs the error in production too and answers 500', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    create.mockRejectedValue(new Error('connection lost'));
+
+    const response = await post({
+      name: 'Wallet',
+      balance: 5,
+      currency: 'EUR',
+      type: 'CASH',
+    });
+
+    expect(response.status).toBe(500);
+    expect(logged).toHaveBeenCalledWith(
+      'Error creating account:',
+      expect.any(Error)
+    );
+  });
+});
+
+// A failed assertion must not leave production env or a muted console.error
+// to the tests after it.
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });

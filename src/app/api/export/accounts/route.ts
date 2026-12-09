@@ -38,9 +38,8 @@ export async function GET() {
 
     return csvDownload('accounts', toCsv(HEADERS, rows));
   } catch (error) {
-    if (process.env.NODE_ENV !== 'production') {
-      console.error('Error exporting accounts:', error);
-    }
+    // eslint-disable-next-line no-console
+    console.error('Error exporting accounts:', error);
     return NextResponse.json(
       { error: 'Internal Server Error' },
       { status: 500 }
