@@ -1,16 +1,26 @@
 'use client';
 
-import { useShoppingTabCounts } from '@/hooks/useShoppingTabCounts';
+import {
+  useShoppingTabCounts,
+  type ShoppingTabSeed,
+} from '@/hooks/useShoppingTabCounts';
 import { shoppingTabItems, type ShoppingTabKey } from '@/lib/shopping/tabs';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 
 /**
  * The shopping section's tabs: the list, recipes, prices and receipts. The
- * same row on all four pages, counts included: it reads them itself.
+ * same row on all four pages, counts included: it reads them itself, from
+ * what the page's server render passes as `seed` until its own fetch.
  */
-export default function ShoppingTabs({ current }: { current: ShoppingTabKey }) {
-  const tabs = shoppingTabItems(useShoppingTabCounts());
+export default function ShoppingTabs({
+  current,
+  seed,
+}: {
+  current: ShoppingTabKey;
+  seed?: ShoppingTabSeed;
+}) {
+  const tabs = shoppingTabItems(useShoppingTabCounts(seed));
   return (
     <nav
       aria-label="Shopping"
