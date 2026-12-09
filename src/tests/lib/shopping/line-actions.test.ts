@@ -28,7 +28,7 @@ const tickDeps = (
     mustQueue: () => false,
     shouldQueue: (error: unknown) => error instanceof Offline,
     isLocal: (id: string) => id.startsWith('local:'),
-    retry: retryShoppingChange,
+    retry: () => false,
     wait: vi.fn(async () => {}),
     ...overrides,
   };
@@ -97,9 +97,10 @@ describe('sendLineTicks', () => {
 
 describe('sendLineTicks after a server error', () => {
   const serverError = () => new ShoppingRequestError('Server error', 503);
+  const retryDeps = () => tickDeps({ retry: retryShoppingChange });
 
   it('sends a row again once after a 5xx, after the pause', async () => {
-    const { deps, send, sent } = tickDeps();
+    const { deps, send, sent } = retryDeps();
     let failed = false;
     send.mockImplementation(async (id: string) => {
       if (id === 'b' && !failed) {
@@ -118,7 +119,7 @@ describe('sendLineTicks after a server error', () => {
   });
 
   it('reports the row when the second send fails too, and sends the rest', async () => {
-    const { deps, send, sent } = tickDeps();
+    const { deps, send, sent } = retryDeps();
     const second = serverError();
     let calls = 0;
     send.mockImplementation(async (id: string) => {
@@ -140,7 +141,7 @@ describe('sendLineTicks after a server error', () => {
   });
 
   it('does not send a refused row again (4xx)', async () => {
-    const { deps, send } = tickDeps();
+    const { deps, send } = retryDeps();
     const conflict = new ShoppingRequestError('Already bought', 409);
     send.mockImplementation(async (id: string) => {
       if (id === 'a') throw conflict;
@@ -154,7 +155,7 @@ describe('sendLineTicks after a server error', () => {
   });
 
   it('queues the row and the rest when the retry finds no signal', async () => {
-    const { deps, send, queued, sent } = tickDeps();
+    const { deps, send, queued, sent } = retryDeps();
     let calls = 0;
     send.mockImplementation(async (id: string) => {
       if (id === 'b') {
