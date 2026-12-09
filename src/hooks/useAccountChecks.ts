@@ -21,7 +21,7 @@ async function recordCheck(
 
 /**
  * Record a balance check, or set the balance to the bank's figure. The page
- * renders again on success (RefreshOnChange watches every mutation), which
+ * renders again on success (every mutation is a saved change), which
  * brings the new check into its list; the accounts cache is dropped since a
  * balance fix changes a balance.
  */
