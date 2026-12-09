@@ -1,6 +1,7 @@
 'use client';
 
 import BackButton from '@/components/back-button';
+import CreateTransferForm from '@/components/transfers/create-transfer-form';
 import { Button } from '@/components/ui/button';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import {
@@ -24,10 +25,13 @@ import { DEFAULT_CATEGORIES } from '@/constants/categories';
 import { TransactionType } from '@/generated/prisma';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useCreateTransaction } from '@/hooks/useTransactions';
+import { createTransferKey } from '@/hooks/useTransfers';
+import { useIsMutating } from '@tanstack/react-query';
 import { formatMoney } from '@/lib/format-money';
 import {
   amountInputText,
   categoryForType,
+  type EntryKind,
   parseAmountInput,
   pickDefaultAccountId,
   readLastEntry,
@@ -52,8 +56,15 @@ const NO_CATEGORY = '__none__';
 /** Form controls at least 44px tall, so they are easy to tap on a phone. */
 const triggerClass = cn('w-full data-[size=default]:h-11');
 
+const KINDS: { kind: EntryKind; label: string }[] = [
+  { kind: TransactionType.EXPENSE, label: 'Expense' },
+  { kind: TransactionType.INCOME, label: 'Income' },
+  { kind: 'TRANSFER', label: 'Transfer' },
+];
+
 type TransactionFormProps = {
-  defaultType?: TransactionType;
+  /** The kind to start on; TRANSFER opens the transfer form. */
+  defaultType?: EntryKind;
   defaultAccountId?: string;
   /** An amount to start with (the balance check's missing entry). */
   defaultAmount?: number;
@@ -80,11 +91,20 @@ const TransactionForm = ({
     defaultAmount === undefined ? '' : amountInputText(defaultAmount)
   );
 
+  // Expense and Income share the entry form; Transfer has its own.
+  const [isTransfer, setIsTransfer] = useState(defaultType === 'TRANSFER');
+  // Switching away mid-save would unmount the transfer form and lose its
+  // toast and the modal's close, while the transfer is still saved.
+  const savingTransfer = useIsMutating({ mutationKey: createTransferKey }) > 0;
+
   const form = useForm<CreateTransactionData>({
     resolver: zodResolver(createTransactionValidator),
     defaultValues: {
       description: '',
-      type: defaultType || TransactionType.EXPENSE,
+      type:
+        defaultType && defaultType !== 'TRANSFER'
+          ? defaultType
+          : TransactionType.EXPENSE,
       category: '',
       date: new Date().toISOString(),
       accountId: defaultAccountId || '',
@@ -114,6 +134,16 @@ const TransactionForm = ({
       form.setValue('category', categoryForType(type, last.category?.[type]));
     }
   }, [accounts, defaultAccountId, form]);
+
+  const selectKind = (kind: EntryKind) => {
+    setIsTransfer(kind === 'TRANSFER');
+    // The amount box is shared: the entry form takes whatever it shows now,
+    // empty included (the form keeps its old value while unmounted).
+    if (kind !== 'TRANSFER') {
+      form.setValue('amount', parseAmountInput(amountText) as number);
+    }
+    if (kind !== 'TRANSFER') selectType(kind);
+  };
 
   const selectType = (type: TransactionType) => {
     if (type === form.getValues('type')) return;
@@ -163,45 +193,77 @@ const TransactionForm = ({
     });
   };
 
+  const kindToggle = (
+    <div className="space-y-2">
+      <p
+        id="entry-kind"
+        className="text-sm leading-none font-medium"
+      >
+        Transaction Type
+      </p>
+      <div
+        role="group"
+        aria-labelledby="entry-kind"
+        className="grid grid-cols-3 gap-2"
+      >
+        {KINDS.map(({ kind, label }) => {
+          const pressed = isTransfer
+            ? kind === 'TRANSFER'
+            : kind === selectedType;
+          return (
+            <Button
+              key={kind}
+              type="button"
+              variant={pressed ? 'default' : 'outline'}
+              aria-pressed={pressed}
+              className="h-11"
+              disabled={savingTransfer || isPending}
+              onClick={() => selectKind(kind)}
+            >
+              {label}
+            </Button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  if (isTransfer) {
+    return (
+      <div className="space-y-6">
+        {kindToggle}
+        {accountsLoading || !accounts ? (
+          <div className="py-4 text-center">
+            <Loader2 className="h-6 w-6 animate-spin" />
+          </div>
+        ) : (
+          <CreateTransferForm
+            accounts={accounts}
+            defaultFromAccountId={pickDefaultAccountId(
+              accounts,
+              defaultAccountId,
+              // Rendered on the server too (`?type=TRANSFER`), where
+              // there is no storage; the client render reads it.
+              typeof window === 'undefined'
+                ? undefined
+                : readLastEntry(window.localStorage).accountId
+            )}
+            amountText={amountText}
+            onAmountText={setAmountText}
+            timeZone={timeZone}
+          />
+        )}
+      </div>
+    );
+  }
+
   return (
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
         className="space-y-6"
       >
-        {/* Transaction Type: one tap */}
-        <FormField
-          control={form.control}
-          name="type"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Transaction Type</FormLabel>
-              <FormControl>
-                <div
-                  role="group"
-                  aria-label="Transaction type"
-                  className="grid grid-cols-2 gap-2"
-                >
-                  {[TransactionType.EXPENSE, TransactionType.INCOME].map(
-                    (type) => (
-                      <Button
-                        key={type}
-                        type="button"
-                        variant={field.value === type ? 'default' : 'outline'}
-                        aria-pressed={field.value === type}
-                        className="h-11"
-                        onClick={() => selectType(type)}
-                      >
-                        {type === TransactionType.INCOME ? 'Income' : 'Expense'}
-                      </Button>
-                    )
-                  )}
-                </div>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        {kindToggle}
 
         {/* Amount */}
         <FormField

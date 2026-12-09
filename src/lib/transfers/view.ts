@@ -116,7 +116,11 @@ export function transferErrorMessage(status: number, body: unknown): string {
   if (status === 409 && error === 'TransferChanged') {
     return 'An account of this transfer was deleted meanwhile. Reload and try again.';
   }
-  if (status === 404) return 'This transfer no longer exists.';
+  if (status === 404) {
+    return error === 'Account not found'
+      ? 'One of the accounts no longer exists.'
+      : 'This transfer no longer exists.';
+  }
   const field = fieldError(body);
   if (status === 400 && field) return field;
   if (status === 400 && typeof error === 'string' && error !== 'Invalid data') {
