@@ -100,7 +100,7 @@ start`: under `yarn dev`, React's dev-only server debug data embeds the raw
 query results (Prisma rows) in the HTML, filtered-out rows included (seen
 2026-12-04 on the price comparison's tag filter). A `next start` after a
 `yarn dev` fails ("routesManifest.dataRoutes is not iterable") until
-`yarn build` runs again. To stop a local `next start`, `pkill -f next-server`: the process renames
+`yarn build` runs again. Finishing a trip that logs an expense answered 500 under `yarn dev` (Turbopack), twice, with Prisma P2010 "syntax error at or near $1" from the row-to-line `UPDATE … FROM (VALUES …)` in `finishTrip()`; the same queued request then went through under `next start`, and the statement runs fine from a plain `node` script on `nonprod` (2026-12-09). Cause not confirmed (likely the dev bundle's own copy of the generated client, whose `Prisma.sql` fragments the `globalThis`-cached `db` does not recognise); check trip finishes against `next start`. To stop a local `next start`, `pkill -f next-server`: the process renames
 itself, so a pattern on its command line misses it and the old server keeps
 the port.
 
