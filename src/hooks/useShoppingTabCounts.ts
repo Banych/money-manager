@@ -35,9 +35,7 @@ export interface ShoppingTabSeed {
  * Receipts also seed and refresh the same keys themselves. A failed fetch
  * leaves its count out.
  */
-export function useShoppingTabCounts(
-  seed: ShoppingTabSeed = {}
-): ShoppingTabCounts {
+export function useShoppingTabCounts(seed: ShoppingTabSeed): ShoppingTabCounts {
   const { data: session } = useSession();
   const user = tabRowUser(session?.user, seed.user);
   const userId = user?.id;

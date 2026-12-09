@@ -18,7 +18,7 @@ export default function ShoppingTabs({
   seed,
 }: {
   current: ShoppingTabKey;
-  seed?: ShoppingTabSeed;
+  seed: ShoppingTabSeed;
 }) {
   const tabs = shoppingTabItems(useShoppingTabCounts(seed));
   return (
