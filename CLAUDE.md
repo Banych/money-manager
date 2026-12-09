@@ -476,13 +476,18 @@ Paths are relative to the repository root.
   kept per device under `money-manager:shopping-view` (`useListView()`);
   a tile only ticks, deleting stays in rows. Tabs: List, Recipes, Prices,
   Receipts (`/shopping/trips`, the trips waiting for prices), the same
-  row on all four pages (`ShoppingTabs`, which takes only `current`);
-  sub-pages (a recipe, a kind, a product, a receipt) have a back link
-  instead. The row reads its counts itself (`useShoppingTabCounts()`,
-  rules in `src/lib/shopping/tabs.ts`: the list's merged lines with the
-  offline queue applied, as the list page counts them) through a plain
-  `useQuery` on the shared keys, never `useShoppingList()`, whose 15 s
-  poll would then run on Recipes and Prices too. Every shopping page's
+  row on all four pages (`ShoppingTabs`, which takes `current` and a
+  required `seed`); sub-pages (a recipe, a kind, a product, a receipt)
+  have a back link instead. The row reads its counts itself
+  (`useShoppingTabCounts()`, rules in `src/lib/shopping/tabs.ts`: the
+  list's merged lines with the offline queue applied, as the list page
+  counts them) through a plain `useQuery` on the shared keys, never
+  `useShoppingList()`, whose 15 s poll would then run on Recipes and
+  Prices too. Each tab page's server render reads the list and the
+  pending trips and passes them with the user as `seed` (initial data,
+  and the user the queue is applied for until the session loads), so the
+  counts are in the first paint (since 2026-12-09; the redesign finish
+  plan's "no props but `current`" no longer holds). Every shopping page's
   title, and the Accounts list's, is `PageHeading`
   (`src/components/ui/page-heading.tsx`); section headings with the aisle
   dot are `AisleHeading` (list and Prices). The block
