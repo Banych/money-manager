@@ -81,6 +81,15 @@ describe('fetch wrappers', () => {
     });
   });
 
+  it('deletes without a time limit when asked', async () => {
+    fetchMock.mockResolvedValue(answer(204));
+
+    await deleteListItem('item-1', { timeLimit: false });
+    expect(fetchMock).toHaveBeenCalledWith('/api/shopping/items/item-1', {
+      method: 'DELETE',
+    });
+  });
+
   it('treats a 404 on delete as done (already gone)', async () => {
     fetchMock.mockResolvedValue(answer(404, { error: 'Item not found' }));
 
