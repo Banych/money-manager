@@ -120,9 +120,14 @@ export const isFlushing = () => running !== null;
  * they are missing: two tabs sending the same queue could send a tick and
  * its untick out of order.
  */
-const browserLock: Lock = (run) =>
+const browserLock: Lock = <T>(run: () => Promise<T>) =>
   typeof navigator !== 'undefined' && navigator.locks
-    ? navigator.locks.request('money-manager:shopping-queue', run)
+    ? // The lock resolves with what `run` resolves to; TypeScript 5.9's DOM
+      // types read it as a promise of `run`'s promise.
+      (navigator.locks.request(
+        'money-manager:shopping-queue',
+        run
+      ) as Promise<T>)
     : run();
 
 /**
