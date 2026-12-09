@@ -101,8 +101,10 @@ Traps seen in the drill:
 Not exercised; assumed from the documentation:
 
 - **Into a new database (preferred).** Restore as in the drill, check it,
-  then point Vercel's Production `DATABASE_URL` and `DIRECT_URL` at a new
-  credential of the restored database and redeploy. A changed variable needs a
+  then make a new connection string for the restored database and point
+  Vercel's Production `DATABASE_URL` at its pooled URL and `DIRECT_URL` at
+  its direct one (`docs/decisions/2026-12-09-pooled-prod-connection.md`), and
+  redeploy. A changed variable needs a
   redeploy with the Ignored Build Step cleared (see `CLAUDE.md`, Config).
   Rows written to `prod` after the backup are not in the copy.
 - **In place.** Overwrites `prod` with the backup and keeps its connection
