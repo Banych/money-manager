@@ -9,7 +9,7 @@ import {
 } from '@/lib/shopping/offline-queue';
 import { shouldQueue } from '@/lib/shopping/offline-sync';
 import { ShoppingRequestError } from '@/lib/shopping/client';
-import { createQueueStore } from '@/lib/shopping/queue-store';
+import { createQueueStore, GENERATION_KEY } from '@/lib/shopping/queue-store';
 import { describe, expect, it, vi } from 'vitest';
 
 const memoryStorage = () => {
@@ -143,10 +143,34 @@ describe('createQueueStore', () => {
 
     store.clearAll();
 
-    expect([...data.keys()]).toEqual(['other-app']);
+    expect([...data.keys()].filter((k) => k !== GENERATION_KEY)).toEqual([
+      'other-app',
+    ]);
     expect(store.snapshot('u1')).toBe(EMPTY_QUEUE);
-    expect(store.generation()).toBe(before + 1);
+    expect(store.generation()).not.toBe(before);
     expect(listener).toHaveBeenCalled();
+  });
+
+  // Whole-branch review: a send in another tab did not see this tab's clear,
+  // read the emptied queue as "add cancelled" and deleted the item.
+  it("changes another tab's generation too (the marker in storage)", () => {
+    const data = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+      removeItem: (k: string) => void data.delete(k),
+      key: (i: number) => [...data.keys()][i] ?? null,
+      get length() {
+        return data.size;
+      },
+    };
+    const tabA = createQueueStore(() => storage);
+    const tabB = createQueueStore(() => storage);
+    const before = tabA.generation();
+
+    tabB.clearAll();
+
+    expect(tabA.generation()).not.toBe(before);
   });
 
   it('drops a queue held only in memory on clearAll', () => {

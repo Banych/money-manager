@@ -163,6 +163,16 @@ describe('isSuccessfulMutation and queued answers', () => {
     ).toBe(false);
   });
 
+  it('does not count a line tick whose every row was refused or queued', () => {
+    expect(
+      success(
+        onlyQueued.lineTick,
+        { queued: ['a'], refused: [{ id: 'b', error: new Error('Gone') }] },
+        { ids: ['a', 'b'], checked: true }
+      )
+    ).toBe(false);
+  });
+
   it('counts a change the server saved', () => {
     expect(success(onlyQueued.add, { id: 'item-1' })).toBe(true);
     expect(success(onlyQueued.finish, { id: 'trip-1' })).toBe(true);

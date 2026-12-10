@@ -7,7 +7,7 @@ const sync = vi.hoisted(() => ({
 vi.mock('@/lib/shopping/offline-sync', () => sync);
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
 vi.mock('@/lib/shopping/queue-store', () => ({
-  queueStore: { read: vi.fn(), update: vi.fn(), generation: vi.fn(() => 0) },
+  queueStore: { read: vi.fn(), update: vi.fn(), generation: vi.fn(() => '0:') },
 }));
 
 import { flushShoppingQueue } from '@/hooks/useOfflineQueue';
@@ -78,14 +78,14 @@ describe('flushShoppingQueue and the change count', () => {
   // Parking lot, 2026-12-07: a sign-out (clearAll) during a send.
   it('tells the run to stop once the queue was cleared', async () => {
     sync.flushQueue.mockResolvedValue({ sent: 0, refused: [] });
-    vi.mocked(queueStore.generation).mockReturnValue(4);
+    vi.mocked(queueStore.generation).mockReturnValue('4:');
     await flushShoppingQueue(queryClient, 'u1');
     const store = sync.flushQueue.mock.calls[0][0] as {
       stopped: () => boolean;
     };
 
     expect(store.stopped()).toBe(false);
-    vi.mocked(queueStore.generation).mockReturnValue(5);
+    vi.mocked(queueStore.generation).mockReturnValue('4:x');
     expect(store.stopped()).toBe(true);
   });
 });

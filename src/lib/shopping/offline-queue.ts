@@ -123,8 +123,9 @@ export function waitingChanges(
 
 /**
  * The mutations that can answer "queued" (`meta.onlyQueued`): an add that
- * answered `null`, a finish that answered `id: null`, a line tick whose
- * every row was queued. A line tick that sent some rows saved those.
+ * answered `null`, a finish that answered `id: null`, a line tick that
+ * saved no row (each queued or refused). A line tick that sent some rows
+ * saved those.
  */
 export const onlyQueued = {
   add: (data) => data === null,
@@ -133,13 +134,16 @@ export const onlyQueued = {
       ? data.id === null
       : false,
   lineTick: (data, variables) => {
-    const queued = (data as { queued?: unknown[] } | undefined)?.queued;
+    const answer = data as
+      | { queued?: unknown[]; refused?: unknown[] }
+      | undefined;
     const ids = (variables as { ids?: unknown[] } | undefined)?.ids;
     return (
-      Array.isArray(queued) &&
+      Array.isArray(answer?.queued) &&
+      Array.isArray(answer.refused) &&
       Array.isArray(ids) &&
       ids.length > 0 &&
-      queued.length === ids.length
+      answer.queued.length + answer.refused.length === ids.length
     );
   },
 } satisfies Record<string, OnlyQueued>;

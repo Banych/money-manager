@@ -15,6 +15,12 @@ type ListableStorage = Pick<
 type QueueStorage = Pick<Storage, 'getItem' | 'setItem'> &
   Partial<Pick<Storage, 'length' | 'key' | 'removeItem'>>;
 
+/**
+ * Written on every clear; outside the queues' prefix, so `clearQueues()`
+ * leaves it.
+ */
+export const GENERATION_KEY = 'money-manager:shopping-queue-generation';
+
 const listable = (storage: QueueStorage | null): ListableStorage | null =>
   storage &&
   typeof storage.key === 'function' &&
@@ -43,7 +49,15 @@ export function createQueueStore(getStorage: () => QueueStorage | null) {
   // Users whose last save was refused: memory is the truth for them.
   const unsaved = new Set<string>();
   // Bumped by `clearAll()`: a send that started before it saves nothing.
+  // Kept in storage too, so a send in another tab sees the clear.
   let generation = 0;
+  const storedGeneration = (): string | null => {
+    try {
+      return getStorage()?.getItem(GENERATION_KEY) ?? null;
+    } catch {
+      return null;
+    }
+  };
 
   const notify = () => listeners.forEach((listener) => listener());
 
@@ -104,18 +118,30 @@ export function createQueueStore(getStorage: () => QueueStorage | null) {
     },
     /**
      * Drops every user's queue, in storage and in memory (sign-out), and
-     * starts a new generation: a send already in flight checks it
-     * (`generation()`) and saves nothing more.
+     * starts a new generation, in this tab and in storage for the others:
+     * a send already in flight checks it (`generation()`) and saves
+     * nothing more.
      */
     clearAll() {
       generation += 1;
+      try {
+        getStorage()?.setItem(
+          GENERATION_KEY,
+          `${Date.now()}-${Math.random().toString(36).slice(2)}`
+        );
+      } catch {
+        // Refused: this tab's own count still changes.
+      }
       clearQueues(listable(getStorage()));
       cache.clear();
       unsaved.clear();
       notify();
     },
-    /** Changes on each `clearAll()`; a run compares it with its start. */
-    generation: () => generation,
+    /**
+     * Changes on each `clearAll()` in any tab (the stored marker) or in this
+     * one; a run compares it with its start.
+     */
+    generation: (): string => `${generation}:${storedGeneration() ?? ''}`,
     /**
      * Forget the cached copies (another tab wrote the queue) and notify;
      * a queue held only in memory (storage refused it) is kept.

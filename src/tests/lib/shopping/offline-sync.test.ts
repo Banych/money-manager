@@ -15,6 +15,7 @@ vi.mock('@/lib/shopping/client', async (importOriginal) => ({
 }));
 
 import { ShoppingRequestError } from '@/lib/shopping/client';
+import { createQueueStore } from '@/lib/shopping/queue-store';
 import {
   EMPTY_QUEUE,
   enqueue,
@@ -310,6 +311,38 @@ describe('flushQueue', () => {
     expect(m.finishTripRequest).not.toHaveBeenCalled();
     // A cleared queue reads as "add cancelled meanwhile": no delete either.
     expect(m.deleteListItem).not.toHaveBeenCalled();
+  });
+
+  // Whole-branch review probe: tab B signs out while tab A sends an add.
+  it('stops a run in one tab when another tab clears the queue', async () => {
+    const data = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+      removeItem: (k: string) => void data.delete(k),
+      key: (i: number) => [...data.keys()][i] ?? null,
+      get length() {
+        return data.size;
+      },
+    };
+    const tabA = createQueueStore(() => storage);
+    const tabB = createQueueStore(() => storage);
+    tabA.update('u1', (state) => enqueue(state, add));
+    m.addListItem.mockImplementation(async () => {
+      tabB.clearAll();
+      return { id: 'item-9' };
+    });
+    m.deleteListItem.mockRejectedValue(new TypeError('Failed to fetch'));
+    const start = tabA.generation();
+
+    await flushQueue({
+      load: () => tabA.read('u1'),
+      save: (next) => tabA.update('u1', () => next),
+      stopped: () => tabA.generation() !== start,
+    });
+
+    expect(m.deleteListItem).not.toHaveBeenCalled();
+    expect(tabA.read('u1')).toBe(EMPTY_QUEUE);
   });
 
   it('sends nothing when stopped before it starts', async () => {

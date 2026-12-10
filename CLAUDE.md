@@ -586,8 +586,9 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   clears every user's queue (`queueStore.clearAll()`, memory included)
   once the sign-out request went through, after a confirm when changes
   still wait (`queueStore.waiting()`, a queue held only in memory
-  included); a send in flight then saves nothing (the store's
-  `generation()` changed, `stopped` in `flushQueue()`);
+  included); a send in flight, in any tab, then saves nothing (the
+  store's `generation()`, kept in storage too, changed; `stopped` in
+  `flushQueue()`);
   the rules are `signOutAndClear()` (`src/lib/sign-out.ts`). next-auth's
   `signOut()` resolves even when it refused (CSRF token not verified,
   answered `{ url: '…/signout?csrf=true' }`), so `signOutRefused()` reads
