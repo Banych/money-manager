@@ -583,8 +583,11 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   retried, then given up after 5; a 4xx drops the change (a tick's 404/409
   quietly, a finish's kept as a failed draft). Covers a list opened before
   the signal dropped; opening the app with no signal is parked. Sign-out
-  clears every user's queue (`clearQueues()`) once the sign-out request
-  went through, after a confirm when changes still wait (`waitingChanges()`);
+  clears every user's queue (`queueStore.clearAll()`, memory included)
+  once the sign-out request went through, after a confirm when changes
+  still wait (`queueStore.waiting()`, a queue held only in memory
+  included); a send in flight then saves nothing (the store's
+  `generation()` changed, `stopped` in `flushQueue()`);
   the rules are `signOutAndClear()` (`src/lib/sign-out.ts`). next-auth's
   `signOut()` resolves even when it refused (CSRF token not verified,
   answered `{ url: '…/signout?csrf=true' }`), so `signOutRefused()` reads
@@ -822,7 +825,10 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `src/lib/change-count.ts`: `ChangeCounter` (root layout) adds every
   successful React Query mutation, on any page, and `flushShoppingQueue()`
   every change the offline queue sent (plain `fetch`es the mutation cache
-  never sees); `RefreshOnChange` keeps, per page, the count it last showed
+  never sees; counted even when the run throws partway). A mutation that
+  can answer "queued" says so in `meta.onlyQueued` (`onlyQueued` in
+  `offline-queue.ts`), and such a success is not counted: the queue's
+  send counts it; `RefreshOnChange` keeps, per page, the count it last showed
   (`pageIsStale()`), so a page `router.back()` restores after a change
   saved elsewhere renders again, and refreshes a page on screen through
   `onSavedChange()`.

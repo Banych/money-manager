@@ -122,6 +122,75 @@ describe('createQueueStore', () => {
     expect(store.snapshot('u1').changes).toEqual([change]);
   });
 
+  it('clears every queue, in storage and in memory, and starts a new generation (sign-out)', () => {
+    const data = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+      removeItem: (k: string) => void data.delete(k),
+      key: (i: number) => [...data.keys()][i] ?? null,
+      get length() {
+        return data.size;
+      },
+    };
+    data.set('other-app', 'kept');
+    const store = createQueueStore(() => storage);
+    store.update('u1', (state) => enqueue(state, change));
+    store.update('u2', (state) => enqueue(state, { ...change, id: 'q2' }));
+    const listener = vi.fn();
+    store.subscribe(listener);
+    const before = store.generation();
+
+    store.clearAll();
+
+    expect([...data.keys()]).toEqual(['other-app']);
+    expect(store.snapshot('u1')).toBe(EMPTY_QUEUE);
+    expect(store.generation()).toBe(before + 1);
+    expect(listener).toHaveBeenCalled();
+  });
+
+  it('drops a queue held only in memory on clearAll', () => {
+    const refusing = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('full');
+      },
+    };
+    const store = createQueueStore(() => refusing);
+    store.update('u1', (state) => enqueue(state, change));
+
+    store.clearAll();
+
+    expect(store.read('u1')).toBe(EMPTY_QUEUE);
+  });
+
+  // Parking lot, 2026-12-07: the sign-out confirm read storage only.
+  it('counts waiting changes in storage and those held only in memory', () => {
+    const data = new Map<string, string>();
+    let refuse = false;
+    const storage = {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        if (refuse) throw new Error('full');
+        data.set(k, v);
+      },
+      removeItem: (k: string) => void data.delete(k),
+      key: (i: number) => [...data.keys()][i] ?? null,
+      get length() {
+        return data.size;
+      },
+    };
+    const store = createQueueStore(() => storage);
+    store.update('u1', (state) => enqueue(state, change));
+    refuse = true;
+    // u2's queue stays in memory; u1's next save is refused too, so
+    // memory (two changes) is its truth, not the stored one.
+    store.update('u2', (state) => enqueue(state, { ...change, id: 'q2' }));
+    store.update('u1', (state) => enqueue(state, { ...change, id: 'q3' }));
+
+    expect(store.waiting()).toBe(3);
+  });
+
   it("keeps a sent add's id through the store once the queue is otherwise empty", () => {
     const storage = memoryStorage();
     const store = createQueueStore(() => storage);

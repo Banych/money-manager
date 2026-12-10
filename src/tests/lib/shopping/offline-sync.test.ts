@@ -290,6 +290,55 @@ describe('flushQueue', () => {
     expect(s.get().changes).toEqual([]);
   });
 
+  // Parking lot, 2026-12-07: a sign-out clears the queue while a send is in
+  // flight; the run must not write the cleared queue back.
+  it('saves nothing more once stopped, so a cleared queue stays cleared', async () => {
+    const s = store(enqueue(enqueue(EMPTY_QUEUE, add), finish));
+    let cleared = false;
+    m.addListItem.mockImplementation(async () => {
+      cleared = true;
+      s.save(EMPTY_QUEUE);
+      return { id: 'item-9' };
+    });
+    const save = vi.spyOn(s, 'save');
+
+    const result = await flushQueue({ ...s, save, stopped: () => cleared });
+
+    expect(result).toEqual({ sent: 0, refused: [] });
+    expect(save).toHaveBeenCalledTimes(1); // the clear itself
+    expect(s.get()).toBe(EMPTY_QUEUE);
+    expect(m.finishTripRequest).not.toHaveBeenCalled();
+    // A cleared queue reads as "add cancelled meanwhile": no delete either.
+    expect(m.deleteListItem).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing when stopped before it starts', async () => {
+    const s = store(enqueue(EMPTY_QUEUE, finish));
+
+    const result = await flushQueue({ ...s, stopped: () => true });
+
+    expect(result).toEqual({ sent: 0, refused: [] });
+    expect(m.finishTripRequest).not.toHaveBeenCalled();
+    expect(s.get().changes).toHaveLength(1);
+  });
+
+  it('does not queue the delete of a cancelled add once stopped', async () => {
+    const s = store(enqueue(EMPTY_QUEUE, add));
+    let cleared = false;
+    m.addListItem.mockImplementation(async () => {
+      s.save(EMPTY_QUEUE); // cancelled meanwhile
+      return { id: 'item-9' };
+    });
+    m.deleteListItem.mockImplementation(async () => {
+      cleared = true;
+      throw new TypeError('Failed to fetch');
+    });
+
+    await flushQueue({ ...s, stopped: () => cleared });
+
+    expect(s.get()).toBe(EMPTY_QUEUE);
+  });
+
   it('runs inside the lock it is given (one run across tabs)', async () => {
     const s = store(enqueue(EMPTY_QUEUE, add));
     m.addListItem.mockResolvedValue({ id: 'item-9' });

@@ -1,11 +1,26 @@
 import {
+  clearQueues,
   EMPTY_QUEUE,
   loadQueue,
   saveQueue,
+  waitingChanges,
   type QueueState,
 } from '@/lib/shopping/offline-queue';
 
-type QueueStorage = Pick<Storage, 'getItem' | 'setItem'>;
+type ListableStorage = Pick<
+  Storage,
+  'getItem' | 'setItem' | 'length' | 'key' | 'removeItem'
+>;
+/** Listing and removing keys is needed only to count and clear every user. */
+type QueueStorage = Pick<Storage, 'getItem' | 'setItem'> &
+  Partial<Pick<Storage, 'length' | 'key' | 'removeItem'>>;
+
+const listable = (storage: QueueStorage | null): ListableStorage | null =>
+  storage &&
+  typeof storage.key === 'function' &&
+  typeof storage.removeItem === 'function'
+    ? (storage as ListableStorage)
+    : null;
 
 /** Nothing waiting, failed or remembered (sent ids stay for late ticks). */
 const isEmpty = (state: QueueState) =>
@@ -27,6 +42,8 @@ export function createQueueStore(getStorage: () => QueueStorage | null) {
   const cache = new Map<string, QueueState>();
   // Users whose last save was refused: memory is the truth for them.
   const unsaved = new Set<string>();
+  // Bumped by `clearAll()`: a send that started before it saves nothing.
+  let generation = 0;
 
   const notify = () => listeners.forEach((listener) => listener());
 
@@ -71,6 +88,34 @@ export function createQueueStore(getStorage: () => QueueStorage | null) {
       else unsaved.add(userId);
       notify();
     },
+    /**
+     * Changes waiting or failed over every user's queue: storage, and memory
+     * for a user whose queue storage refused (the sign-out confirm).
+     */
+    waiting(): number {
+      let count = waitingChanges(listable(getStorage()), (userId) =>
+        unsaved.has(userId)
+      );
+      for (const userId of unsaved) {
+        const state = cache.get(userId);
+        if (state) count += state.changes.length + state.failed.length;
+      }
+      return count;
+    },
+    /**
+     * Drops every user's queue, in storage and in memory (sign-out), and
+     * starts a new generation: a send already in flight checks it
+     * (`generation()`) and saves nothing more.
+     */
+    clearAll() {
+      generation += 1;
+      clearQueues(listable(getStorage()));
+      cache.clear();
+      unsaved.clear();
+      notify();
+    },
+    /** Changes on each `clearAll()`; a run compares it with its start. */
+    generation: () => generation,
     /**
      * Forget the cached copies (another tab wrote the queue) and notify;
      * a queue held only in memory (storage refused it) is kept.

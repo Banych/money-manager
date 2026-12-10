@@ -9,6 +9,7 @@ import {
   pickHeroCurrency,
   spendingCurrencies,
 } from '@/lib/home';
+import { onlyQueued } from '@/lib/shopping/offline-queue';
 import { describe, expect, it } from 'vitest';
 
 const month = (currency: string, expenses: number, count = 1) => ({
@@ -134,6 +135,62 @@ describe('isSuccessfulMutation', () => {
       isSuccessfulMutation({ type: 'updated', action: { type: 'error' } })
     ).toBe(false);
     expect(isSuccessfulMutation({ type: 'added' })).toBe(false);
+  });
+});
+
+// Parking lot, 2026-12-09: a change that only went into the offline queue
+// was counted on the mutation's success and again when the queue sent it.
+describe('isSuccessfulMutation and queued answers', () => {
+  const success = (onlyQueued: unknown, data: unknown, variables?: unknown) =>
+    isSuccessfulMutation({
+      type: 'updated',
+      action: { type: 'success', data },
+      mutation: { options: { meta: { onlyQueued } }, state: { variables } },
+    });
+
+  it('does not count a change that only waits in the queue', () => {
+    expect(success(onlyQueued.add, null)).toBe(false);
+    expect(success(onlyQueued.finish, { id: null })).toBe(false);
+    expect(
+      success(
+        onlyQueued.lineTick,
+        { queued: ['a', 'b'], refused: [] },
+        {
+          ids: ['a', 'b'],
+          checked: true,
+        }
+      )
+    ).toBe(false);
+  });
+
+  it('counts a change the server saved', () => {
+    expect(success(onlyQueued.add, { id: 'item-1' })).toBe(true);
+    expect(success(onlyQueued.finish, { id: 'trip-1' })).toBe(true);
+    // Some rows were sent: those are saved.
+    expect(
+      success(
+        onlyQueued.lineTick,
+        { queued: ['b'], refused: [] },
+        {
+          ids: ['a', 'b'],
+          checked: true,
+        }
+      )
+    ).toBe(true);
+    expect(
+      success(
+        onlyQueued.lineTick,
+        { queued: [], refused: [] },
+        {
+          ids: ['a'],
+          checked: true,
+        }
+      )
+    ).toBe(true);
+  });
+
+  it('counts a mutation without the rule as before', () => {
+    expect(success(undefined, null)).toBe(true);
   });
 });
 
