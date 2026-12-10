@@ -150,7 +150,12 @@ model Transaction {
   // (transfers spec); see src/lib/transactions/transfer-side.ts.
   transferOut  Transfer?        @relation("TransferOut")
   transferIn   Transfer?        @relation("TransferIn")
+  // Set by a phone that logged the entry, so a resend is answered with the
+  // stored entry (transaction clientId spec). Per author: Transaction has no
+  // householdId, and one user's phone makes the id.
+  clientId     String?
 
+  @@unique([userId, clientId])
   @@index([accountId, date])
   @@index([userId, date])
 }

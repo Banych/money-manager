@@ -15,6 +15,10 @@ import {
   readLastEntry,
   rememberEntry,
   transactionAddedMessage,
+  ENTRY_NOT_KEPT_MESSAGE,
+  entryClientId,
+  entryQueuedMessage,
+  isRepeatTap,
 } from '@/lib/transaction-entry';
 import { editTransactionValidator } from '@/lib/validators/transaction.validator';
 import { describe, expect, it } from 'vitest';
@@ -312,5 +316,60 @@ describe('recording a transfer', () => {
           .error
       ).toBe('Enter the amount received in PLN, like 12.50');
     });
+  });
+});
+
+describe('entryQueuedMessage', () => {
+  it('says the entry waits on this phone', () => {
+    expect(entryQueuedMessage(TransactionType.EXPENSE)).toBe(
+      'No signal: the expense is kept on this phone and sent when the signal is back.'
+    );
+    expect(entryQueuedMessage(TransactionType.INCOME)).toBe(
+      'No signal: the income is kept on this phone and sent when the signal is back.'
+    );
+  });
+
+  it('has a message for an entry the browser cannot keep', () => {
+    expect(ENTRY_NOT_KEPT_MESSAGE).toMatch(/cannot keep/);
+  });
+});
+
+describe('entryClientId', () => {
+  const makeId = () => 'new-id';
+
+  it('makes a fresh id for a first send', () => {
+    expect(entryClientId(null, 'v1', makeId)).toEqual({
+      id: 'new-id',
+      valuesKey: 'v1',
+    });
+  });
+
+  it('reuses the id for a resubmit of the same values', () => {
+    expect(entryClientId({ id: 'old', valuesKey: 'v1' }, 'v1', makeId)).toEqual(
+      { id: 'old', valuesKey: 'v1' }
+    );
+  });
+
+  it('makes a fresh id once any value changed', () => {
+    expect(entryClientId({ id: 'old', valuesKey: 'v1' }, 'v2', makeId)).toEqual(
+      { id: 'new-id', valuesKey: 'v2' }
+    );
+  });
+});
+
+describe('isRepeatTap', () => {
+  const last = { valuesKey: 'v1', at: 1_000 };
+
+  it('drops the same values within a moment of the entry just done', () => {
+    expect(isRepeatTap(last, 'v1', 1_500)).toBe(true);
+  });
+
+  it('takes the same values again once the moment has passed', () => {
+    expect(isRepeatTap(last, 'v1', 3_001)).toBe(false);
+  });
+
+  it('takes other values at once, and anything with no entry done yet', () => {
+    expect(isRepeatTap(last, 'v2', 1_100)).toBe(false);
+    expect(isRepeatTap(null, 'v1', 1_100)).toBe(false);
   });
 });

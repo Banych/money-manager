@@ -1,16 +1,10 @@
 import { QuantityUnit } from '@/generated/prisma';
+import { clientId } from '@/lib/validators/client-id';
 import { createTransactionValidator } from '@/lib/validators/transaction.validator';
 import { normalizeName } from '@/lib/shopping/names';
 import { z } from 'zod';
 
 const KIND_NAME_MESSAGE = 'Kind name must be 1 to 60 characters';
-const CLIENT_ID_MESSAGE = 'Client id must be 1 to 64 characters';
-
-/** An id a phone makes for a write, so a resend of it is recognised. */
-export const clientId = z
-  .string()
-  .min(1, CLIENT_ID_MESSAGE)
-  .max(64, CLIENT_ID_MESSAGE);
 
 /** A name, normalised first, then 1 to 60 characters. */
 export const kindName = z

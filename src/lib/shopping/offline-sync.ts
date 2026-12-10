@@ -103,6 +103,12 @@ export async function sendChange(
 interface QueueStore {
   load: () => QueueState;
   save: (state: QueueState) => void;
+  /**
+   * True once the queue was cleared under the run (sign-out): from then on
+   * the run saves nothing and stops, so a send that was in flight cannot
+   * write the cleared queue back.
+   */
+  stopped?: () => boolean;
 }
 
 let running: Promise<{ sent: number; refused: string[] }> | null = null;
@@ -135,7 +141,8 @@ const browserLock: Lock = <T>(run: () => Promise<T>) =>
  * a server error, counted; the fifth gives the change up). The queue is
  * read again before each change and right before each save (another tab, or
  * a change made meanwhile), and saved after each answer. One run at a time:
- * a call while a run is going shares that run.
+ * a call while a run is going shares that run. Once `store.stopped()` says
+ * so, nothing more is saved or sent.
  */
 export function flushQueue(
   store: QueueStore,
@@ -147,12 +154,14 @@ export function flushQueue(
   const run = lock(async () => {
     let sent = 0;
     const refused: string[] = [];
+    const stopped = () => store.stopped?.() ?? false;
     for (;;) {
+      if (stopped()) break;
       const state = store.load();
       const change = state.changes[0];
       if (!change) break;
       let outcome = await sendChange(change, state);
-      if (outcome === 'network') break;
+      if (stopped() || outcome === 'network') break;
       if (outcome.kind === 'server') {
         if ((change.serverErrors ?? 0) + 1 < MAX_SERVER_ERRORS) {
           store.save(countServerError(store.load(), change.id));
@@ -169,16 +178,19 @@ export function flushQueue(
         // Deleted on this phone while its add was on its way. With no
         // answer, the delete waits in the queue like any change.
         const itemId = outcome.itemId;
-        await deleteListItem(itemId).catch(() =>
-          store.save(
-            enqueue(store.load(), {
-              id: `delete-${itemId}`,
-              at: new Date().toISOString(),
-              type: 'delete',
-              itemId,
-            })
-          )
+        await deleteListItem(itemId).catch(
+          () =>
+            !stopped() &&
+            store.save(
+              enqueue(store.load(), {
+                id: `delete-${itemId}`,
+                at: new Date().toISOString(),
+                type: 'delete',
+                itemId,
+              })
+            )
         );
+        if (stopped()) break;
       }
       // Read again right before saving: changes queued during the awaits
       // above must not be overwritten.

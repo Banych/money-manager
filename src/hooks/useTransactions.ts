@@ -23,6 +23,7 @@ import {
 } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { TransactionJson } from '@/lib/money';
+import { formQueues, postEntry } from '@/lib/transactions/entry-client';
 
 export const transactionsKeys = {
   all: ['transactions'] as const,
@@ -216,27 +217,26 @@ export function useWeekTotals(
   });
 }
 
-// Create transaction request
-async function createTransaction(
-  data: CreateTransactionData
-): Promise<TransactionJson> {
-  const response = await fetch('/api/transactions', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  });
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.error || 'Failed to create transaction');
-  }
-  return response.json();
-}
-
-export function useCreateTransaction() {
+/**
+ * Logs an entry (`postEntry()`, with its time limit). With `queue`, an
+ * entry that got no answer (`formQueues()`) is handed to it instead of an
+ * error toast. It runs here, at the mutation's level, because the caller's
+ * per-call callbacks are skipped once its component unmounts (a modal
+ * closed while the send spins). Every other caller (the shopping page's
+ * "Log as expense") toasts every failure.
+ */
+export function useCreateTransaction(
+  options: {
+    queue?: (input: CreateTransactionData) => void;
+    /** The caller's toast for a saved entry, also after it unmounted. */
+    saved?: (input: CreateTransactionData) => void;
+  } = {}
+) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: createTransaction,
-    onSuccess: (newTransaction) => {
+    mutationFn: (data: CreateTransactionData) => postEntry(data),
+    onSuccess: (newTransaction, input) => {
+      options.saved?.(input);
       // Invalidate account list (balance, lastActivity, etc.)
       queryClient.invalidateQueries({ queryKey: accountsKeys.lists() });
       // Invalidate transactions lists (all variations)
@@ -245,7 +245,11 @@ export function useCreateTransaction() {
         queryKey: accountsKeys.detail(newTransaction.accountId),
       });
     },
-    onError: (error) => {
+    onError: (error, input) => {
+      if (options.queue && formQueues(error)) {
+        options.queue(input);
+        return;
+      }
       toast.error(
         error instanceof Error ? error.message : 'Failed to create transaction'
       );

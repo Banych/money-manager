@@ -111,10 +111,10 @@ describe('signOutRefused', () => {
 describe('waitingChangesMessage', () => {
   it('counts one and several', () => {
     expect(waitingChangesMessage(1)).toBe(
-      '1 shopping change has not been sent yet. Sign out and drop it?'
+      '1 change made without signal has not been sent yet. Sign out and drop it?'
     );
     expect(waitingChangesMessage(3)).toBe(
-      '3 shopping changes have not been sent yet. Sign out and drop them?'
+      '3 changes made without signal have not been sent yet. Sign out and drop them?'
     );
   });
 });
