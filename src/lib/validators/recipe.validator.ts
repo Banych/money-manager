@@ -1,10 +1,7 @@
 import { QuantityUnit } from '@/generated/prisma';
 import { normalizeName } from '@/lib/shopping/names';
-import {
-  clientId,
-  kindName,
-  quantity,
-} from '@/lib/validators/shopping.validator';
+import { clientId } from '@/lib/validators/client-id';
+import { kindName, quantity } from '@/lib/validators/shopping.validator';
 import { z } from 'zod';
 
 const RECIPE_NAME_MESSAGE = 'Recipe name must be 1 to 80 characters';

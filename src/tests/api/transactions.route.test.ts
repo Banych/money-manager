@@ -8,6 +8,7 @@ const {
   create,
   findMany,
   count,
+  findUnique,
   recomputeAccountBalance,
 } = vi.hoisted(() => ({
   getAuthSession: vi.fn(),
@@ -15,6 +16,7 @@ const {
   create: vi.fn(),
   findMany: vi.fn(),
   count: vi.fn(),
+  findUnique: vi.fn(),
   recomputeAccountBalance: vi.fn(),
 }));
 
@@ -28,13 +30,16 @@ vi.mock('@/lib/transactions/balance', async (importOriginal) => ({
   lockAccountForBalanceWrite,
 }));
 
+// The client the transaction callback gets. No findUnique here on purpose:
+// a resend re-read after a unique violation must run on db, outside the
+// aborted transaction, and would fail against this client.
 const prisma = {
   transaction: { create },
 };
 vi.mock('@/lib/db', () => ({
   db: {
     $transaction: (fn: (tx: typeof prisma) => unknown) => fn(prisma),
-    transaction: { findMany, count },
+    transaction: { findMany, count, findUnique },
   },
 }));
 
@@ -62,6 +67,7 @@ beforeEach(() => {
   create.mockImplementation(async ({ data }) => ({ id: 't1', ...data }));
   findMany.mockResolvedValue([]);
   count.mockResolvedValue(0);
+  findUnique.mockResolvedValue(null);
 });
 
 describe('POST /api/transactions', () => {
@@ -108,6 +114,104 @@ describe('POST /api/transactions', () => {
     const response = await post(body);
 
     expect(response.status).toBe(404);
+    expect(create).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/transactions with a clientId', () => {
+  const clientId = '6f1c2a9e-3d4b-4c5d-8e7f-0a1b2c3d4e5f';
+  const body = {
+    accountId,
+    amount: 12.5,
+    type: 'EXPENSE',
+    date: '2026-12-01T10:00:00.000Z',
+    clientId,
+  };
+  const stored = {
+    id: 't-stored',
+    amount: new Prisma.Decimal('12.50'),
+    type: 'EXPENSE',
+    accountId,
+    userId: 'user-1',
+    clientId,
+  };
+  const lookup = {
+    where: { userId_clientId: { userId: 'user-1', clientId } },
+  };
+  const uniqueViolation = () =>
+    new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+      code: 'P2002',
+      clientVersion: 'test',
+    });
+
+  it("stores a new id with the entry, looked up by the session's user", async () => {
+    const response = await post(body);
+
+    expect(response.status).toBe(201);
+    expect(findUnique).toHaveBeenCalledWith(lookup);
+    expect(create.mock.calls[0][0].data).toMatchObject({
+      clientId,
+      userId: 'user-1',
+    });
+  });
+
+  it('answers a resend with the stored entry and writes nothing', async () => {
+    findUnique.mockResolvedValue(stored);
+
+    const response = await post(body);
+
+    expect(response.status).toBe(200);
+    const json = await response.json();
+    expect(json.id).toBe('t-stored');
+    expect(json.amount).toBe(12.5);
+    expect(lockAccountForBalanceWrite).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+    expect(recomputeAccountBalance).not.toHaveBeenCalled();
+  });
+
+  it('answers a racing resend with the entry the other send stored', async () => {
+    findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce(stored);
+    create.mockRejectedValue(uniqueViolation());
+
+    const response = await post(body);
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).id).toBe('t-stored');
+    // Read again on db after the failed create: inside the aborted
+    // transaction Postgres would refuse it.
+    expect(findUnique).toHaveBeenCalledTimes(2);
+    expect(findUnique).toHaveBeenLastCalledWith(lookup);
+    expect(findUnique.mock.invocationCallOrder[1]).toBeGreaterThan(
+      create.mock.invocationCallOrder[0]
+    );
+    expect(recomputeAccountBalance).not.toHaveBeenCalled();
+  });
+
+  it('answers 500 when the unique violation has no stored entry behind it', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    create.mockRejectedValue(uniqueViolation());
+
+    const response = await post(body);
+
+    expect(response.status).toBe(500);
+    expect(findUnique).toHaveBeenCalledTimes(2);
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it('does not look up an entry sent without an id', async () => {
+    const { clientId: _clientId, ...withoutId } = body;
+
+    const response = await post(withoutId);
+
+    expect(response.status).toBe(201);
+    expect(findUnique).not.toHaveBeenCalled();
+  });
+
+  it('answers 400 to an empty id', async () => {
+    const response = await post({ ...body, clientId: '' });
+
+    expect(response.status).toBe(400);
     expect(create).not.toHaveBeenCalled();
   });
 });
