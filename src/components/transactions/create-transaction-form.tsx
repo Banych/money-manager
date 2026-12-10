@@ -37,6 +37,7 @@ import {
   ENTRY_NOT_KEPT_MESSAGE,
   entryClientId,
   entryQueuedMessage,
+  isRepeatTap,
   type EntryKind,
   parseAmountInput,
   pickDefaultAccountId,
@@ -114,13 +115,21 @@ const TransactionForm = ({
   };
   const { mutate: createTransaction, isPending } = useCreateTransaction({
     queue: keep,
+    saved: (input) => {
+      const currency = accounts?.find(
+        (account) => account.id === input.accountId
+      )?.currency;
+      toast.success(
+        transactionAddedMessage(input.type, input.amount, currency)
+      );
+    },
   });
   // The last submit's id and values: a resubmit of the same values reuses
   // the id (`entryClientId()`); a saved or queued entry clears it.
   const lastSend = useRef<{ id: string; valuesKey: string } | null>(null);
   // The values of the last entry saved or queued: a second tap that was
   // already on its way with them is dropped, not sent under a new id.
-  const lastDone = useRef<string | null>(null);
+  const lastDone = useRef<{ valuesKey: string; at: number } | null>(null);
 
   const isAccountsEmpty =
     (!accounts || accounts.length === 0) && !accountsLoading;
@@ -202,7 +211,7 @@ const TransactionForm = ({
       category: data.category?.trim() || undefined,
     };
     const valuesKey = JSON.stringify(cleanedData);
-    if (valuesKey === lastDone.current) return;
+    if (isRepeatTap(lastDone.current, valuesKey, Date.now())) return;
 
     const send = entryClientId(lastSend.current, valuesKey, () =>
       crypto.randomUUID()
@@ -214,7 +223,7 @@ const TransactionForm = ({
     // type and category.
     const done = () => {
       lastSend.current = null;
-      lastDone.current = valuesKey;
+      lastDone.current = { valuesKey, at: Date.now() };
       rememberEntry(window.localStorage, {
         accountId: cleanedData.accountId,
         type: cleanedData.type,
@@ -236,19 +245,8 @@ const TransactionForm = ({
       return;
     }
     createTransaction(input, {
-      onSuccess: () => {
-        const currency = accounts?.find(
-          (account) => account.id === cleanedData.accountId
-        )?.currency;
-        toast.success(
-          transactionAddedMessage(
-            cleanedData.type,
-            cleanedData.amount,
-            currency
-          )
-        );
-        done();
-      },
+      // The toast is the hook's `saved`, which runs even after an unmount.
+      onSuccess: () => done(),
       // Runs only while the form is mounted, after the hook's `keep`.
       onError: (error) => {
         if (

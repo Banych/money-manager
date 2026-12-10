@@ -77,6 +77,22 @@ export const entryClientId = (
 ): { id: string; valuesKey: string } =>
   last && last.valuesKey === valuesKey ? last : { id: makeId(), valuesKey };
 
+/** How long after an entry is done a submit of the same values is a double tap. */
+const REPEAT_TAP_MS = 2_000;
+
+/**
+ * Whether a submit is a second tap already on its way with the values of
+ * the entry just saved or queued (it would get a fresh id and be saved
+ * twice). Only within a moment: the date picker can make the same values
+ * again for a deliberate second entry (two coffees at the same minute).
+ */
+export const isRepeatTap = (
+  last: { valuesKey: string; at: number } | null,
+  valuesKey: string,
+  now: number
+): boolean =>
+  !!last && last.valuesKey === valuesKey && now - last.at <= REPEAT_TAP_MS;
+
 /** The category if it belongs to the type's list, else '' (none). */
 export const categoryForType = (
   type: TransactionType,

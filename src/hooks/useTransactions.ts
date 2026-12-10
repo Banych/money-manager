@@ -218,12 +218,17 @@ export function useWeekTotals(
  * "Log as expense") toasts every failure.
  */
 export function useCreateTransaction(
-  options: { queue?: (input: CreateTransactionData) => void } = {}
+  options: {
+    queue?: (input: CreateTransactionData) => void;
+    /** The caller's toast for a saved entry, also after it unmounted. */
+    saved?: (input: CreateTransactionData) => void;
+  } = {}
 ) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: CreateTransactionData) => postEntry(data),
-    onSuccess: (newTransaction) => {
+    onSuccess: (newTransaction, input) => {
+      options.saved?.(input);
       // Invalidate account list (balance, lastActivity, etc.)
       queryClient.invalidateQueries({ queryKey: accountsKeys.lists() });
       // Invalidate transactions lists (all variations)

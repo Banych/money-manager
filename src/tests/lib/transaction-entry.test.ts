@@ -18,6 +18,7 @@ import {
   ENTRY_NOT_KEPT_MESSAGE,
   entryClientId,
   entryQueuedMessage,
+  isRepeatTap,
 } from '@/lib/transaction-entry';
 import { editTransactionValidator } from '@/lib/validators/transaction.validator';
 import { describe, expect, it } from 'vitest';
@@ -353,5 +354,22 @@ describe('entryClientId', () => {
     expect(entryClientId({ id: 'old', valuesKey: 'v1' }, 'v2', makeId)).toEqual(
       { id: 'new-id', valuesKey: 'v2' }
     );
+  });
+});
+
+describe('isRepeatTap', () => {
+  const last = { valuesKey: 'v1', at: 1_000 };
+
+  it('drops the same values within a moment of the entry just done', () => {
+    expect(isRepeatTap(last, 'v1', 1_500)).toBe(true);
+  });
+
+  it('takes the same values again once the moment has passed', () => {
+    expect(isRepeatTap(last, 'v1', 3_001)).toBe(false);
+  });
+
+  it('takes other values at once, and anything with no entry done yet', () => {
+    expect(isRepeatTap(last, 'v2', 1_100)).toBe(false);
+    expect(isRepeatTap(null, 'v1', 1_100)).toBe(false);
   });
 });
