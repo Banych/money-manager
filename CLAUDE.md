@@ -172,9 +172,13 @@ The steps, in a terminal of Vlad's own:
    `scripts/migrate-prod.sh` and paste the **direct** string (host
    `db.prisma.io`, not `pooled.db.prisma.io`) at its hidden prompt (nothing
    reaches the shell history or a file; the script sets both variables to
-   it, so a pooled string would run the migration through the pooler). It refuses `.env`'s
-   `DATABASE_URL` and `DIRECT_URL` (`nonprod`) and uncommitted changes under
-   `prisma/`, runs the "before" checks, shows `migrate status`, and
+   it). It strips what copying the console's env line adds (`DATABASE_URL=`,
+   quotes), then refuses a string that is not `postgres://`, the pooled one
+   (the 2026-12-10 `clientId` deploy went through the pooler and still
+   applied), a known `nonprod` one by fingerprint (`NONPROD_FINGERPRINTS`,
+   even without a `.env`), `.env`'s `DATABASE_URL` and `DIRECT_URL`, and
+   uncommitted changes under `prisma/`; the rules are
+   `checkConnectionString()` (`src/lib/migrate/connection-string.ts`). It runs the "before" checks, shows `migrate status`, and
    applies only when you type `deploy`, then runs `migrate status` and the
    "after" checks. A migration's checks are
    `scripts/migration-checks/<migration name>.cjs` (read-only, one
