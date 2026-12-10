@@ -1,0 +1,96 @@
+# Idempotent entry create: `Transaction.clientId`
+
+Date: 2026-12-10. Status: **self-approved overnight** (night
+20261210-002933-a99bada3), after an Opus review and the plan check. Vlad
+reviews it in the morning; the migration reaches `prod` only when Vlad runs
+`scripts/migrate-prod.sh` before merging.
+
+Parking-lot row (2026-11-11, family gap audit): "No offline queue for money
+entries: an entry submitted on a weak mobile signal is lost when the request
+fails". This spec is the server half. The client half (the add form and the
+"+" modal queueing an entry with no signal, as the shopping list does) is a
+separate PR stacked on this one.
+
+## Problem
+
+A queued entry is resent when the first send got no answer. The first send
+may have been saved anyway (the answer was lost, not the request). Today
+`POST /api/transactions` would save it twice, and the account balance would
+count it twice. The shopping list solved the same problem with a `clientId`
+the phone makes once per write (`ShoppingListItem`, `ShoppingTrip`); entries
+need the same.
+
+## Decisions
+
+1. **Column.** `Transaction.clientId String?`, unique per author:
+   `@@unique([userId, clientId])` (index `Transaction_userId_clientId_key`).
+   - Per author, not per household: `Transaction` has no `householdId`
+     column (it belongs to the household through its account), and the id
+     is made by one user's phone. A lookup by `(session user, clientId)`
+     can only ever find that user's own entry, so a guessed id from another
+     user can never return someone else's row.
+   - Postgres treats NULLs as distinct in a unique index, so every existing
+     row (and every create without an id) stays valid.
+   - Additive only (one nullable column, one index): the code on `master`
+     keeps working against the migrated schema, as the migrate-prod rule
+     requires.
+2. **Validator.** `createTransactionValidator` takes an optional
+   `clientId`, the shopping validator's own schema (1–64 characters,
+   reused, not copied). That schema moves to
+   `src/lib/validators/client-id.ts`: `shopping.validator.ts` already
+   imports `transaction.validator.ts`, so importing it back would make the
+   two modules import each other. Its importers
+   (`shopping.validator.ts`, `recipe.validator.ts`) import it from there.
+3. **Route.** `POST /api/transactions` with a `clientId`:
+   - The session user already has an entry with that id → **200** with the
+     stored entry (`toJsonMoney`), nothing written, no balance recompute.
+     The body is not compared with the stored entry: a resend is the same
+     request, and an entry edited since then is answered as it is now.
+   - Otherwise → the create as today (account lock, insert, recompute) with
+     the id stored → **201**.
+   - Two sends racing (both miss the first lookup): the account lock
+     serialises them; the second insert fails with a unique violation
+     (P2002), which aborts its `db.$transaction` (nothing of it is kept).
+     The route catches it **outside** the transaction, reads the entry by
+     `(user, clientId)` again and answers 200 with it. Never inside: after a
+     P2002 Postgres refuses every later statement of that transaction (the
+     rule in CLAUDE.md, "Never recover from a unique violation inside
+     `db.$transaction`"). A P2002 with no stored entry found is rethrown
+     (500).
+   - Without a `clientId`: unchanged (201, as today).
+4. **What it does not cover.**
+   - An entry deleted after it was saved, then resent from the queue, is
+     created again (no tombstone). The window is the queue's retry delay
+     while someone deletes that same entry on another device; accepted.
+   - Transfers and trip finishes are not touched (trips have their own
+     `clientId`; transfers are not queued).
+   - The CSV export gets no column: the id is plumbing, not family data.
+5. **Migration** `20261210120000_transaction_client_id`:
+
+   ```sql
+   ALTER TABLE "Transaction" ADD COLUMN "clientId" TEXT;
+   CREATE UNIQUE INDEX "Transaction_userId_clientId_key"
+     ON "Transaction"("userId", "clientId");
+   ```
+
+   With its checks, `scripts/migration-checks/20261210120000_transaction_client_id.cjs`
+   (read-only, like the others): before, the column is absent; after, the
+   column and the unique index exist. Rows with a `clientId` may appear once
+   the app is used, so the after check does not count them.
+
+## Acceptance criteria
+
+- A create with a new `clientId` answers 201 and stores the id.
+- A resend with the same `clientId` by the same user answers 200 with the
+  stored entry, inserts nothing and recomputes no balance.
+- A race whose insert hits P2002 answers 200 with the entry the other send
+  stored, and the lookup runs after the failed transaction, not inside it.
+- A `clientId` of 0 or more than 64 characters answers 400.
+- The migration is additive; `yarn test`, lint, format, type-check and
+  build pass.
+
+## Deploy order
+
+1. Vlad applies the migration to `prod` (`scripts/migrate-prod.sh`) before
+   merging this PR. Old code ignores the column.
+2. Merge. The client PR stacked on this one merges after it.
