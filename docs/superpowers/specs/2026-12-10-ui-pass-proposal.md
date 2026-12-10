@@ -67,7 +67,11 @@ screens the redesign kept at tokens only; decision 5 asks about those.
    batch 1 item 2 (a toggle on the edit form), batch 3 item 1 (date chips on
    both entry forms), batch 4 items 2, 3, 5 and 6 (receipt footer, Prices
    filter, add to list, recipe editor), batch 4 item 9 (the receipt line)
-   and batch 5 item 9 (the landing page). Batch 1 item 2's bug fix does not
+   and batch 5 item 9 (the landing page). Restyles on those screens reach
+   past the rule too, without moving anything: batch 2 items 1 (44px
+   controls on the edit entry form), 5 (back links on the shopping
+   sub-pages) and 8 (cards and empty states on recipes, the receipt, kind
+   and product pages). Batch 1 item 2's bug fix does not
    need the toggle: resetting the category on a type change in the
    existing select is enough.
 
@@ -76,11 +80,11 @@ screens the redesign kept at tokens only; decision 5 asks about those.
 | #   | Screen                                                                                  | Now                                                                                                                                                    | Change                                                                                                                                                          | Effort |
 | --- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
 | 1   | New account (modal and page), `src/components/accounts/add-account-form.tsx:46-50`      | After "Create Account" the toast shows, the form goes blank and the modal stays open, so it looks unsaved, and typing the name again makes a duplicate | Close the modal on success as the edit form does (`useInterceptedModal()`, `modal?.onClose()`); on the full page go to the new account                          | S      |
-| 2   | Edit entry, `src/components/transactions/edit-transaction-form.tsx:107-110`             | Changing the type keeps the other type's category (blank on screen, still saved)                                                                       | The add form's Expense/Income toggle, and its `categoryForType()` rule on change                                                                                | S      |
+| 2   | Edit entry, `src/components/transactions/edit-transaction-form.tsx:107-110`             | Changing the type keeps the other type's category (blank on screen, read from the code: _device check_; still saved)                                   | The add form's Expense/Income toggle, and its `categoryForType()` rule on change                                                                                | S      |
 | 3   | Home, Spending, Report, entry page                                                      | No `loading.tsx`: a tab tap leaves the old screen up with no sign until the database answers                                                           | A `loading.tsx` per route shaped like the page (hero block, tiles, rows), `bg-muted animate-pulse motion-reduce:animate-none`. _Device check_ for the real wait | S      |
 | 4   | Finish trip, `src/components/shopping/finish-trip-dialog.tsx:65`                        | "Paid from" is empty on every trip; the amount has no currency; a disabled "Finish trip" gives no reason                                               | Start on the account the "+" form remembers (`LAST_ENTRY_KEY`); "Amount paid (PLN)"; a line under the button saying what is missing                             | S      |
 | 5   | Shopping list row, `src/components/shopping/shopping-list-line.tsx:65-112`              | Only the 44px box at the left ticks; tapping the name does nothing (a tile ticks anywhere)                                                             | The whole text area ticks; trash and ▾ stay separate targets                                                                                                    | S      |
-| 6   | Receipt line delete, same file `:96-105`                                                | One tap removes the line and its typed price, items go back on the list, no message                                                                    | A toast "Removed milk from the receipt; it's back on the list" with Undo (or a confirm)                                                                         | S      |
+| 6   | Receipt line delete, `src/components/shopping/receipt-line-row.tsx:96-105`              | One tap removes the line and its typed price, items go back on the list, no message                                                                    | A toast "Removed milk from the receipt; it's back on the list" with Undo (or a confirm)                                                                         | S      |
 | 7   | Account balance fields, `add-account-form.tsx:121-128`, `edit-account-form.tsx:148-155` | `type="number"` with `parseFloat(...) \|\| 0`: clearing puts 0 back, a leading minus (a credit card's debt) becomes 0                                  | The bank check's input: `inputMode="decimal"` text read with `parseBankFigure()`, hint "A minus for money owed"                                                 | S–M    |
 
 ## Batch 2: one look for forms and buttons (P2)
@@ -169,7 +173,8 @@ screens the redesign kept at tokens only; decision 5 asks about those.
    (placeholders "Brand, e.g. a new one" and "e.g. marinated",
    `add-list-item-form.tsx:322,333`) and on the receipt's lines
    (`placeholder="Brand"` and "e.g. marinated", `receipt-line-row.tsx:130,138`,
-   and "e.g. marinated" in `add-receipt-line-form.tsx`). (S)
+   and the same two placeholders in `add-receipt-line-form.tsx`, the receipt's
+   "Not on the list" form). (S)
 5. **Add to list from a recipe**: the "Add N items" button sticky; − and +
    around servings; a bigger checkbox. (S)
 6. **Recipe editor**: Up and Down move into a menu, so the ingredient name
@@ -202,7 +207,8 @@ screens the redesign kept at tokens only; decision 5 asks about those.
    "€12.00 over"; "Nothing spent by this day in November"; the report's
    empty month names the month. (P3, S)
 5. **The active tab** is bold with a cobalt bar, not colour alone, and
-   `/accounts` and its pages light Home (today no tab is lit there). (P3, S)
+   `/accounts` and its pages light Home on the phone's bottom bar (today no
+   tab is lit there; the desktop top bar already lights Accounts). (P3, S)
 6. **Reduced motion**: nothing in `src` reads it. `motion-reduce:animate-none`
    on pulses and spinners, an instant scroll for the week strip's jump, and
    one `prefers-reduced-motion` rule in `globals.css` for the dialog
