@@ -28,9 +28,15 @@ import { useCreateTransaction } from '@/hooks/useTransactions';
 import { createTransferKey } from '@/hooks/useTransfers';
 import { useIsMutating } from '@tanstack/react-query';
 import { formatMoney } from '@/lib/format-money';
+import { formQueues } from '@/lib/transactions/entry-client';
+import { enqueueEntry } from '@/lib/transactions/entry-queue';
+import { entryQueueStore } from '@/lib/transactions/entry-queue-store';
 import {
   amountInputText,
   categoryForType,
+  ENTRY_NOT_KEPT_MESSAGE,
+  entryClientId,
+  entryQueuedMessage,
   type EntryKind,
   parseAmountInput,
   pickDefaultAccountId,
@@ -45,6 +51,7 @@ import {
 } from '@/lib/validators/transaction.validator';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2 } from 'lucide-react';
+import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -79,8 +86,15 @@ const TransactionForm = ({
   timeZone,
 }: TransactionFormProps) => {
   const { data: accounts, isLoading: accountsLoading } = useAccounts();
-  const { mutate: createTransaction, isPending } = useCreateTransaction();
+  const { mutate: createTransaction, isPending } = useCreateTransaction({
+    queues: true,
+  });
   const modal = useInterceptedModal();
+  const { data: session } = useSession();
+  const userId = session?.user?.id;
+  // The last submit's id and values: a resubmit of the same values reuses
+  // the id (`entryClientId()`); a saved or queued entry clears it.
+  const lastSend = useRef<{ id: string; valuesKey: string } | null>(null);
 
   const isAccountsEmpty =
     (!accounts || accounts.length === 0) && !accountsLoading;
@@ -162,33 +176,72 @@ const TransactionForm = ({
       category: data.category?.trim() || undefined,
     };
 
-    createTransaction(cleanedData, {
-      onSuccess: () => {
-        rememberEntry(window.localStorage, {
-          accountId: cleanedData.accountId,
-          type: cleanedData.type,
-          category: cleanedData.category,
-        });
-        // Ready for the next entry with the same account, type and category.
-        form.reset({
-          description: '',
-          type: cleanedData.type,
-          category: cleanedData.category ?? '',
-          date: new Date().toISOString(),
-          accountId: cleanedData.accountId,
-        });
-        setAmountText('');
-        const currency = accounts?.find(
-          (account) => account.id === cleanedData.accountId
-        )?.currency;
-        toast.success(
+    const account = accounts?.find(
+      (account) => account.id === cleanedData.accountId
+    );
+    const send = entryClientId(
+      lastSend.current,
+      JSON.stringify(cleanedData),
+      () => crypto.randomUUID()
+    );
+    lastSend.current = send;
+    const input = { ...cleanedData, clientId: send.id };
+
+    // Saved or queued: ready for the next entry with the same account,
+    // type and category.
+    const done = (message: string) => {
+      lastSend.current = null;
+      rememberEntry(window.localStorage, {
+        accountId: cleanedData.accountId,
+        type: cleanedData.type,
+        category: cleanedData.category,
+      });
+      form.reset({
+        description: '',
+        type: cleanedData.type,
+        category: cleanedData.category ?? '',
+        date: new Date().toISOString(),
+        accountId: cleanedData.accountId,
+      });
+      setAmountText('');
+      toast.success(message);
+      modal?.onClose();
+    };
+
+    // No answer: the entry waits on this phone with the id it was sent
+    // with (money entry queue spec). Nowhere to keep it: the form keeps it.
+    const queue = () => {
+      const queued =
+        !!userId &&
+        entryQueueStore.update(userId, (q) =>
+          enqueueEntry(q, {
+            input,
+            at: new Date().toISOString(),
+            preview: {
+              accountName: account?.name ?? 'Unknown account',
+              currency: account?.currency ?? '',
+            },
+          })
+        );
+      if (queued) done(entryQueuedMessage(cleanedData.type));
+      else toast.error(ENTRY_NOT_KEPT_MESSAGE);
+    };
+
+    if (navigator.onLine === false) {
+      queue();
+      return;
+    }
+    createTransaction(input, {
+      onSuccess: () =>
+        done(
           transactionAddedMessage(
             cleanedData.type,
             cleanedData.amount,
-            currency
+            account?.currency
           )
-        );
-        modal?.onClose();
+        ),
+      onError: (error) => {
+        if (formQueues(error)) queue();
       },
     });
   };

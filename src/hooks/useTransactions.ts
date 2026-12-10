@@ -22,6 +22,7 @@ import {
 } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { TransactionJson } from '@/lib/money';
+import { formQueues, postEntry } from '@/lib/transactions/entry-client';
 
 export const transactionsKeys = {
   all: ['transactions'] as const,
@@ -208,26 +209,16 @@ export function useWeekTotals(
   });
 }
 
-// Create transaction request
-async function createTransaction(
-  data: CreateTransactionData
-): Promise<TransactionJson> {
-  const response = await fetch('/api/transactions', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  });
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.error || 'Failed to create transaction');
-  }
-  return response.json();
-}
-
-export function useCreateTransaction() {
+/**
+ * Logs an entry (`postEntry()`, with its time limit). With `queues` the
+ * caller keeps an entry that got no answer in the offline entry queue
+ * itself, so no error toast shows for it; every other caller (the shopping
+ * page's "Log as expense") toasts every failure.
+ */
+export function useCreateTransaction(options: { queues?: boolean } = {}) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: createTransaction,
+    mutationFn: (data: CreateTransactionData) => postEntry(data),
     onSuccess: (newTransaction) => {
       // Invalidate account list (balance, lastActivity, etc.)
       queryClient.invalidateQueries({ queryKey: accountsKeys.lists() });
@@ -238,6 +229,7 @@ export function useCreateTransaction() {
       });
     },
     onError: (error) => {
+      if (options.queues && formQueues(error)) return;
       toast.error(
         error instanceof Error ? error.message : 'Failed to create transaction'
       );

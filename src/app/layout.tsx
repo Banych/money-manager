@@ -3,6 +3,7 @@ import MobileNav from '@/components/mobile-nav';
 import Navigation from '@/components/navigation';
 import Providers from '@/components/providers/';
 import ShoppingQueueSync from '@/components/shopping/shopping-queue-sync';
+import EntryQueueSync from '@/components/transactions/entry-queue-sync';
 import TimeZoneSync from '@/components/time-zone-sync';
 import { APP_ICON_BACKGROUND } from '@/lib/app-icon';
 import type { Metadata, Viewport } from 'next';
@@ -82,6 +83,7 @@ export default function RootLayout({
         <Providers>
           <Navigation />
           <ShoppingQueueSync />
+          <EntryQueueSync />
           <ChangeCounter />
           <TimeZoneSync />
           {children}
