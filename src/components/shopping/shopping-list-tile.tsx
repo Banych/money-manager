@@ -58,8 +58,8 @@ export default function ShoppingListTile({
             : { background, color: readableTextOn(background) }
         }
         className={cn(
-          'focus-visible:outline-ring flex h-24 w-full flex-col justify-between rounded-2xl p-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2',
-          line.checked && 'bg-card text-muted-foreground border',
+          'flex h-24 w-full flex-col justify-between rounded-2xl p-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+          line.checked && 'border bg-card text-muted-foreground',
           locked && 'cursor-not-allowed'
         )}
       >

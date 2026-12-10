@@ -81,7 +81,7 @@ export default function RecipeForm({
       <div className="space-y-1">
         <label
           htmlFor="recipe-name"
-          className="text-foreground text-sm font-medium"
+          className="text-sm font-medium text-foreground"
         >
           Name
         </label>
@@ -101,7 +101,7 @@ export default function RecipeForm({
       <div className="space-y-1">
         <label
           htmlFor="recipe-servings"
-          className="text-foreground text-sm font-medium"
+          className="text-sm font-medium text-foreground"
         >
           Servings
         </label>
@@ -122,7 +122,7 @@ export default function RecipeForm({
       <section aria-labelledby="recipe-ingredients">
         <h2
           id="recipe-ingredients"
-          className="text-foreground mb-2 text-sm font-medium"
+          className="mb-2 text-sm font-medium text-foreground"
         >
           Ingredients
         </h2>
@@ -173,7 +173,7 @@ export default function RecipeForm({
       <div className="space-y-1">
         <label
           htmlFor="recipe-method"
-          className="text-foreground text-sm font-medium"
+          className="text-sm font-medium text-foreground"
         >
           Method (optional)
         </label>

@@ -54,17 +54,17 @@ export default async function PricesPage() {
               color={aisleColor(category.name)}
               count={category.kinds.length}
             />
-            <ul className="bg-card divide-y rounded-2xl border">
+            <ul className="divide-y rounded-2xl border bg-card">
               {category.kinds.map((kind) => (
                 <li key={kind.id}>
                   <Link
                     href={`/shopping/kinds/${kind.id}`}
                     className="flex min-h-14 flex-col justify-center px-3 py-2"
                   >
-                    <span className="text-foreground font-medium">
+                    <span className="font-medium text-foreground">
                       {kind.name}
                     </span>
-                    <span className="text-muted-foreground text-sm">
+                    <span className="text-sm text-muted-foreground">
                       {kind.best.length === 0
                         ? 'No prices yet'
                         : kind.best

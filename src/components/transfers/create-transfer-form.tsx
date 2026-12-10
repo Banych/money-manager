@@ -161,7 +161,7 @@ export default function CreateTransferForm({
       <div className="space-y-2">
         <Label htmlFor="transfer-to">To</Label>
         {targets.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
+          <p className="text-sm text-muted-foreground">
             Add a second account to move money between them.
           </p>
         ) : (
@@ -221,7 +221,7 @@ export default function CreateTransferForm({
       {error && (
         <p
           role="alert"
-          className="text-destructive text-sm"
+          className="text-sm text-destructive"
         >
           {error}
         </p>
@@ -230,7 +230,7 @@ export default function CreateTransferForm({
       <div
         className={cn(
           'flex gap-3 pt-4',
-          modal && 'bg-background sticky bottom-0 z-10 pb-1'
+          modal && 'sticky bottom-0 z-10 bg-background pb-1'
         )}
       >
         <BackButton

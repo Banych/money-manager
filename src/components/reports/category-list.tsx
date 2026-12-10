@@ -37,9 +37,9 @@ export default function CategoryList({
         >
           {title}
         </h2>
-        <p className="text-muted-foreground text-xs">{caption}</p>
+        <p className="text-xs text-muted-foreground">{caption}</p>
       </div>
-      <ul className="bg-card divide-y rounded-2xl border">
+      <ul className="divide-y rounded-2xl border bg-card">
         {rows.map((row) => {
           const body = (
             <>
@@ -64,7 +64,7 @@ export default function CategoryList({
               <span className="mt-1.5 flex items-center gap-3">
                 <span
                   aria-hidden
-                  className="bg-muted h-1.5 flex-1 overflow-hidden rounded-full"
+                  className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
                 >
                   <span
                     className="block h-full rounded-full"
@@ -100,7 +100,7 @@ export default function CategoryList({
                     category: row.category,
                     currency,
                   })}
-                  className="focus-visible:outline-ring block px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2"
+                  className="block px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                 >
                   {body}
                 </Link>

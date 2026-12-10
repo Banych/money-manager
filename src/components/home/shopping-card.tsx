@@ -11,7 +11,7 @@ export default function ShoppingCard({
   return (
     <Link
       href="/shopping"
-      className="bg-shopping text-shopping-foreground flex min-h-20 items-center justify-between gap-4 rounded-2xl px-4 py-3"
+      className="flex min-h-20 items-center justify-between gap-4 rounded-2xl bg-shopping px-4 py-3 text-shopping-foreground"
     >
       {count > 0 ? (
         <>

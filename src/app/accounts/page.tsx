@@ -40,7 +40,7 @@ export default async function AccountsPage() {
   const groups = groupByCurrency(accounts, balances);
 
   return (
-    <div className="bg-background min-h-screen px-4 py-4 sm:px-6 md:py-8 lg:px-8">
+    <div className="min-h-screen bg-background px-4 py-4 sm:px-6 md:py-8 lg:px-8">
       <RefreshOnChange page="/accounts" />
       <div className="mx-auto flex max-w-2xl flex-col gap-4">
         <PageHeading>Accounts</PageHeading>
@@ -60,7 +60,7 @@ export default async function AccountsPage() {
             <div className="flex items-baseline justify-between px-1">
               <h2
                 id={`currency-${group.currency}`}
-                className="text-muted-foreground text-sm"
+                className="text-sm text-muted-foreground"
               >
                 {group.currency}
               </h2>
@@ -68,7 +68,7 @@ export default async function AccountsPage() {
                 {formatMoney(group.total, group.currency)}
               </span>
             </div>
-            <ul className="bg-card text-card-foreground rounded-2xl p-2">
+            <ul className="rounded-2xl bg-card p-2 text-card-foreground">
               {group.accounts.map((account) => (
                 <li key={account.id}>
                   <AccountRow
@@ -92,7 +92,7 @@ export default async function AccountsPage() {
 
         <Link
           href="/accounts/new"
-          className="text-link border-border flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-dashed font-semibold"
+          className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-dashed border-border font-semibold text-link"
         >
           <Plus
             aria-hidden

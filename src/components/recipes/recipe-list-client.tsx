@@ -35,17 +35,17 @@ export default function RecipeListClient({
           No recipe matches “{query.trim()}”.
         </p>
       ) : (
-        <ul className="bg-card divide-y rounded-lg border">
+        <ul className="divide-y rounded-lg border bg-card">
           {shown.map((recipe) => (
             <li key={recipe.id}>
               <Link
                 href={`/shopping/recipes/${recipe.id}`}
                 className="flex min-h-14 flex-col justify-center px-3 py-2"
               >
-                <span className="text-foreground font-medium">
+                <span className="font-medium text-foreground">
                   {recipe.name}
                 </span>
-                <span className="text-muted-foreground text-sm">
+                <span className="text-sm text-muted-foreground">
                   Serves {recipe.servings} · {recipe.ingredientCount}{' '}
                   {recipe.ingredientCount === 1 ? 'ingredient' : 'ingredients'}
                 </span>

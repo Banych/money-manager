@@ -35,7 +35,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
         to the dashboard.
       </p>
       {error.digest && (
-        <p className="text-muted-foreground text-xs">
+        <p className="text-xs text-muted-foreground">
           Error reference: {error.digest}
         </p>
       )}

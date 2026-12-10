@@ -36,7 +36,7 @@ export default function ReportHero({
   return (
     <section
       aria-label={`Spent in ${label}`}
-      className="bg-primary text-primary-foreground rounded-3xl px-5 pt-2 pb-4 md:px-8"
+      className="rounded-3xl bg-primary px-5 pt-2 pb-4 text-primary-foreground md:px-8"
     >
       <div className="flex items-center justify-between gap-2">
         {previous ? (

@@ -217,7 +217,7 @@ export default function SpendingPageClient({
       />
 
       {isError ? (
-        <div className="bg-card rounded-2xl p-6 text-center">
+        <div className="rounded-2xl bg-card p-6 text-center">
           <p className="text-destructive">The entries did not load.</p>
           <Button
             onClick={() => refetch()}
@@ -227,7 +227,7 @@ export default function SpendingPageClient({
           </Button>
         </div>
       ) : isPending ? (
-        <p className="text-muted-foreground flex items-center gap-2 py-6 text-sm">
+        <p className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
           <Loader2
             aria-hidden
             className="size-4 animate-spin"
@@ -235,7 +235,7 @@ export default function SpendingPageClient({
           Loading entries
         </p>
       ) : groups.length === 0 ? (
-        <p className="bg-card text-muted-foreground rounded-2xl p-6 text-sm">
+        <p className="rounded-2xl bg-card p-6 text-sm text-muted-foreground">
           {filtered
             ? 'No entries match these filters. Remove a filter to see more.'
             : 'No entries yet. Tap + to log the first one.'}
@@ -248,7 +248,7 @@ export default function SpendingPageClient({
           />
           <div
             ref={endRef}
-            className="text-muted-foreground flex min-h-11 items-center justify-center gap-2 text-sm"
+            className="flex min-h-11 items-center justify-center gap-2 text-sm text-muted-foreground"
           >
             {isFetchingNextPage ? (
               <>

@@ -15,7 +15,7 @@ export default function PageHeading({
   return (
     <h1
       className={cn(
-        'text-foreground text-3xl font-extrabold break-words [font-stretch:75%]',
+        'text-3xl font-extrabold break-words text-foreground [font-stretch:75%]',
         className
       )}
     >

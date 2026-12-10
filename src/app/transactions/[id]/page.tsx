@@ -31,7 +31,7 @@ const card = 'bg-card text-card-foreground rounded-2xl p-4';
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-h-11 items-center justify-between gap-4 py-2">
-      <dt className="text-muted-foreground text-sm">{label}</dt>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="min-w-0 text-right font-medium break-words">{children}</dd>
     </div>
   );
@@ -97,12 +97,12 @@ export default async function TransactionPage({ params }: Props) {
             <h1 className="text-2xl font-extrabold [font-stretch:75%]">
               Entry not found
             </h1>
-            <p className="text-muted-foreground mt-2">
+            <p className="mt-2 text-muted-foreground">
               It may have been deleted, or it belongs to another household.
             </p>
             <Link
               href="/transactions"
-              className="text-link mt-3 inline-flex min-h-11 items-center font-semibold"
+              className="mt-3 inline-flex min-h-11 items-center font-semibold text-link"
             >
               Go to Spending
             </Link>
@@ -132,7 +132,7 @@ export default async function TransactionPage({ params }: Props) {
               category={transaction.category}
               type={transaction.type}
             />
-            <span className="text-muted-foreground text-sm">
+            <span className="text-sm text-muted-foreground">
               {transaction.category || 'No category'}
             </span>
           </div>
@@ -152,20 +152,20 @@ export default async function TransactionPage({ params }: Props) {
                 income ? 'in' : 'out'
               )}
             </span>
-            <span className="text-muted-foreground text-sm">
+            <span className="text-sm text-muted-foreground">
               {income ? 'Income' : 'Expense'}
             </span>
           </p>
         </section>
 
-        <dl className={cn(card, 'divide-border flex flex-col divide-y py-2')}>
+        <dl className={cn(card, 'flex flex-col divide-y divide-border py-2')}>
           <Fact label="Date">
             {transactionWhen(transaction.date, timeZone)}
           </Fact>
           <Fact label="Account">
             <Link
               href={`/accounts/${transaction.account.id}`}
-              className="text-link inline-flex items-center gap-2"
+              className="inline-flex items-center gap-2 text-link"
             >
               <span
                 aria-hidden

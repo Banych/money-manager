@@ -27,7 +27,7 @@ export default function HomeHero({
   return (
     <section
       aria-label={`Spent in ${monthLabel}`}
-      className="bg-primary text-primary-foreground rounded-3xl px-5 pt-5 pb-4 md:px-8 md:pt-7"
+      className="rounded-3xl bg-primary px-5 pt-5 pb-4 text-primary-foreground md:px-8 md:pt-7"
     >
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm font-medium">Spent in {monthLabel}</p>
@@ -116,7 +116,7 @@ export default function HomeHero({
         ))}
 
       {currency && (
-        <p className="border-primary-foreground/25 mt-4 flex justify-between gap-3 border-t pt-3 text-sm">
+        <p className="mt-4 flex justify-between gap-3 border-t border-primary-foreground/25 pt-3 text-sm">
           <span>{comparison.left}</span>
           {comparison.right && (
             <span className="font-semibold">{comparison.right}</span>

@@ -17,7 +17,7 @@ export default function TrendChart({
   return (
     <section
       aria-labelledby="report-trend"
-      className="bg-card rounded-2xl border px-3 pt-3 pb-2"
+      className="rounded-2xl border bg-card px-3 pt-3 pb-2"
     >
       <h2
         id="report-trend"
@@ -25,7 +25,7 @@ export default function TrendChart({
       >
         Six months
       </h2>
-      <p className="text-muted-foreground text-xs">
+      <p className="text-xs text-muted-foreground">
         Expenses by category. Tap a month.
       </p>
       <ol className="mt-3 grid grid-cols-6 gap-1">
@@ -36,7 +36,7 @@ export default function TrendChart({
               <span
                 className={cn(
                   'flex h-28 w-full flex-col justify-end rounded-lg p-0.5',
-                  column.selected && 'ring-primary ring-2'
+                  column.selected && 'ring-2 ring-primary'
                 )}
               >
                 <span
@@ -59,7 +59,7 @@ export default function TrendChart({
                 className={cn(
                   'text-xs',
                   column.selected
-                    ? 'text-foreground font-bold'
+                    ? 'font-bold text-foreground'
                     : 'text-muted-foreground'
                 )}
               >
@@ -74,7 +74,7 @@ export default function TrendChart({
                   href={reportHref(column.key, currency)}
                   aria-label={label}
                   aria-current={column.selected ? 'page' : undefined}
-                  className="focus-visible:outline-ring flex flex-col items-center gap-1 rounded-lg focus-visible:outline-2"
+                  className="flex flex-col items-center gap-1 rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   {body}
                 </Link>

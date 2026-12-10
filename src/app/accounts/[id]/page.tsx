@@ -95,7 +95,7 @@ export default async function AccountPage({ params }: AccountPageProps) {
   }
 
   return (
-    <div className="bg-background min-h-screen px-4 py-4 sm:px-6 md:py-8 lg:px-8">
+    <div className="min-h-screen bg-background px-4 py-4 sm:px-6 md:py-8 lg:px-8">
       <RefreshOnChange page={`/accounts/${account.id}`} />
       <div className="mx-auto flex max-w-2xl flex-col gap-4">
         <BackLink
@@ -118,23 +118,23 @@ export default async function AccountPage({ params }: AccountPageProps) {
 
         <section
           aria-labelledby="this-month"
-          className="bg-card text-card-foreground rounded-2xl p-4"
+          className="rounded-2xl bg-card p-4 text-card-foreground"
         >
           <h2
             id="this-month"
-            className="text-muted-foreground text-sm"
+            className="text-sm text-muted-foreground"
           >
             {month.label}
           </h2>
           <dl className="mt-2 grid grid-cols-2 gap-3">
             <div>
-              <dt className="text-muted-foreground text-xs">Money in</dt>
-              <dd className="text-income text-xl font-bold">
+              <dt className="text-xs text-muted-foreground">Money in</dt>
+              <dd className="text-xl font-bold text-income">
                 {formatSignedMoney(totals.income, account.currency, 'in')}
               </dd>
             </div>
             <div>
-              <dt className="text-muted-foreground text-xs">Money out</dt>
+              <dt className="text-xs text-muted-foreground">Money out</dt>
               <dd className="text-xl font-bold">
                 {formatSignedMoney(totals.expenses, account.currency, 'out')}
               </dd>

@@ -203,7 +203,7 @@ export default function FinishTripDialog({
           </div>
 
           {!online && (
-            <p className="text-rise text-sm">
+            <p className="text-sm text-rise">
               No signal: log the payment now; the trip is sent when the signal
               is back.
             </p>
@@ -267,7 +267,7 @@ export default function FinishTripDialog({
               />
             </div>
           ) : expenses.length === 0 ? (
-            <p className="text-muted-foreground text-sm">
+            <p className="text-sm text-muted-foreground">
               No expense without a trip in the last 2 days. Log it now instead.
             </p>
           ) : (

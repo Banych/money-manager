@@ -73,11 +73,11 @@ export default function ReceiptLineRow({
         <div className="min-w-0">
           <Link
             href={`/shopping/kinds/${line.kind.id}`}
-            className="text-foreground font-medium underline-offset-4 hover:underline"
+            className="font-medium text-foreground underline-offset-4 hover:underline"
           >
             {line.kind.name}
           </Link>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-xs text-muted-foreground">
             {line.unitPrice && currency
               ? formatUnitPrice(line.unitPrice, currency)
               : 'No unit price yet'}
@@ -97,7 +97,7 @@ export default function ReceiptLineRow({
           type="button"
           variant="ghost"
           size="icon"
-          className="text-muted-foreground hover:text-destructive h-11 w-11 shrink-0"
+          className="h-11 w-11 shrink-0 text-muted-foreground hover:text-destructive"
           aria-label={`Remove ${line.kind.name} from the receipt`}
           onClick={onDelete}
         >
@@ -184,7 +184,7 @@ export default function ReceiptLineRow({
       </div>
 
       {changes === 'invalid' && (
-        <p className="text-destructive text-sm">
+        <p className="text-sm text-destructive">
           Price: a number with at most 2 decimals. Quantity: above zero, at most
           3 decimals.
         </p>

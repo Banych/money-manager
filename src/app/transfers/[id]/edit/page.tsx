@@ -32,7 +32,7 @@ export default async function EditTransferPage({
   const to = transfer.in?.accountName ?? 'a deleted account';
 
   return (
-    <div className="bg-background min-h-screen px-4 py-4 sm:px-6 md:py-8 lg:px-8">
+    <div className="min-h-screen bg-background px-4 py-4 sm:px-6 md:py-8 lg:px-8">
       <div className="mx-auto flex max-w-2xl flex-col gap-4">
         <BackLink
           label="Back"
@@ -43,11 +43,11 @@ export default async function EditTransferPage({
           <h1 className="text-3xl font-extrabold [font-stretch:75%]">
             Edit transfer
           </h1>
-          <p className="text-muted-foreground text-sm">
+          <p className="text-sm text-muted-foreground">
             From {from} to {to}. The accounts stay as they are.
           </p>
         </div>
-        <div className="bg-card text-card-foreground rounded-2xl p-4">
+        <div className="rounded-2xl bg-card p-4 text-card-foreground">
           <EditTransferForm
             transfer={transfer}
             timeZone={timeZone}

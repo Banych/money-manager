@@ -26,7 +26,7 @@ export default function AisleHeading({
       />
       <span className="flex-1">{label}</span>
       {count !== undefined && (
-        <span className="text-muted-foreground font-medium">{count}</span>
+        <span className="font-medium text-muted-foreground">{count}</span>
       )}
     </h2>
   );
