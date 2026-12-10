@@ -212,7 +212,31 @@ describe('POST /api/transactions with a clientId', () => {
     const response = await post({ ...body, clientId: '' });
 
     expect(response.status).toBe(400);
+    expect(findUnique).not.toHaveBeenCalled();
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it('does not re-read after a unique violation on an entry sent without an id', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    create.mockRejectedValue(uniqueViolation());
+    const { clientId: _clientId, ...withoutId } = body;
+
+    const response = await post(withoutId);
+
+    expect(response.status).toBe(500);
+    expect(findUnique).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it('does not re-read after another error on an entry with an id', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    create.mockRejectedValue(new Error('connection lost'));
+
+    const response = await post(body);
+
+    expect(response.status).toBe(500);
+    expect(findUnique).toHaveBeenCalledTimes(1);
+    error.mockRestore();
   });
 });
 

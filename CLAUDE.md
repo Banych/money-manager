@@ -429,7 +429,8 @@ Paths are relative to the repository root.
   transaction. Unique per author (`@@unique([userId, clientId])`; shopping's
   ids are per household). Migration `20261210120000_transaction_client_id`
   (additive), but every `Transaction` read selects the column, so code from
-  that branch on answers 500 everywhere against a database without it:
+  that branch on answers 500 on every money screen and transaction route
+  against a database without it:
   migrate `nonprod` before trusting a preview, and `prod` before merging.
 - The author: a transaction's `userId` is who logged it, shown as
   `authorName()` (`src/lib/author.ts`: the first word of the name, else the
