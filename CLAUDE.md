@@ -428,8 +428,9 @@ Paths are relative to the repository root.
   `Transaction_userId_clientId_key`) re-reads on `db` after the aborted
   transaction. Unique per author (`@@unique([userId, clientId])`; shopping's
   ids are per household). Migration `20261210120000_transaction_client_id`
-  (additive), but every `Transaction` read selects the column, so code from
-  that branch on answers 500 on every money screen and transaction route
+  (additive), but Prisma names the column in every `Transaction` query
+  without a `select` (lists, details, export, creates, a trip finish that
+  logs its expense), so code from that branch on answers 500 there
   against a database without it:
   migrate `nonprod` before trusting a preview, and `prod` before merging.
 - The author: a transaction's `userId` is who logged it, shown as
