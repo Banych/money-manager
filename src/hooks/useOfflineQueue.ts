@@ -25,16 +25,33 @@ export async function flushShoppingQueue(
 ) {
   // A call that joins a run already going leaves the toasts to its starter.
   const starter = !isFlushing();
-  const result = await flushQueue(
-    {
-      load: () => queueStore.read(userId),
-      save: (next) => queueStore.update(userId, () => next),
-    },
-    undefined,
-    // Each answered change leaves the queue's overlay: show the server's
-    // list at once instead of after the whole run.
-    () => void queryClient.invalidateQueries({ queryKey: shoppingKeys.list() })
-  );
+  // A sign-out clears the queue (`clearAll()`): a send in flight then
+  // saves nothing, so the cleared queue is not written back.
+  const generation = queueStore.generation();
+  // Sent so far, for a run that throws partway (a storage write failing):
+  // those changes were saved on the server and still count.
+  let sentSoFar = 0;
+  let result: Awaited<ReturnType<typeof flushQueue>>;
+  try {
+    result = await flushQueue(
+      {
+        load: () => queueStore.read(userId),
+        save: (next) => queueStore.update(userId, () => next),
+        stopped: () => queueStore.generation() !== generation,
+      },
+      undefined,
+      (_change, outcome) => {
+        if (outcome.kind === 'sent') sentSoFar += 1;
+        // Each answered change leaves the queue's overlay: show the
+        // server's list at once instead of after the whole run.
+        void queryClient.invalidateQueries({ queryKey: shoppingKeys.list() });
+      }
+    );
+  } catch (error) {
+    // Only the starter's callback runs, so a joined call counts nothing.
+    countSavedChanges(sentSoFar);
+    throw error;
+  }
   if (starter) {
     for (const message of new Set(result.refused)) {
       toast.error(`A change made without signal was not saved: ${message}`);
