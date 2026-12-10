@@ -172,9 +172,13 @@ The steps, in a terminal of Vlad's own:
    `scripts/migrate-prod.sh` and paste the **direct** string (host
    `db.prisma.io`, not `pooled.db.prisma.io`) at its hidden prompt (nothing
    reaches the shell history or a file; the script sets both variables to
-   it, so a pooled string would run the migration through the pooler). It refuses `.env`'s
-   `DATABASE_URL` and `DIRECT_URL` (`nonprod`) and uncommitted changes under
-   `prisma/`, runs the "before" checks, shows `migrate status`, and
+   it). It strips what copying the console's env line adds (`DATABASE_URL=`,
+   quotes), then refuses a string that is not `postgres://`, the pooled one
+   (the 2026-12-10 `clientId` deploy went through the pooler and still
+   applied), a known `nonprod` one by fingerprint (`NONPROD_FINGERPRINTS`,
+   even without a `.env`), `.env`'s `DATABASE_URL` and `DIRECT_URL`, and
+   uncommitted changes under `prisma/`; the rules are
+   `checkConnectionString()` (`src/lib/migrate/connection-string.ts`). It runs the "before" checks, shows `migrate status`, and
    applies only when you type `deploy`, then runs `migrate status` and the
    "after" checks. A migration's checks are
    `scripts/migration-checks/<migration name>.cjs` (read-only, one
@@ -360,7 +364,7 @@ Paths are relative to the repository root.
   `src/lib/transactions/transfer-side.ts` (`notTransferSide`,
   `isTransferSide`, `notTransferInSide`; no `db` import, the success test
   loads it through jiti). Household-wide figures leave sides out: a type
-  filter in `transactionListWhere()` (so the week strip too), the household day totals (the pair
+  or "No category" (`uncategorized`) filter in `transactionListWhere()` (so the week strip too), the household day totals (the pair
   appended last to `AND`, so `AND[0]` stays the list's where),
   `getTransactionTotals()`, `getCategoryTotals()`, Home's latest entries
   (`excludeTransfers`), the trip-attachable expenses; the habit count
@@ -420,6 +424,19 @@ Paths are relative to the repository root.
   (`lockTransactionForWrite()`: `FOR UPDATE` by id alone, then an unlocked
   household check on its account, never a join; see its comment), then the
   accounts sorted by id; a move recomputes both accounts.
+- Resent entries (spec `docs/superpowers/specs/2026-12-10-transaction-client-id-design.md`):
+  `POST /api/transactions` takes an optional `clientId` (1–64 characters,
+  `src/lib/validators/client-id.ts`, shared with shopping). An id its
+  author already used is answered 200 with the stored entry and nothing is
+  written; a race that loses the insert (P2002 on
+  `Transaction_userId_clientId_key`) re-reads on `db` after the aborted
+  transaction. Unique per author (`@@unique([userId, clientId])`; shopping's
+  ids are per household). Migration `20261210120000_transaction_client_id`
+  (additive), but Prisma names the column in every `Transaction` query
+  without a `select` (lists, details, export, creates, a trip finish that
+  logs its expense), so code from that branch on answers 500 there
+  against a database without it:
+  migrate `nonprod` before trusting a preview, and `prod` before merging.
 - The author: a transaction's `userId` is who logged it, shown as
   `authorName()` (`src/lib/author.ts`: the first word of the name, else the
   email before the `@`) on the list item and the details page. Every query
@@ -583,8 +600,12 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   retried, then given up after 5; a 4xx drops the change (a tick's 404/409
   quietly, a finish's kept as a failed draft). Covers a list opened before
   the signal dropped; opening the app with no signal is parked. Sign-out
-  clears every user's queue (`clearQueues()`) once the sign-out request
-  went through, after a confirm when changes still wait (`waitingChanges()`);
+  clears every user's queue (`queueStore.clearAll()`, memory included)
+  once the sign-out request went through, after a confirm when changes
+  still wait (`queueStore.waiting()`, a queue held only in memory
+  included); a send in flight, in any tab, then saves nothing (the
+  store's `generation()`, kept in storage too, changed; `stopped` in
+  `flushQueue()`);
   the rules are `signOutAndClear()` (`src/lib/sign-out.ts`). next-auth's
   `signOut()` resolves even when it refused (CSRF token not verified,
   answered `{ url: '…/signout?csrf=true' }`), so `signOutRefused()` reads
@@ -691,7 +712,36 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `parseEditAmountInput()`, which refuses an empty field: the edit
   validator reads a missing amount as "keep it". The success toast after an
   add is the form's (`transactionAddedMessage()`, the account's currency),
-  not `useCreateTransaction()`'s.
+  handed to `useCreateTransaction({ saved })` so it shows even after the
+  modal closed mid-send; the hook itself toasts no success.
+- Money entries without signal (spec
+  `docs/superpowers/specs/2026-12-10-money-entry-queue-design.md`): a queue
+  of their own, not the shopping one (`src/lib/transactions/entry-queue.ts`,
+  `entry-sync.ts`, `entry-queue-store.ts`, `entry-client.ts`;
+  `localStorage` key `money-manager:entry-queue:<userId>`). The form sends
+  each submit with a `clientId` (`entryClientId()`: kept while the values
+  are unchanged, so a retap after a 500 that saved is answered with the
+  stored entry; fresh after any change, a save or a queue) and queues it
+  under that id when offline, on no answer (`EntryNoAnswerError`: failed
+  fetch or the 10 s limit) or a 502–504 (`formQueues()`); a 4xx or 500
+  stays in the form. Storage refusing, or no session user id, keeps the
+  entry in the form (`ENTRY_NOT_KEPT_MESSAGE`): no memory-only queue.
+  `useCreateTransaction({ queue })` (the form only) hands an entry with no
+  answer to the form's `keep()` (`keepEntry()`, toast and storage only)
+  from the mutation's own `onError`: per-call callbacks are skipped once
+  the form unmounts, so a modal closed mid-send would otherwise lose the
+  entry without a word. A submit with the values of the entry just saved
+  or queued, within 2 s (`isRepeatTap()`), is a double tap and dropped.
+  The shopping page's "Log as expense" still toasts. `EntryQueueSync` (root layout) sends on mount,
+  `online`, refocus and every 30 s, only when `getSession()` is the
+  queue's user (resends are keyed by author); each waiting entry once a
+  run, a 5xx counted without holding back the rest, given up on the fifth
+  as "may have been saved" (Try again keeps the id), a 4xx as "not saved";
+  both shown in its banner with Dismiss. Every write is a read-modify-write
+  of storage, and an empty queue removes its key, so a send settling after
+  a sign-out's clear writes nothing back. Sign-out counts and clears both
+  queues (`waitingEntries()`, `clearEntryQueues()`). Waiting entries are
+  not drawn into the lists (parked).
 - Home is `/dashboard` (`src/app/dashboard/page.tsx`, the redesign's Home
   PR), a server page over `getCategoryTotals()` for this month,
   `getTransactionTotals()` for last month up to the same day,
@@ -725,7 +775,17 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `src/components/transactions/entry-row.tsx`, shared with Home's latest
   entries and the account page; the day sections are
   `src/components/transactions/day-groups.tsx`, the totals of loaded pages
-  `mergeDayTotals()`.
+  `mergeDayTotals()`. While a filter is set, a line above the days gives
+  the whole filtered list's count and per-currency totals
+  (`listTotalLine()`): page 1 of `getAllTransactions({ withTotals: true })`
+  carries `totals` (`sumTotalsWhere()`, the helper
+  `getTransactionTotals()` uses too), transfer sides left out household-wide
+  as in the day totals; the page and `GET /api/transactions` ask for them
+  only while a filter is set (`isFiltered()`), never for the account page
+  (`accountId`). "Transfers left out" follows the count only when the
+  filters show sides (no type, no "No category"). "No category" in the category picker is
+  `uncategorized=1`: `category` null or `''`, transfer sides left out
+  (a side has no category), winning over `category` if both arrive.
 - The week strip on top of Spending: one week, Monday to Sunday in the
   phone's zone (`weekStart()`, `weekRange()` in `src/lib/time-zone.ts`),
   from `getWeekTotals()` (`src/lib/queries/transactions.ts`: one read of
@@ -822,7 +882,10 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `src/lib/change-count.ts`: `ChangeCounter` (root layout) adds every
   successful React Query mutation, on any page, and `flushShoppingQueue()`
   every change the offline queue sent (plain `fetch`es the mutation cache
-  never sees); `RefreshOnChange` keeps, per page, the count it last showed
+  never sees; counted even when the run throws partway). A mutation that
+  can answer "queued" says so in `meta.onlyQueued` (`onlyQueued` in
+  `offline-queue.ts`), and such a success is not counted: the queue's
+  send counts it; `RefreshOnChange` keeps, per page, the count it last showed
   (`pageIsStale()`), so a page `router.back()` restores after a change
   saved elsewhere renders again, and refreshes a page on screen through
   `onSavedChange()`.
@@ -839,9 +902,10 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   list's `where` for those dates, summed in `Decimal` by
   `sumCategoryGroupsByCurrency()` in `src/lib/transactions/totals.ts`), run
   once per trend month plus once for the same-day comparison. Each
-  named category links to `/transactions` with the same type, category,
-  currency and dates (`reportListHref()`, `src/lib/report-link.ts`), so its
-  total equals that list's sum. The list's `currency` filter (the account's)
+  category row, "No category" included (as `uncategorized=1`), links to
+  `/transactions` with the same type, category, currency and dates
+  (`reportListHref()`, `src/lib/report-link.ts`), so its total equals that
+  list's total line. The list's `currency` filter (the account's)
   exists for these links only: `getAllTransactions()` and
   `GET /api/transactions` apply it; Spending shows it as a removable
   "EUR only" chip, with no control to set it.

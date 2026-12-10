@@ -1,4 +1,5 @@
 import { TransactionType } from '@/generated/prisma';
+import { clientId } from '@/lib/validators/client-id';
 import { z } from 'zod';
 
 /**
@@ -73,6 +74,9 @@ export const createTransactionValidator = z.object({
     .optional(),
   date: pastTransactionDate,
   accountId: z.string().min(1, 'Account ID is required'),
+  // Made once per entry by the phone, so a resend of the same entry is
+  // answered with the stored one (transaction clientId spec).
+  clientId: clientId.optional(),
 });
 
 export type CreateTransactionData = z.infer<typeof createTransactionValidator>;

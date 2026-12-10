@@ -2,6 +2,7 @@ import { TransactionType } from '@/generated/prisma';
 import { accountsKeys } from '@/hooks/useAccounts';
 import type { TransactionAuthor } from '@/lib/author';
 import type { DayTotal, WeekTotals } from '@/lib/queries/transactions';
+import type { TransactionTotals } from '@/lib/transactions/totals';
 import {
   type EntryTransfer,
   filtersToQuery,
@@ -22,6 +23,7 @@ import {
 } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { TransactionJson } from '@/lib/money';
+import { formQueues, postEntry } from '@/lib/transactions/entry-client';
 
 export const transactionsKeys = {
   all: ['transactions'] as const,
@@ -41,6 +43,8 @@ export interface UseTransactionsOptions {
   limit?: number;
   type?: TransactionType;
   category?: string;
+  /** Entries with no category, sent as `uncategorized=1`. */
+  uncategorized?: boolean;
   /** The account's currency; only the household-wide list applies it. */
   currency?: string;
   /** One account's entries through the household-wide list (the account page). */
@@ -69,6 +73,8 @@ export interface TransactionsListResponse {
   pages: number;
   /** Each listed day's whole total (the Spending list's day headers). */
   days?: DayTotal[];
+  /** Page 1 of the household list: the whole filtered list's total. */
+  totals?: TransactionTotals;
 }
 
 async function fetchAllTransactions(
@@ -79,6 +85,7 @@ async function fetchAllTransactions(
   if (params.limit) search.set('limit', String(params.limit));
   if (params.type) search.set('type', params.type);
   if (params.category) search.set('category', params.category);
+  if (params.uncategorized) search.set('uncategorized', '1');
   if (params.currency) search.set('currency', params.currency);
   if (params.accountId) search.set('accountId', params.accountId);
   if (params.search) search.set('search', params.search);
@@ -102,6 +109,7 @@ export function useAllTransactions(
       limit: options.limit,
       type: options.type,
       category: options.category,
+      uncategorized: options.uncategorized,
       currency: options.currency,
       from: options.from?.toISOString(),
       to: options.to?.toISOString(),
@@ -130,6 +138,7 @@ export function infiniteListKey(filters: InfiniteListFilters) {
     limit: filters.limit,
     type: filters.type,
     category: filters.category,
+    uncategorized: filters.uncategorized,
     currency: filters.currency,
     accountId: filters.accountId,
     search: filters.search,
@@ -208,27 +217,26 @@ export function useWeekTotals(
   });
 }
 
-// Create transaction request
-async function createTransaction(
-  data: CreateTransactionData
-): Promise<TransactionJson> {
-  const response = await fetch('/api/transactions', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  });
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.error || 'Failed to create transaction');
-  }
-  return response.json();
-}
-
-export function useCreateTransaction() {
+/**
+ * Logs an entry (`postEntry()`, with its time limit). With `queue`, an
+ * entry that got no answer (`formQueues()`) is handed to it instead of an
+ * error toast. It runs here, at the mutation's level, because the caller's
+ * per-call callbacks are skipped once its component unmounts (a modal
+ * closed while the send spins). Every other caller (the shopping page's
+ * "Log as expense") toasts every failure.
+ */
+export function useCreateTransaction(
+  options: {
+    queue?: (input: CreateTransactionData) => void;
+    /** The caller's toast for a saved entry, also after it unmounted. */
+    saved?: (input: CreateTransactionData) => void;
+  } = {}
+) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: createTransaction,
-    onSuccess: (newTransaction) => {
+    mutationFn: (data: CreateTransactionData) => postEntry(data),
+    onSuccess: (newTransaction, input) => {
+      options.saved?.(input);
       // Invalidate account list (balance, lastActivity, etc.)
       queryClient.invalidateQueries({ queryKey: accountsKeys.lists() });
       // Invalidate transactions lists (all variations)
@@ -237,7 +245,11 @@ export function useCreateTransaction() {
         queryKey: accountsKeys.detail(newTransaction.accountId),
       });
     },
-    onError: (error) => {
+    onError: (error, input) => {
+      if (options.queue && formQueues(error)) {
+        options.queue(input);
+        return;
+      }
       toast.error(
         error instanceof Error ? error.message : 'Failed to create transaction'
       );

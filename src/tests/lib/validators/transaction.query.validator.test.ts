@@ -65,6 +65,18 @@ describe('transactionQuerySchema', () => {
     }
   );
 
+  it('reads uncategorized=1 as true and refuses any other value', () => {
+    expect(
+      transactionQuerySchema.parse({ uncategorized: '1' }).uncategorized
+    ).toBe(true);
+    expect(transactionQuerySchema.parse({}).uncategorized).toBeUndefined();
+    for (const uncategorized of ['true', '0', '']) {
+      expect(transactionQuerySchema.safeParse({ uncategorized }).success).toBe(
+        false
+      );
+    }
+  });
+
   it('takes an account id and refuses an empty or overlong one', () => {
     expect(transactionQuerySchema.parse({ accountId: 'a1' }).accountId).toBe(
       'a1'
