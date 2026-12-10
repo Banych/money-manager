@@ -5,12 +5,7 @@ import { Prisma } from '@/generated/prisma';
 
 /** A Prisma.Decimal is money: written with two decimals, as `12.30`. */
 export type CsvCell =
-  | string
-  | number
-  | Prisma.Decimal
-  | Date
-  | null
-  | undefined;
+  string | number | Prisma.Decimal | Date | null | undefined;
 
 // A spreadsheet runs a cell starting with one of these as a formula. Text the
 // user typed (names, descriptions) gets a leading apostrophe so it stays text.
