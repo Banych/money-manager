@@ -79,6 +79,24 @@ client (parked).
 `.env` is git-ignored and there is no `.env.example`; the variables are listed
 in `README.md`.
 
+End-to-end tests (`e2e/`, Playwright 1.64.0, pinned to the chromium build
+already in the phone's browser cache, revision 1248): `yarn build`, then
+`yarn test:e2e`. It starts its own `next start` on port 3100 (never one
+already running there) with the variables of `.env` in the checkout, or of the
+file `E2E_ENV_FILE` names, and signs in by a session cookie minted with that
+file's `NEXTAUTH_SECRET` for the first `ALLOWED_EMAILS` user (or
+`E2E_USER_EMAIL`), read from the database with its household
+(`e2e/global-setup.ts`; the cookie lasts two hours and is written to the
+git-ignored `e2e/.auth/`). Before anything starts, `e2eSetup()`
+(`e2e/support/target.ts`, tested in `src/tests/e2e/`) refuses a database
+whose fingerprint the seed's guard does not know, another one exported, a
+server address other than local http, and a user the allowlist lacks. One
+worker, a Pixel 7 viewport. The shopping test adds a seed kind that is not on
+the list, with an `e2e <time>` note, and deletes it (also after a failure).
+Not run against the database yet (written overnight on 2026-12-10, where the
+guard refused linking `.env` into the worktree); not in CI (no throwaway
+database yet: the parking lot's end-to-end row).
+
 Worktrees live inside the main checkout (`.claude/worktrees/`), so tools that
 search parent folders find the main checkout's files. The pre-commit hook's
 `lint-staged` commands start with `yarn` for this reason: without it,
