@@ -15,8 +15,10 @@ const asError = (error: unknown) =>
 /**
  * Ticks or unticks every row of a line, one request per row in order
  * (recipes spec, flow 3: "one change per row through the existing tick and
- * offline queue"). When changes must wait, every row is queued. A row not on
- * the server yet is queued. When a send fails for lack of signal, that row
+ * offline queue"). When changes must wait, every row is queued; that is
+ * asked again before each send, so a change queued meanwhile (the signal
+ * dropped during an earlier row) is not overtaken. A row not on the server
+ * yet is queued. When a send fails for lack of signal, that row
  * and every one after it are queued, so nothing overtakes it. A failed send
  * is tried again while `retry` allows it (once after a server error, as a
  * one-row change is: `retryShoppingChange`), after `wait`; a row the
@@ -50,6 +52,10 @@ export async function sendLineTicks(
       continue;
     }
     for (let failures = 0; ; failures++) {
+      if (deps.mustQueue()) {
+        ids.slice(index).forEach(queue);
+        return result;
+      }
       try {
         await deps.send(id, checked);
         break;

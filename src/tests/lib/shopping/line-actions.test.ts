@@ -49,6 +49,48 @@ describe('sendLineTicks', () => {
     expect(result).toEqual({ queued: ['a', 'b'], refused: [] });
   });
 
+  // Parking lot, 2026-12-09: read once before the loop, a row's send could
+  // overtake a change queued meanwhile (the signal dropped during a row).
+  it('queues the rest once changes must wait, asked again before each row', async () => {
+    let waiting = false;
+    const { deps, queued, sent } = tickDeps({
+      mustQueue: () => waiting,
+      send: vi.fn(async (id: string) => {
+        sent.push(id);
+        waiting = true;
+      }),
+    });
+
+    const result = await sendLineTicks(['a', 'b', 'c'], true, deps);
+
+    expect(sent).toEqual(['a']);
+    expect(queued).toEqual([
+      ['b', true],
+      ['c', true],
+    ]);
+    expect(result).toEqual({ queued: ['b', 'c'], refused: [] });
+  });
+
+  it('queues a row instead of retrying it once changes must wait', async () => {
+    let waiting = false;
+    const { deps, queued } = tickDeps({
+      mustQueue: () => waiting,
+      send: vi.fn(async () => {
+        throw new Refused('Internal Server Error');
+      }),
+      retry: (failures: number) => failures < 1,
+      wait: vi.fn(async () => {
+        waiting = true;
+      }),
+    });
+
+    const result = await sendLineTicks(['a'], true, deps);
+
+    expect(deps.send).toHaveBeenCalledTimes(1);
+    expect(queued).toEqual([['a', true]]);
+    expect(result).toEqual({ queued: ['a'], refused: [] });
+  });
+
   it('queues a row that is not on the server yet and sends the others', async () => {
     const { deps, queued, sent } = tickDeps();
 
