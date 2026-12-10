@@ -108,10 +108,16 @@ serverErrors?, preview: { accountName, currency } }`; the entry's
    posts with the time limit, throws `EntryNoAnswerError` when no answer
    came and `EntryRequestError(message, status)` for a non-OK answer;
    `useCreateTransaction()` and the sender both use it. The hook keeps its
-   error toast unless its caller says it queues (`{ queues: true }`, the
-   form only): the shopping page's "Log as expense" for a failed trip
-   still toasts every failure, now with the time limit, and is not queued
-   (out of scope; it sends no `clientId`).
+   error toast unless its caller hands it a `queue` function (the form
+   only), which it calls from the mutation's own `onError` (revised after
+   the branch review: TanStack Query skips per-call callbacks once the
+   component unmounts, so a modal closed mid-send lost the entry silently).
+   The shopping page's "Log as expense" for a failed trip still toasts
+   every failure, now with the time limit, and is not queued (out of
+   scope; it sends no `clientId`).
+8. **Double taps.** The form drops a submit whose values equal the entry
+   it just saved or queued (a second tap already on its way); a reset
+   form starts with a new date, so a deliberate second entry differs.
 
 ## Not covered
 

@@ -29,8 +29,8 @@ import { createTransferKey } from '@/hooks/useTransfers';
 import { useIsMutating } from '@tanstack/react-query';
 import { formatMoney } from '@/lib/format-money';
 import { formQueues } from '@/lib/transactions/entry-client';
-import { enqueueEntry } from '@/lib/transactions/entry-queue';
 import { entryQueueStore } from '@/lib/transactions/entry-queue-store';
+import { isEntryQueued, keepEntry } from '@/lib/transactions/keep-entry';
 import {
   amountInputText,
   categoryForType,
@@ -86,15 +86,41 @@ const TransactionForm = ({
   timeZone,
 }: TransactionFormProps) => {
   const { data: accounts, isLoading: accountsLoading } = useAccounts();
-  const { mutate: createTransaction, isPending } = useCreateTransaction({
-    queues: true,
-  });
   const modal = useInterceptedModal();
   const { data: session } = useSession();
   const userId = session?.user?.id;
+
+  // An entry that got no answer waits on this phone with the id it was
+  // sent with (money entry queue spec); nowhere to keep it, it is said so.
+  // Toast and storage only: this runs from the mutation even after the
+  // form unmounted (a modal closed while the send spun).
+  const keep = (input: CreateTransactionData): boolean => {
+    const account = accounts?.find((a) => a.id === input.accountId);
+    const queued =
+      !!input.clientId &&
+      keepEntry(
+        entryQueueStore,
+        userId,
+        { ...input, clientId: input.clientId },
+        {
+          accountName: account?.name ?? 'Unknown account',
+          currency: account?.currency ?? '',
+        },
+        new Date().toISOString()
+      );
+    if (queued) toast.success(entryQueuedMessage(input.type));
+    else toast.error(ENTRY_NOT_KEPT_MESSAGE);
+    return queued;
+  };
+  const { mutate: createTransaction, isPending } = useCreateTransaction({
+    queue: keep,
+  });
   // The last submit's id and values: a resubmit of the same values reuses
   // the id (`entryClientId()`); a saved or queued entry clears it.
   const lastSend = useRef<{ id: string; valuesKey: string } | null>(null);
+  // The values of the last entry saved or queued: a second tap that was
+  // already on its way with them is dropped, not sent under a new id.
+  const lastDone = useRef<string | null>(null);
 
   const isAccountsEmpty =
     (!accounts || accounts.length === 0) && !accountsLoading;
@@ -175,22 +201,20 @@ const TransactionForm = ({
       description: data.description?.trim() || undefined,
       category: data.category?.trim() || undefined,
     };
+    const valuesKey = JSON.stringify(cleanedData);
+    if (valuesKey === lastDone.current) return;
 
-    const account = accounts?.find(
-      (account) => account.id === cleanedData.accountId
-    );
-    const send = entryClientId(
-      lastSend.current,
-      JSON.stringify(cleanedData),
-      () => crypto.randomUUID()
+    const send = entryClientId(lastSend.current, valuesKey, () =>
+      crypto.randomUUID()
     );
     lastSend.current = send;
     const input = { ...cleanedData, clientId: send.id };
 
     // Saved or queued: ready for the next entry with the same account,
     // type and category.
-    const done = (message: string) => {
+    const done = () => {
       lastSend.current = null;
+      lastDone.current = valuesKey;
       rememberEntry(window.localStorage, {
         accountId: cleanedData.accountId,
         type: cleanedData.type,
@@ -204,44 +228,36 @@ const TransactionForm = ({
         accountId: cleanedData.accountId,
       });
       setAmountText('');
-      toast.success(message);
       modal?.onClose();
     };
 
-    // No answer: the entry waits on this phone with the id it was sent
-    // with (money entry queue spec). Nowhere to keep it: the form keeps it.
-    const queue = () => {
-      const queued =
-        !!userId &&
-        entryQueueStore.update(userId, (q) =>
-          enqueueEntry(q, {
-            input,
-            at: new Date().toISOString(),
-            preview: {
-              accountName: account?.name ?? 'Unknown account',
-              currency: account?.currency ?? '',
-            },
-          })
-        );
-      if (queued) done(entryQueuedMessage(cleanedData.type));
-      else toast.error(ENTRY_NOT_KEPT_MESSAGE);
-    };
-
     if (navigator.onLine === false) {
-      queue();
+      if (keep(input)) done();
       return;
     }
     createTransaction(input, {
-      onSuccess: () =>
-        done(
+      onSuccess: () => {
+        const currency = accounts?.find(
+          (account) => account.id === cleanedData.accountId
+        )?.currency;
+        toast.success(
           transactionAddedMessage(
             cleanedData.type,
             cleanedData.amount,
-            account?.currency
+            currency
           )
-        ),
+        );
+        done();
+      },
+      // Runs only while the form is mounted, after the hook's `keep`.
       onError: (error) => {
-        if (formQueues(error)) queue();
+        if (
+          formQueues(error) &&
+          userId &&
+          isEntryQueued(entryQueueStore.read(userId), input.clientId)
+        ) {
+          done();
+        }
       },
     });
   };

@@ -76,6 +76,11 @@ describe('sendEntry', () => {
     await expect(sendEntry(entry('c'))).resolves.toEqual({ refused: 'Gone' });
   });
 
+  it('reads an unexpected error as no answer, so the run stops cleanly', async () => {
+    m.postEntry.mockRejectedValueOnce(new Error('weird'));
+    await expect(sendEntry(entry('c'))).resolves.toBe('network');
+  });
+
   it('sends the entry with its clientId', async () => {
     m.postEntry.mockResolvedValueOnce({ id: 't' });
     await sendEntry(entry('c9'));
@@ -192,5 +197,32 @@ describe('flushEntries', () => {
     release();
     await first;
     expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not join another user's run", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const send = vi.fn(async (): Promise<EntrySend> => {
+      await gate;
+      return 'sent';
+    });
+    const first = flushEntries(store(queueOf('a1')), {
+      isOwner: owner,
+      lock: noLock,
+      send,
+      key: 'userA',
+    });
+    const second = flushEntries(store(queueOf('b1')), {
+      isOwner: owner,
+      lock: noLock,
+      send,
+      key: 'userB',
+    });
+    expect(second).not.toBe(first);
+    release();
+    await Promise.all([first, second]);
+    expect(send).toHaveBeenCalledTimes(2);
   });
 });

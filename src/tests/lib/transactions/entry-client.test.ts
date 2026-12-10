@@ -92,6 +92,20 @@ describe('postEntry', () => {
     await expect(postEntry(input)).rejects.toBeInstanceOf(EntryNoAnswerError);
   });
 
+  it('throws EntryNoAnswerError when the answer body never arrives', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 201,
+        json: async () => {
+          throw new DOMException('signal timed out', 'TimeoutError');
+        },
+      }))
+    );
+    await expect(postEntry(input)).rejects.toBeInstanceOf(EntryNoAnswerError);
+  });
+
   it('throws EntryNoAnswerError when the time limit cuts it off', async () => {
     vi.stubGlobal(
       'fetch',

@@ -1,6 +1,7 @@
 import { accountsKeys } from '@/hooks/useAccounts';
 import { transactionsKeys } from '@/hooks/useTransactions';
 import { countSavedChanges } from '@/lib/change-count';
+import { WRITE_TIMEOUT_MS } from '@/lib/shopping/client';
 import {
   discardFailedEntry,
   EMPTY_ENTRY_QUEUE,
@@ -13,13 +14,23 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { getSession } from 'next-auth/react';
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
-/** Whether the browser's session now is `userId` (a fresh session read). */
+/**
+ * Whether the browser's session now is `userId` (a fresh session read).
+ * Asked inside the cross-tab lock, so it gets the writes' time limit: a
+ * stalled read counts as "not now" and the next run asks again.
+ */
 async function sessionIs(userId: string): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), WRITE_TIMEOUT_MS);
+  });
   try {
-    const session = await getSession();
+    const session = await Promise.race([getSession(), limit]);
     return session?.user?.id === userId;
   } catch {
     return false;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -34,7 +45,7 @@ export async function flushEntryQueue(
   userId: string
 ) {
   // A call that joins a run already going leaves counting to its starter.
-  const starter = !isEntryFlushing();
+  const starter = !isEntryFlushing(userId);
   const result = await flushEntries(
     {
       load: () => entryQueueStore.read(userId),
@@ -42,7 +53,7 @@ export async function flushEntryQueue(
         entryQueueStore.update(userId, () => next);
       },
     },
-    { isOwner: () => sessionIs(userId) }
+    { isOwner: () => sessionIs(userId), key: userId }
   );
   if (starter) countSavedChanges(result.sent);
   if (result.sent > 0 || result.refused.length > 0) {

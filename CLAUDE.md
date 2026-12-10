@@ -717,9 +717,11 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   fetch or the 10 s limit) or a 502–504 (`formQueues()`); a 4xx or 500
   stays in the form. Storage refusing, or no session user id, keeps the
   entry in the form (`ENTRY_NOT_KEPT_MESSAGE`): no memory-only queue.
-  `useCreateTransaction({ queues: true })` (the form only) skips the
-  error toast for what the form queues; the shopping page's "Log as
-  expense" still toasts. `EntryQueueSync` (root layout) sends on mount,
+  `useCreateTransaction({ queue })` (the form only) hands an entry with no
+  answer to the form's `keep()` (`keepEntry()`, toast and storage only)
+  from the mutation's own `onError`: per-call callbacks are skipped once
+  the form unmounts, so a modal closed mid-send would otherwise lose the
+  entry without a word. The shopping page's "Log as expense" still toasts. `EntryQueueSync` (root layout) sends on mount,
   `online`, refocus and every 30 s, only when `getSession()` is the
   queue's user (resends are keyed by author); each waiting entry once a
   run, a 5xx counted without holding back the rest, given up on the fifth

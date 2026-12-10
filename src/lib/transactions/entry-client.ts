@@ -66,7 +66,13 @@ export async function postEntry(
   if (!response.ok) {
     throw new EntryRequestError(await errorMessage(response), response.status);
   }
-  return response.json();
+  try {
+    return await response.json();
+  } catch {
+    // The time limit also covers the body: cut off here, the entry was
+    // most likely saved, and a resend is answered with it.
+    throw new EntryNoAnswerError();
+  }
 }
 
 /** Gateway errors, which Vercel can answer after the entry was saved. */

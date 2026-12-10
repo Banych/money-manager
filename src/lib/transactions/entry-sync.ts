@@ -1,8 +1,4 @@
-import {
-  EntryNoAnswerError,
-  EntryRequestError,
-  postEntry,
-} from '@/lib/transactions/entry-client';
+import { EntryRequestError, postEntry } from '@/lib/transactions/entry-client';
 import {
   countEntryServerError,
   settleEntry,
@@ -36,8 +32,9 @@ export async function sendEntry(entry: QueuedEntry): Promise<EntrySend> {
         ? { server: error.message }
         : { refused: error.message };
     }
-    if (error instanceof EntryNoAnswerError) return 'network';
-    throw error;
+    // No answer, or anything unexpected: the entry waits for the next run
+    // rather than the run failing with what it already sent uncounted.
+    return 'network';
   }
 }
 
@@ -63,14 +60,16 @@ interface FlushOptions {
   isOwner: () => Promise<boolean>;
   lock?: Lock;
   send?: (entry: QueuedEntry) => Promise<EntrySend>;
+  /** Whose queue: a run joins only a run for the same key. */
+  key?: string;
 }
 
 type FlushResult = { sent: number; refused: string[] };
 
-let running: Promise<FlushResult> | null = null;
+const running = new Map<string, Promise<FlushResult>>();
 
-/** Whether a run is going in this tab (a caller joining it shares it). */
-export const isEntryFlushing = () => running !== null;
+/** Whether a run for `key` is going in this tab (a caller joining it shares it). */
+export const isEntryFlushing = (key = '') => running.has(key);
 
 /**
  * Sends the entries that wait when the run starts, once each, in order. No
@@ -81,9 +80,10 @@ export const isEntryFlushing = () => running !== null;
  */
 export function flushEntries(
   store: EntryStore,
-  { isOwner, lock = browserLock, send = sendEntry }: FlushOptions
+  { isOwner, lock = browserLock, send = sendEntry, key = '' }: FlushOptions
 ): Promise<FlushResult> {
-  if (running) return running;
+  const going = running.get(key);
+  if (going) return going;
   const run = lock(async () => {
     let sent = 0;
     const refused: string[] = [];
@@ -118,9 +118,9 @@ export function flushEntries(
   });
   // Set after `lock()` returns: without Web Locks an empty run can already
   // be over, and clearing inside it would come first.
-  running = run;
+  running.set(key, run);
   const clear = () => {
-    if (running === run) running = null;
+    if (running.get(key) === run) running.delete(key);
   };
   run.then(clear, clear);
   return run;
