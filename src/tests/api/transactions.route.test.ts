@@ -282,6 +282,8 @@ describe('GET /api/transactions', () => {
     expect(findMany.mock.calls[0][0].include.user).toEqual({
       select: { name: true, email: true },
     });
+    // Spending shows the total line only while filtered.
+    expect(groupBy).not.toHaveBeenCalled();
   });
 
   it("adds each listed day's total, split in the phone's zone", async () => {

@@ -2,6 +2,7 @@ import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { toJsonMoney } from '@/lib/money';
 import { getAllTransactions } from '@/lib/queries/transactions';
+import { isFiltered } from '@/lib/spending';
 import { getRequestTimeZone } from '@/lib/time-zone-server';
 import {
   lockAccountForBalanceWrite,
@@ -35,13 +36,14 @@ export async function GET(req: NextRequest) {
     }
 
     // The phone's zone (the `tz` cookie, checked) splits the days whose
-    // totals the Spending list shows. Its total line reads `totals`; the
-    // account page (`accountId`) shows none, so it is not summed there.
+    // totals the Spending list shows. Its total line reads `totals`, shown
+    // only while a filter is set; the account page (`accountId`) shows
+    // none, so nothing else is summed.
     const result = await getAllTransactions({
       ...parsed.data,
       householdId: session.user.householdId,
       timeZone: await getRequestTimeZone(),
-      withTotals: !parsed.data.accountId,
+      withTotals: !parsed.data.accountId && isFiltered(parsed.data),
     });
 
     return NextResponse.json(result);

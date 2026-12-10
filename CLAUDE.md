@@ -360,7 +360,7 @@ Paths are relative to the repository root.
   `src/lib/transactions/transfer-side.ts` (`notTransferSide`,
   `isTransferSide`, `notTransferInSide`; no `db` import, the success test
   loads it through jiti). Household-wide figures leave sides out: a type
-  filter in `transactionListWhere()` (so the week strip too), the household day totals (the pair
+  or "No category" (`uncategorized`) filter in `transactionListWhere()` (so the week strip too), the household day totals (the pair
   appended last to `AND`, so `AND[0]` stays the list's where),
   `getTransactionTotals()`, `getCategoryTotals()`, Home's latest entries
   (`excludeTransfers`), the trip-attachable expenses; the habit count
@@ -730,8 +730,10 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   (`listTotalLine()`): page 1 of `getAllTransactions({ withTotals: true })`
   carries `totals` (`sumTotalsWhere()`, the helper
   `getTransactionTotals()` uses too), transfer sides left out household-wide
-  as in the day totals; `GET /api/transactions` asks for them except for the
-  account page (`accountId`). "No category" in the category picker is
+  as in the day totals; the page and `GET /api/transactions` ask for them
+  only while a filter is set (`isFiltered()`), never for the account page
+  (`accountId`). "Transfers left out" follows the count only when the
+  filters show sides (no type, no "No category"). "No category" in the category picker is
   `uncategorized=1`: `category` null or `''`, transfer sides left out
   (a side has no category), winning over `category` if both arrive.
 - The week strip on top of Spending: one week, Monday to Sunday in the

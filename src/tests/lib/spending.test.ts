@@ -9,6 +9,7 @@ import {
   filtersFromParams,
   filtersToQuery,
   groupByDay,
+  isFiltered,
   listTotalLine,
   mergeDayTotals,
   nextListPage,
@@ -135,6 +136,14 @@ describe('filters in the URL', () => {
       filtersFromParams(Object.fromEntries(new URLSearchParams(query)))
     ).toEqual(filters);
     expect(filtersToQuery({})).toBe('');
+  });
+
+  it('tells a filtered list from the whole one', () => {
+    expect(isFiltered({})).toBe(false);
+    expect(isFiltered({ uncategorized: true })).toBe(true);
+    expect(isFiltered({ from: new Date('2026-12-01T00:00:00.000Z') })).toBe(
+      true
+    );
   });
 
   it('writes "No category" as uncategorized=1 and reads it back', () => {
@@ -266,7 +275,7 @@ describe('listTotalLine', () => {
   };
 
   it('counts the entries and sums each currency apart', () => {
-    expect(listTotalLine(totals, 12)).toBe(
+    expect(listTotalLine(totals, 12, {})).toBe(
       '12 entries · −€61.20 · +€2,400.00 · −UAH 120.00'
     );
     expect(
@@ -275,14 +284,26 @@ describe('listTotalLine', () => {
           count: 1,
           currencies: [{ currency: 'EUR', expenses: 5, income: 0, count: 1 }],
         },
-        1
+        1,
+        {}
       )
     ).toBe('1 entry · −€5.00');
   });
 
   it('says so when the list shows transfers the sums leave out', () => {
-    expect(listTotalLine(totals, 14)).toBe(
+    expect(listTotalLine(totals, 14, {})).toBe(
       '12 entries, transfers left out · −€61.20 · +€2,400.00 · −UAH 120.00'
+    );
+  });
+
+  it('never claims transfers under a type or "No category", which hide them', () => {
+    // A count read a moment after the sums (a partner's new entry) differs
+    // without any transfer behind it.
+    expect(listTotalLine(totals, 13, { type: 'EXPENSE' })).toBe(
+      '12 entries · −€61.20 · +€2,400.00 · −UAH 120.00'
+    );
+    expect(listTotalLine(totals, 13, { uncategorized: true })).toBe(
+      '12 entries · −€61.20 · +€2,400.00 · −UAH 120.00'
     );
   });
 });

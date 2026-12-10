@@ -15,6 +15,7 @@ import {
   entryDetail,
   filtersToQuery,
   groupByDay,
+  isFiltered,
   listTotalLine,
   mergeDayTotals,
   withoutChip,
@@ -186,12 +187,12 @@ export default function SpendingPageClient({
     if (key === 'search') setSearchText('');
     else setFilters(withoutChip(filters, key));
   };
-  const filtered = queryString !== '';
+  const filtered = isFiltered(query);
   // The whole filtered list's total, from page 1 (later pages carry none).
   const firstPage = data?.pages[0];
   const totalLine =
     filtered && firstPage?.totals
-      ? listTotalLine(firstPage.totals, firstPage.total)
+      ? listTotalLine(firstPage.totals, firstPage.total, query)
       : null;
 
   return (

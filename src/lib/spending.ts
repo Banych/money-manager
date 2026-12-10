@@ -67,6 +67,11 @@ export function filtersFromParams(
     : filters;
 }
 
+/** Whether any filter is set (the Spending list's total line shows then). */
+export function isFiltered(filters: SpendingFilters): boolean {
+  return filtersToQuery(filters) !== '';
+}
+
 /** The filters as a query string, empty when none is set. */
 export function filtersToQuery(filters: SpendingFilters): string {
   const params = new URLSearchParams();
@@ -221,15 +226,20 @@ export function dayTotalLine(totals: DayTotal[]): string {
 
 /**
  * The filtered list's total line: how many entries were summed, then each
- * currency's money out and in. `listed` is the list's own count; when it is
- * larger, the list shows transfer sides the sums leave out, and says so.
+ * currency's money out and in. `listed` is the list's own count. Without a
+ * type or "No category" the list shows transfer sides the sums leave out;
+ * then a larger `listed` says so. Under those filters no side is listed, so
+ * a difference is only a count read a moment apart, and is not explained.
  */
 export function listTotalLine(
   totals: TransactionTotals,
-  listed: number
+  listed: number,
+  filters: Pick<SpendingFilters, 'type' | 'uncategorized'>
 ): string {
   const count = `${totals.count} ${totals.count === 1 ? 'entry' : 'entries'}`;
-  const note = listed > totals.count ? ', transfers left out' : '';
+  const showsTransfers = !filters.type && !filters.uncategorized;
+  const note =
+    showsTransfers && listed > totals.count ? ', transfers left out' : '';
   return [`${count}${note}`, moneyLine(totals.currencies)]
     .filter(Boolean)
     .join(' · ');
