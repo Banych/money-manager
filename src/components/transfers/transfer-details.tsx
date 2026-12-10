@@ -14,7 +14,7 @@ const card = 'bg-card text-card-foreground rounded-2xl p-4';
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-h-11 items-center justify-between gap-4 py-2">
-      <dt className="text-muted-foreground text-sm">{label}</dt>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="min-w-0 text-right font-medium break-words">{children}</dd>
     </div>
   );
@@ -42,7 +42,7 @@ function SideFact({
       <span className="flex flex-col items-end gap-0.5">
         <Link
           href={`/accounts/${side.accountId}`}
-          className="text-link inline-flex items-center gap-2"
+          className="inline-flex items-center gap-2 text-link"
         >
           <span
             aria-hidden
@@ -79,7 +79,7 @@ export default function TransferDetails({
       <section className={cn(card, 'flex flex-col gap-3')}>
         <div className="flex items-center gap-3">
           <TransferTile />
-          <span className="text-muted-foreground text-sm">Transfer</span>
+          <span className="text-sm text-muted-foreground">Transfer</span>
         </div>
         <h1 className="text-2xl font-extrabold break-words [font-stretch:75%]">
           {transfer.description || 'Transfer'}
@@ -91,7 +91,7 @@ export default function TransferDetails({
         )}
       </section>
 
-      <dl className={cn(card, 'divide-border flex flex-col divide-y py-2')}>
+      <dl className={cn(card, 'flex flex-col divide-y divide-border py-2')}>
         <SideFact
           label="From"
           side={transfer.out}

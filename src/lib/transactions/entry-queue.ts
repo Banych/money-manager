@@ -140,8 +140,7 @@ export function enqueueEntry(
 }
 
 export type EntryOutcome =
-  | { kind: 'sent' }
-  | { kind: 'refused'; message: string; maybeSaved: boolean };
+  { kind: 'sent' } | { kind: 'refused'; message: string; maybeSaved: boolean };
 
 /**
  * The queue after an entry's answer: it leaves the queue, into `failed`

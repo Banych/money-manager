@@ -17,7 +17,7 @@ export default function AccountSummary({
 }) {
   const tile = accountTile(account.id, account.name);
   return (
-    <section className="bg-card text-card-foreground flex flex-col gap-3 rounded-2xl p-4">
+    <section className="flex flex-col gap-3 rounded-2xl bg-card p-4 text-card-foreground">
       <div className="flex items-center gap-3">
         <span
           aria-hidden
@@ -30,7 +30,7 @@ export default function AccountSummary({
           <h1 className="text-2xl font-extrabold break-words [font-stretch:75%]">
             {account.name}
           </h1>
-          <p className="text-muted-foreground text-sm">
+          <p className="text-sm text-muted-foreground">
             {accountTypeLabels[account.type]} · {account.currency}
           </p>
         </div>
@@ -56,7 +56,7 @@ export default function AccountSummary({
           vectorEffect="non-scaling-stroke"
         />
       </svg>
-      <p className="text-muted-foreground text-xs">30 days · {lastEntry}</p>
+      <p className="text-xs text-muted-foreground">30 days · {lastEntry}</p>
     </section>
   );
 }

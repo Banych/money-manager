@@ -37,14 +37,14 @@ export default function Navigation() {
   return (
     <div
       data-top-bar
-      className="bg-card/80 sticky top-0 z-50 border-b backdrop-blur-sm"
+      className="sticky top-0 z-50 border-b bg-card/80 backdrop-blur-sm"
     >
       <div className="container mx-auto max-w-4xl px-4 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-6">
             <Link
               href={session?.user ? '/dashboard' : '/'}
-              className="text-foreground text-xl font-bold"
+              className="text-xl font-bold text-foreground"
             >
               Money Manager
             </Link>
@@ -79,7 +79,7 @@ export default function Navigation() {
 
           <div className="flex items-center space-x-4">
             {status === 'loading' ? (
-              <div className="text-muted-foreground text-sm">Loading...</div>
+              <div className="text-sm text-muted-foreground">Loading...</div>
             ) : session?.user ? (
               <ProfileDropdown
                 user={{

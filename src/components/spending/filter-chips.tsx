@@ -64,10 +64,10 @@ export default function FilterChips({
 
   return (
     <div className="space-y-3">
-      <label className="bg-card border-border flex min-h-11 items-center gap-2 rounded-full border px-4">
+      <label className="flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4">
         <Search
           aria-hidden
-          className="text-muted-foreground size-4"
+          className="size-4 text-muted-foreground"
         />
         <span className="sr-only">Search descriptions</span>
         <Input
@@ -149,7 +149,7 @@ export default function FilterChips({
       </div>
 
       {showDates && (
-        <div className="bg-card grid gap-3 rounded-2xl p-4 sm:grid-cols-2">
+        <div className="grid gap-3 rounded-2xl bg-card p-4 sm:grid-cols-2">
           <div>
             <span className="mb-1 block text-sm font-medium">From</span>
             <DateTimePicker

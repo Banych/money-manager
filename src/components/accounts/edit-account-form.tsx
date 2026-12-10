@@ -178,7 +178,7 @@ const EditAccountForm: FC<EditAccountFormProps> = ({
                     {currencies.find((c) => c.code === field.value)?.label ??
                       field.value}
                   </p>
-                  <p className="text-muted-foreground text-xs">
+                  <p className="text-xs text-muted-foreground">
                     Fixed once the account has entries
                   </p>
                 </FormItem>

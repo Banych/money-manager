@@ -53,7 +53,7 @@ export default function AccountEntries({
 
   if (isError) {
     return (
-      <div className="bg-card rounded-2xl p-6 text-center">
+      <div className="rounded-2xl bg-card p-6 text-center">
         <p className="text-destructive">The entries did not load.</p>
         <Button
           onClick={() => refetch()}
@@ -66,7 +66,7 @@ export default function AccountEntries({
   }
   if (groups.length === 0) {
     return (
-      <p className="bg-card text-muted-foreground rounded-2xl p-6 text-sm">
+      <p className="rounded-2xl bg-card p-6 text-sm text-muted-foreground">
         No entries yet. Tap + to log the first one.
       </p>
     );

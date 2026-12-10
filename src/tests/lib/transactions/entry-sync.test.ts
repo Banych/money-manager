@@ -117,9 +117,8 @@ describe('flushEntries', () => {
 
   it('counts a server error and still sends the next entry', async () => {
     const s = store(queueOf('c1', 'c2'));
-    const send = vi.fn(
-      async (e: QueuedEntry): Promise<EntrySend> =>
-        e.input.clientId === 'c1' ? { server: 'Boom' } : 'sent'
+    const send = vi.fn(async (e: QueuedEntry): Promise<EntrySend> =>
+      e.input.clientId === 'c1' ? { server: 'Boom' } : 'sent'
     );
     await expect(
       flushEntries(s, { isOwner: owner, lock: noLock, send })

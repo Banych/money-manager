@@ -11,10 +11,7 @@ import {
 export const MAX_ENTRY_SERVER_ERRORS = 5;
 
 export type EntrySend =
-  | 'sent'
-  | 'network'
-  | { server: string }
-  | { refused: string };
+  'sent' | 'network' | { server: string } | { refused: string };
 
 /**
  * Posts one waiting entry with its `clientId`. No answer, and a 401

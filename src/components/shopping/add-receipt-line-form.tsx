@@ -120,9 +120,9 @@ export default function AddReceiptLineForm({
     <form
       onSubmit={submit}
       aria-label="Add a line"
-      className="bg-card space-y-2 rounded-lg border p-3"
+      className="space-y-2 rounded-lg border bg-card p-3"
     >
-      <p className="text-foreground text-sm font-medium">Not on the list</p>
+      <p className="text-sm font-medium text-foreground">Not on the list</p>
       <Input
         value={kindText}
         onChange={(event) => {
@@ -272,7 +272,7 @@ export default function AddReceiptLineForm({
         </Button>
       </div>
       {(priceInvalid || quantityInvalid) && (
-        <p className="text-destructive text-sm">
+        <p className="text-sm text-destructive">
           Price: a number with at most 2 decimals. Quantity: above zero, at most
           3 decimals.
         </p>

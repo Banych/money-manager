@@ -1,8 +1,7 @@
 import { fingerprint } from '@/lib/seed/guard';
 
 export type ConnectionStringCheck =
-  | { ok: true; url: string }
-  | { ok: false; error: string };
+  { ok: true; url: string } | { ok: false; error: string };
 
 /**
  * The live database's connection string as `scripts/migrate-prod.sh` reads

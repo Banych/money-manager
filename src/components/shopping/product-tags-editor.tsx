@@ -43,7 +43,7 @@ export default function ProductTagsEditor({
     >
       <label
         htmlFor="product-tags"
-        className="text-foreground text-sm font-medium"
+        className="text-sm font-medium text-foreground"
       >
         Tags
       </label>
@@ -67,7 +67,7 @@ export default function ProductTagsEditor({
       </div>
       <p
         id="product-tags-hint"
-        className="text-muted-foreground text-sm"
+        className="text-sm text-muted-foreground"
       >
         Separated by commas
       </p>

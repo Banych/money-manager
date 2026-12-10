@@ -60,7 +60,7 @@ const ProfileDropdown: FC<Props> = ({ user }) => {
             <span className="text-lg font-medium">{user.name}</span>
           )}
           {user.email && (
-            <span className="text-foreground truncate text-sm font-normal">
+            <span className="truncate text-sm font-normal text-foreground">
               {user.email}
             </span>
           )}
@@ -108,7 +108,7 @@ const ProfileDropdown: FC<Props> = ({ user }) => {
                 : '/auth/signin';
             void signOutHere(callbackUrl);
           }}
-          className="text-destructive hover:text-destructive focus:text-destructive cursor-pointer"
+          className="cursor-pointer text-destructive hover:text-destructive focus:text-destructive"
         >
           Sign Out
         </DropdownMenuItem>

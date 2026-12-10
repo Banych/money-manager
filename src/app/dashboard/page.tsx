@@ -71,7 +71,7 @@ export default async function Home({
     0;
 
   return (
-    <div className="bg-background min-h-screen px-4 py-4 sm:px-6 md:py-8 lg:px-8">
+    <div className="min-h-screen bg-background px-4 py-4 sm:px-6 md:py-8 lg:px-8">
       <RefreshOnChange />
       <div className="mx-auto flex max-w-4xl flex-col gap-3">
         <h1 className="sr-only">Home</h1>

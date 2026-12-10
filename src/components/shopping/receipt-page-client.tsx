@@ -130,14 +130,14 @@ export default function ReceiptPageClient({
     <div className="container mx-auto max-w-2xl px-4 py-6">
       <button
         type="button"
-        className="text-muted-foreground min-h-11 text-sm"
+        className="min-h-11 text-sm text-muted-foreground"
         disabled={leaving}
         onClick={() => void finishReceipt('/shopping/trips')}
       >
         ← Receipts
       </button>
       <PageHeading className="mt-2">{receipt.shop.name}</PageHeading>
-      <p className="text-muted-foreground text-sm">
+      <p className="text-sm text-muted-foreground">
         {receipt.payment
           ? `${formatDateTime(receipt.payment.date, timeZone)} · paid ${money(receipt.payment.amount)} from ${receipt.payment.account.name}`
           : 'Payment deleted: prices are kept but not compared.'}
@@ -145,13 +145,13 @@ export default function ReceiptPageClient({
       {receipt.payment && (
         <Link
           href={`/transactions/${receipt.payment.transactionId}`}
-          className="text-foreground text-sm underline underline-offset-4"
+          className="text-sm text-foreground underline underline-offset-4"
         >
           Open the expense
         </Link>
       )}
 
-      <ul className="bg-card mt-4 divide-y rounded-lg border">
+      <ul className="mt-4 divide-y rounded-lg border bg-card">
         {receipt.lines.map((line) => (
           <ReceiptLineRow
             key={line.id}
@@ -175,7 +175,7 @@ export default function ReceiptPageClient({
       </div>
 
       {receipt.totals && receipt.payment && (
-        <div className="bg-card mt-4 rounded-lg border p-3 text-sm">
+        <div className="mt-4 rounded-lg border bg-card p-3 text-sm">
           <div className="flex justify-between">
             <span>Items</span>
             <span>{money(receipt.totals.itemsTotal)}</span>
@@ -197,7 +197,7 @@ export default function ReceiptPageClient({
             <span>{money(difference)}</span>
           </div>
           {receipt.totals.unpriced > 0 && (
-            <p className="text-muted-foreground mt-1">
+            <p className="mt-1 text-muted-foreground">
               {receipt.totals.unpriced} without a price yet.
             </p>
           )}

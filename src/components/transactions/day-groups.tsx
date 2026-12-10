@@ -20,11 +20,11 @@ export default function DayGroups({
       aria-label={group.label}
       className="scroll-mt-20 space-y-2"
     >
-      <div className="text-muted-foreground flex items-baseline justify-between gap-3 px-1 text-sm">
+      <div className="flex items-baseline justify-between gap-3 px-1 text-sm text-muted-foreground">
         <h2>{group.label}</h2>
         <span className="text-right">{group.total}</span>
       </div>
-      <ul className="bg-card text-card-foreground rounded-2xl px-4">
+      <ul className="rounded-2xl bg-card px-4 text-card-foreground">
         {group.rows.map((entry) => (
           <li key={entry.id}>
             <EntryRow

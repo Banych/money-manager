@@ -119,8 +119,7 @@ export function moveIngredient(
 }
 
 export type RecipeFormResult =
-  | { ok: true; body: RecipeRequestBody }
-  | { ok: false; error: string };
+  { ok: true; body: RecipeRequestBody } | { ok: false; error: string };
 
 const fail = (error: string): RecipeFormResult => ({ ok: false, error });
 

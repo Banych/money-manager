@@ -116,7 +116,7 @@ export default function EditTransferForm({
       {error && (
         <p
           role="alert"
-          className="text-destructive text-sm"
+          className="text-sm text-destructive"
         >
           {error}
         </p>

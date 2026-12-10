@@ -92,7 +92,7 @@ export function DeleteAccountButton({
             <div className="mt-4 space-y-2 text-sm">
               <p>
                 Type the account name{' '}
-                <code className="bg-muted rounded px-1">{accountName}</code> to
+                <code className="rounded bg-muted px-1">{accountName}</code> to
                 confirm.
               </p>
               <input
@@ -100,12 +100,12 @@ export function DeleteAccountButton({
                 value={confirmText}
                 onChange={(e) => setConfirmText(e.target.value)}
                 placeholder={accountName}
-                className="border-input bg-background w-full rounded border px-2 py-1 text-sm"
+                className="w-full rounded border border-input bg-background px-2 py-1 text-sm"
               />
             </div>
           )}
           {serverError && (
-            <p className="text-destructive mt-2 text-sm">{serverError}</p>
+            <p className="mt-2 text-sm text-destructive">{serverError}</p>
           )}
         </AlertDialogHeader>
         <AlertDialogFooter>

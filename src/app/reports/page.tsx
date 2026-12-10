@@ -90,9 +90,9 @@ export default async function ReportPage({ searchParams }: ReportPageProps) {
               href={reportHref(month.key, code)}
               aria-current={code === currency ? 'true' : undefined}
               className={cn(
-                'focus-visible:outline-ring flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold focus-visible:outline-2',
+                'flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring',
                 code === currency
-                  ? 'bg-foreground text-background border-foreground'
+                  ? 'border-foreground bg-foreground text-background'
                   : 'bg-card'
               )}
             >
@@ -140,7 +140,7 @@ export default async function ReportPage({ searchParams }: ReportPageProps) {
           >
             Income
           </h2>
-          <ul className="bg-card divide-y rounded-2xl border">
+          <ul className="divide-y rounded-2xl border bg-card">
             {totals.income.categories.map(({ category, total }) => (
               <li key={category ?? 'none'}>
                 {/* "No category" opens the list of entries without one. */}
@@ -152,16 +152,16 @@ export default async function ReportPage({ searchParams }: ReportPageProps) {
                     category,
                     currency,
                   })}
-                  className="focus-visible:outline-ring flex min-h-11 items-center justify-between gap-3 px-4 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2"
+                  className="flex min-h-11 items-center justify-between gap-3 px-4 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                 >
                   {category ? (
                     <span className="truncate font-semibold">{category}</span>
                   ) : (
-                    <span className="text-muted-foreground truncate">
+                    <span className="truncate text-muted-foreground">
                       No category
                     </span>
                   )}
-                  <span className="text-income font-semibold">
+                  <span className="font-semibold text-income">
                     {formatMoney(total, currency)}
                   </span>
                 </Link>

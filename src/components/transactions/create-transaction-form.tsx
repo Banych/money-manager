@@ -501,7 +501,7 @@ const TransactionForm = ({
         <div
           className={cn(
             'flex gap-3 pt-4',
-            modal && 'bg-background sticky bottom-0 z-10 pb-1'
+            modal && 'sticky bottom-0 z-10 bg-background pb-1'
           )}
         >
           <BackButton

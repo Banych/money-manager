@@ -135,8 +135,7 @@ export const onlyQueued = {
       : false,
   lineTick: (data, variables) => {
     const answer = data as
-      | { queued?: unknown[]; refused?: unknown[] }
-      | undefined;
+      { queued?: unknown[]; refused?: unknown[] } | undefined;
     const ids = (variables as { ids?: unknown[] } | undefined)?.ids;
     return (
       Array.isArray(answer?.queued) &&
@@ -328,8 +327,7 @@ export function resolveItemId(
 
 /** What sending a change came to. */
 export type SendOutcome =
-  | { kind: 'sent'; itemId?: string }
-  | { kind: 'refused'; message: string };
+  { kind: 'sent'; itemId?: string } | { kind: 'refused'; message: string };
 
 /**
  * The queue after one change's answer: sent or refused, the change leaves

@@ -25,7 +25,7 @@ function EntrySender({ userId }: { userId: string }) {
   const waiting = queue.entries.length;
   if (waiting === 0 && queue.failed.length === 0) return null;
   return (
-    <div className="bg-card border-b text-sm">
+    <div className="border-b bg-card text-sm">
       {waiting > 0 && (
         <p
           className="px-4 py-2 text-center"

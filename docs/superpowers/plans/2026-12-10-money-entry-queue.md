@@ -68,8 +68,7 @@ export function settleEntry(
   q,
   clientId,
   outcome:
-    | { kind: 'sent' }
-    | { kind: 'refused'; message: string; maybeSaved: boolean }
+    { kind: 'sent' } | { kind: 'refused'; message: string; maybeSaved: boolean }
 ): EntryQueue; // absent → unchanged
 export function countEntryServerError(q, clientId): EntryQueue;
 export function discardFailedEntry(q, clientId): EntryQueue;
@@ -95,10 +94,7 @@ a `money-manager:shopping-queue:` key alone.
 type Lock = <T>(run: () => Promise<T>) => Promise<T>; // defined here, not imported
 export const MAX_ENTRY_SERVER_ERRORS = 5;
 export type EntrySend =
-  | 'sent'
-  | 'network'
-  | { server: string }
-  | { refused: string };
+  'sent' | 'network' | { server: string } | { refused: string };
 export async function sendEntry(entry: QueuedEntry): Promise<EntrySend>; // postEntry; 401 → 'network'
 export function isEntryFlushing(): boolean;
 export function flushEntries(
