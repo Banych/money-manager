@@ -96,7 +96,7 @@ allowlist and a user the allowlist lacks; the mint refuses a user without a
 household. One worker, a Pixel 7 viewport. The shopping test adds a seed kind
 that is not on the list (a kind missing from the database would be created
 and stay) with an `e2e <time>` note; after each test it deletes every row
-whose note starts with `e2e `, failing the test when a delete fails. Not run
+whose note is `e2e <digits>`, failing the test when a delete fails. Not run
 against the database yet (written overnight on 2026-12-10, where the guard
 refused linking `.env` into the worktree); not in CI (no throwaway database
 yet: the parking lot's end-to-end row).

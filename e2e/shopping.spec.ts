@@ -22,17 +22,17 @@ async function openList(request: APIRequestContext): Promise<ListItem[]> {
   return response.json();
 }
 
-/** Every row a run adds carries a note starting with this. */
-const NOTE_PREFIX = 'e2e ';
-const note = `${NOTE_PREFIX}${Date.now()}`;
+/** Every row a run adds carries a note of this shape, and only those are swept. */
+const RUN_NOTE = /^e2e \d+$/;
+const note = `e2e ${Date.now()}`;
 
 test.afterEach(async ({ request }) => {
   // Whatever this or an earlier failed run left behind, by its note. A
   // delete that fails fails the test, so a leftover row is never silent.
   for (const item of await openList(request)) {
-    if (item.note?.startsWith(NOTE_PREFIX)) {
+    if (item.note && RUN_NOTE.test(item.note)) {
       const response = await request.delete(`/api/shopping/items/${item.id}`);
-      expect([204, 200, 404]).toContain(response.status());
+      expect([204, 404]).toContain(response.status());
     }
   }
 });
