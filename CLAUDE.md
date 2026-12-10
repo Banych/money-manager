@@ -96,10 +96,9 @@ allowlist and a user the allowlist lacks; the mint refuses a user without a
 household. One worker, a Pixel 7 viewport. The shopping test adds a seed kind
 that is not on the list (a kind missing from the database would be created
 and stay) with an `e2e <time>` note; after each test it deletes every row
-whose note is `e2e <digits>`, failing the test when a delete fails. Not run
-against the database yet (written overnight on 2026-12-10, where the guard
-refused linking `.env` into the worktree); not in CI (no throwaway database
-yet: the parking lot's end-to-end row).
+whose note is `e2e <digits>`, failing the test when a delete fails. First run
+against `nonprod` on 2026-12-10, from the phone's main checkout: 9 passed in
+30 s. Not in CI (no throwaway database yet: the parking lot's end-to-end row).
 
 Worktrees live inside the main checkout (`.claude/worktrees/`), so tools that
 search parent folders find the main checkout's files. The pre-commit hook's
