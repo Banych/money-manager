@@ -424,6 +424,19 @@ Paths are relative to the repository root.
   (`lockTransactionForWrite()`: `FOR UPDATE` by id alone, then an unlocked
   household check on its account, never a join; see its comment), then the
   accounts sorted by id; a move recomputes both accounts.
+- Resent entries (spec `docs/superpowers/specs/2026-12-10-transaction-client-id-design.md`):
+  `POST /api/transactions` takes an optional `clientId` (1–64 characters,
+  `src/lib/validators/client-id.ts`, shared with shopping). An id its
+  author already used is answered 200 with the stored entry and nothing is
+  written; a race that loses the insert (P2002 on
+  `Transaction_userId_clientId_key`) re-reads on `db` after the aborted
+  transaction. Unique per author (`@@unique([userId, clientId])`; shopping's
+  ids are per household). Migration `20261210120000_transaction_client_id`
+  (additive), but Prisma names the column in every `Transaction` query
+  without a `select` (lists, details, export, creates, a trip finish that
+  logs its expense), so code from that branch on answers 500 there
+  against a database without it:
+  migrate `nonprod` before trusting a preview, and `prod` before merging.
 - The author: a transaction's `userId` is who logged it, shown as
   `authorName()` (`src/lib/author.ts`: the first word of the name, else the
   email before the `@`) on the list item and the details page. Every query

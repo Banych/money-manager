@@ -2,6 +2,7 @@ import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { toJsonMoney } from '@/lib/money';
 import { getAllTransactions } from '@/lib/queries/transactions';
+import { isUniqueViolation } from '@/lib/shopping/errors';
 import { getRequestTimeZone } from '@/lib/time-zone-server';
 import {
   lockAccountForBalanceWrite,
@@ -54,6 +55,13 @@ export async function GET(req: NextRequest) {
   }
 }
 
+/**
+ * Logs an entry. One carrying a `clientId` its author already used is
+ * answered with the stored entry (200) and nothing is written, so a phone
+ * resending an entry whose first answer was lost logs it once (transaction
+ * clientId spec). The id is per author: the lookup reads the session's user,
+ * never the body.
+ */
 export async function POST(req: NextRequest) {
   try {
     const session = await getAuthSession();
@@ -73,6 +81,19 @@ export async function POST(req: NextRequest) {
     }
 
     const validatedTransaction = createTransactionValidator.parse(body);
+    const { clientId } = validatedTransaction;
+
+    const findByClientId = (id: string) =>
+      db.transaction.findUnique({
+        where: { userId_clientId: { userId: session.user.id, clientId: id } },
+      });
+
+    if (clientId !== undefined) {
+      const stored = await findByClientId(clientId);
+      if (stored) {
+        return NextResponse.json(toJsonMoney(stored), { status: 200 });
+      }
+    }
 
     // Convert date string to Date object
     const transactionData = {
@@ -83,28 +104,42 @@ export async function POST(req: NextRequest) {
       userId: session.user.id,
     };
 
-    const transaction = await db.$transaction(async (prisma) => {
-      // Lock the account before the insert, not only in the recompute: a
-      // currency change (PUT /api/accounts/[id]) checks for entries under
-      // this lock, and would miss an uncommitted one. Nothing is locked
-      // before it here, so the lock order stays safe.
-      const account = await lockAccountForBalanceWrite(
-        prisma,
-        validatedTransaction.accountId,
-        session.user.householdId
-      );
-      if (!account) throw new Error('Account not found');
+    const create = () =>
+      db.$transaction(async (prisma) => {
+        // Lock the account before the insert, not only in the recompute: a
+        // currency change (PUT /api/accounts/[id]) checks for entries under
+        // this lock, and would miss an uncommitted one. Nothing is locked
+        // before it here, so the lock order stays safe.
+        const account = await lockAccountForBalanceWrite(
+          prisma,
+          validatedTransaction.accountId,
+          session.user.householdId
+        );
+        if (!account) throw new Error('Account not found');
 
-      const created = await prisma.transaction.create({
-        data: transactionData,
+        const created = await prisma.transaction.create({
+          data: transactionData,
+        });
+        await recomputeAccountBalance(
+          prisma,
+          transactionData.accountId,
+          session.user.householdId
+        );
+        return created;
       });
-      await recomputeAccountBalance(
-        prisma,
-        transactionData.accountId,
-        session.user.householdId
-      );
-      return created;
-    });
+
+    let transaction;
+    try {
+      transaction = await create();
+    } catch (error) {
+      // A concurrent send of the same entry won the insert. The unique
+      // violation aborted that transaction (nothing of it is kept), so the
+      // re-read runs on db: inside it Postgres would refuse every statement.
+      if (!isUniqueViolation(error) || clientId === undefined) throw error;
+      const stored = await findByClientId(clientId);
+      if (!stored) throw error;
+      return NextResponse.json(toJsonMoney(stored), { status: 200 });
+    }
 
     return NextResponse.json(toJsonMoney(transaction), { status: 201 });
   } catch (error) {

@@ -48,6 +48,34 @@ describe('createTransactionValidator', () => {
     expect(result.error?.issues[0].message).toBe(message);
   });
 
+  it('keeps a clientId of up to 64 characters', () => {
+    const clientId = 'c'.repeat(64);
+    expect(
+      createTransactionValidator.parse({ ...validTransaction, clientId })
+        .clientId
+    ).toBe(clientId);
+  });
+
+  it.each([
+    ['empty', ''],
+    ['65 characters', 'c'.repeat(65)],
+  ])('rejects a clientId that is %s', (_label, clientId) => {
+    const result = createTransactionValidator.safeParse({
+      ...validTransaction,
+      clientId,
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].message).toBe(
+      'Client id must be 1 to 64 characters'
+    );
+  });
+
+  it('leaves clientId out when none is sent', () => {
+    expect(
+      createTransactionValidator.parse(validTransaction).clientId
+    ).toBeUndefined();
+  });
+
   it('accepts the maximum amount', () => {
     expect(
       createTransactionValidator.safeParse({
