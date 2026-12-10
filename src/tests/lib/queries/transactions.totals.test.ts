@@ -243,3 +243,103 @@ describe('getCategoryTotals', () => {
     });
   });
 });
+
+describe('getCategoryTotals and the "No category" list', () => {
+  it('filters like the list the "No category" row opens', async () => {
+    transactionGroupBy.mockResolvedValue([]);
+    transactionFindMany.mockReset().mockResolvedValue([]);
+    transactionCount.mockReset().mockResolvedValue(0);
+
+    await getCategoryTotals({ householdId: 'household-1', from, to });
+    await getAllTransactions({
+      householdId: 'household-1',
+      type: TransactionType.INCOME,
+      uncategorized: true,
+      currency: 'EUR',
+      from,
+      to,
+    });
+
+    // The report folds null and '' into "No category".
+    const report = transactionGroupBy.mock.calls[0][0].where;
+    expect(transactionFindMany.mock.calls[0][0].where).toEqual({
+      ...report,
+      account: { ...report.account, currency: 'EUR' },
+      type: TransactionType.INCOME,
+      OR: [{ category: null }, { category: '' }],
+    });
+  });
+});
+
+describe('getAllTransactions with totals', () => {
+  const group = (type: TransactionType, amount: number, n: number) => ({
+    accountId: 'a1',
+    type,
+    _sum: { amount: D(amount) },
+    _count: { _all: n },
+  });
+
+  beforeEach(() => {
+    transactionFindMany.mockReset().mockResolvedValue([]);
+    transactionCount.mockReset().mockResolvedValue(30);
+  });
+
+  it('sums the whole filtered list on page 1, transfer sides left out household-wide', async () => {
+    transactionGroupBy.mockResolvedValue([
+      group(TransactionType.EXPENSE, 250, 25),
+      group(TransactionType.INCOME, 1000, 1),
+    ]);
+    accountFindMany.mockResolvedValue([{ id: 'a1', currency: 'EUR' }]);
+
+    const result = await getAllTransactions({
+      householdId: 'household-1',
+      search: 'lidl',
+      withTotals: true,
+    });
+
+    expect(result.totals).toEqual({
+      count: 26,
+      currencies: [{ currency: 'EUR', income: 1000, expenses: 250, count: 26 }],
+    });
+    const listWhere = transactionFindMany.mock.calls[0][0].where;
+    const args = transactionGroupBy.mock.calls[0][0];
+    expect(args.by).toEqual(['accountId', 'type']);
+    expect(args.where).toEqual({
+      AND: [listWhere, { transferOut: { is: null }, transferIn: { is: null } }],
+    });
+    expect(args).not.toHaveProperty('take');
+    expect(accountFindMany).toHaveBeenCalledWith({
+      where: { householdId: 'household-1', id: { in: ['a1'] } },
+      select: { id: true, currency: true },
+    });
+  });
+
+  it("sums under the list's own where when a type already leaves sides out", async () => {
+    transactionGroupBy.mockResolvedValue([]);
+
+    const result = await getAllTransactions({
+      householdId: 'household-1',
+      type: TransactionType.EXPENSE,
+      withTotals: true,
+    });
+
+    expect(transactionGroupBy.mock.calls[0][0].where).toEqual(
+      transactionFindMany.mock.calls[0][0].where
+    );
+    expect(result.totals).toEqual({ count: 0, currencies: [] });
+    expect(accountFindMany).not.toHaveBeenCalled();
+  });
+
+  it('reads no totals after page 1 or unasked', async () => {
+    const later = await getAllTransactions({
+      householdId: 'household-1',
+      page: 2,
+      withTotals: true,
+    });
+    const unasked = await getAllTransactions({ householdId: 'household-1' });
+
+    expect(later).not.toHaveProperty('totals');
+    expect(unasked).not.toHaveProperty('totals');
+    expect(transactionGroupBy).not.toHaveBeenCalled();
+  });
+});

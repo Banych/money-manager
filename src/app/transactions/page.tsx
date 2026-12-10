@@ -2,7 +2,7 @@ import SpendingPageClient from '@/components/spending/spending-page-client';
 import { INFINITE_TRANSACTIONS_LIMIT } from '@/constants/transactions';
 import { getAuthSession } from '@/lib/auth';
 import { getAllTransactions, getWeekTotals } from '@/lib/queries/transactions';
-import { filtersFromParams } from '@/lib/spending';
+import { filtersFromParams, isFiltered } from '@/lib/spending';
 import { currentWeek, weekFromParam } from '@/lib/spending-week';
 import { getRequestTimeZone } from '@/lib/time-zone-server';
 import type { Metadata } from 'next';
@@ -44,6 +44,8 @@ export default async function TransactionsPage({
       page: 1,
       limit: INFINITE_TRANSACTIONS_LIMIT,
       timeZone,
+      // The total line shows only while a filter is set.
+      withTotals: isFiltered(filters),
     }),
     getWeekTotals({ householdId, ...filters, week, timeZone }),
   ]);
