@@ -56,6 +56,43 @@ export const transactionAddedMessage = (
     : `${label} added.`;
 };
 
+/** The toast after an entry was queued with no signal (money entry queue spec). */
+export const entryQueuedMessage = (type: TransactionType): string =>
+  `No signal: the ${type === TransactionType.INCOME ? 'income' : 'expense'} is kept on this phone and sent when the signal is back.`;
+
+/** No signal, and nowhere to keep the entry: the form keeps it instead. */
+export const ENTRY_NOT_KEPT_MESSAGE =
+  'No signal, and this browser cannot keep the entry. Try again when the signal is back.';
+
+/**
+ * The `clientId` for a submit: the last one while the values are the same
+ * (a retap after an error whose entry was in fact saved is then answered
+ * with the stored entry), else a fresh one, so an id is never reused for a
+ * different entry (transaction clientId spec, decision 4).
+ */
+export const entryClientId = (
+  last: { id: string; valuesKey: string } | null,
+  valuesKey: string,
+  makeId: () => string
+): { id: string; valuesKey: string } =>
+  last && last.valuesKey === valuesKey ? last : { id: makeId(), valuesKey };
+
+/** How long after an entry is done a submit of the same values is a double tap. */
+const REPEAT_TAP_MS = 2_000;
+
+/**
+ * Whether a submit is a second tap already on its way with the values of
+ * the entry just saved or queued (it would get a fresh id and be saved
+ * twice). Only within a moment: the date picker can make the same values
+ * again for a deliberate second entry (two coffees at the same minute).
+ */
+export const isRepeatTap = (
+  last: { valuesKey: string; at: number } | null,
+  valuesKey: string,
+  now: number
+): boolean =>
+  !!last && last.valuesKey === valuesKey && now - last.at <= REPEAT_TAP_MS;
+
 /** The category if it belongs to the type's list, else '' (none). */
 export const categoryForType = (
   type: TransactionType,

@@ -16,6 +16,7 @@ import {
   dropLocalItem,
   enqueue,
   localItemId,
+  onlyQueued,
   type AddPreview,
 } from '@/lib/shopping/offline-queue';
 import { deleteLineRows, sendLineTicks } from '@/lib/shopping/line-actions';
@@ -96,6 +97,7 @@ export function useAddListItem(userId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: [...shoppingKeys.all, 'add'],
+    meta: { onlyQueued: onlyQueued.add },
     networkMode: 'always',
     retry: retryShoppingChange,
     mutationFn: async ({
@@ -167,6 +169,7 @@ export function useSetLineChecked(userId: string, kindName: string) {
   const kindKey = kindName.toLowerCase();
   return useMutation({
     mutationKey: [...shoppingKeys.all, 'tick', kindKey],
+    meta: { onlyQueued: onlyQueued.lineTick },
     retry: retryShoppingChange,
     scope: { id: `shopping-kind-${kindKey}` },
     networkMode: 'always',

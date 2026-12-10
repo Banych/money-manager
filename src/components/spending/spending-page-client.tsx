@@ -15,6 +15,8 @@ import {
   entryDetail,
   filtersToQuery,
   groupByDay,
+  isFiltered,
+  listTotalLine,
   mergeDayTotals,
   withoutChip,
   type ChipKey,
@@ -185,7 +187,13 @@ export default function SpendingPageClient({
     if (key === 'search') setSearchText('');
     else setFilters(withoutChip(filters, key));
   };
-  const filtered = queryString !== '';
+  const filtered = isFiltered(query);
+  // The whole filtered list's total, from page 1 (later pages carry none).
+  const firstPage = data?.pages[0];
+  const totalLine =
+    filtered && firstPage?.totals
+      ? listTotalLine(firstPage.totals, firstPage.total, query)
+      : null;
 
   return (
     <div className="container mx-auto max-w-2xl space-y-4 px-4 py-6">
@@ -242,6 +250,14 @@ export default function SpendingPageClient({
         </p>
       ) : (
         <>
+          {totalLine && (
+            <p
+              aria-live="polite"
+              className="px-1 text-sm font-medium text-muted-foreground"
+            >
+              {totalLine}
+            </p>
+          )}
           <DayGroups
             groups={groups}
             detail={(entry) => entryDetail(entry)}

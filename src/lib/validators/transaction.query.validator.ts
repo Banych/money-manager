@@ -18,6 +18,13 @@ export const transactionQuerySchema = z.object({
     ),
   type: z.enum(TransactionType).optional(),
   category: z.string().min(1).optional(),
+  // Entries with no category (the monthly report's "No category" rows).
+  // Its own parameter: a category is free text, so no category value is
+  // safe to reserve. Only `1`; a list given `category` too ignores it.
+  uncategorized: z
+    .literal('1')
+    .optional()
+    .transform((v) => (v ? (true as const) : undefined)),
   // The account's currency, matched exactly as stored; the monthly report's
   // links set it, since its totals are per currency. Not narrowed to ISO
   // codes: the account validators store any non-empty string, and a link

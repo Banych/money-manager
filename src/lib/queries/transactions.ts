@@ -21,6 +21,8 @@ export interface TransactionListParams {
   limit?: number;
   type?: TransactionType;
   category?: string;
+  /** Entries with no category; wins over `category`. */
+  uncategorized?: boolean;
   /**
    * The account's currency; {@link getAllTransactions} and
    * {@link getWeekTotals} apply it, {@link getAccountTransactions} does not.
@@ -189,8 +191,10 @@ export async function getAccountTransactions(
  * The household-wide list's filters: the household through each row's
  * account, then the list's own. The list, its day totals and the monthly
  * report's links all go through this, so their sums agree. A type filter
- * leaves transfer sides out (they are neither spending nor income); the
- * unfiltered list shows them.
+ * leaves transfer sides out (they are neither spending nor income), and so
+ * does `uncategorized` (a side has no category); the unfiltered list shows
+ * them. No category is null or `''`, as the report's "No category" row
+ * sums them.
  */
 export function transactionListWhere(
   params: Omit<TransactionListParams, 'page' | 'limit'>
@@ -204,7 +208,11 @@ export function transactionListWhere(
       ...(params.currency ? { currency: params.currency } : {}),
     },
     ...(params.type ? { type: params.type } : {}),
-    ...(params.category ? { category: params.category } : {}),
+    ...(params.uncategorized
+      ? { OR: [{ category: null }, { category: '' }] }
+      : params.category
+        ? { category: params.category }
+        : {}),
     ...(params.search
       ? { description: { contains: params.search, mode: 'insensitive' } }
       : {}),
@@ -216,8 +224,46 @@ export function transactionListWhere(
           },
         }
       : {}),
-    ...(params.type ? notTransferSide : {}),
+    ...(leavesOutTransfers(params) ? notTransferSide : {}),
   };
+}
+
+/** Whether {@link transactionListWhere} already leaves transfer sides out. */
+function leavesOutTransfers(params: {
+  type?: TransactionType;
+  uncategorized?: boolean;
+}): boolean {
+  return Boolean(params.type || params.uncategorized);
+}
+
+/**
+ * Income and expenses per currency of every row under `where`, summed in
+ * the database by account and type, each account's currency read under the
+ * household. Shared by the period totals and the list's total.
+ */
+async function sumTotalsWhere(
+  where: Prisma.TransactionWhereInput,
+  householdId: string
+): Promise<TransactionTotals> {
+  const groups = await db.transaction.groupBy({
+    by: ['accountId', 'type'],
+    where,
+    _sum: { amount: true },
+    _count: { _all: true },
+  });
+
+  const accountIds = [...new Set(groups.map((group) => group.accountId))];
+  const accounts = accountIds.length
+    ? await db.financialAccount.findMany({
+        where: { householdId, id: { in: accountIds } },
+        select: { id: true, currency: true },
+      })
+    : [];
+
+  return sumTransactionGroupsByCurrency(
+    groups,
+    new Map(accounts.map((account) => [account.id, account.currency]))
+  );
 }
 
 /** One day's total in one currency, the day in the phone's zone. */
@@ -315,8 +361,16 @@ export async function getAllTransactions(
      * result carries each listed day's total (`days`).
      */
     timeZone?: string;
+    /**
+     * Page 1 also carries the whole filtered list's total per currency
+     * (`totals`), transfer sides left out household-wide as the day totals
+     * do (the Spending list's total line).
+     */
+    withTotals?: boolean;
   }
-): Promise<TransactionListResult & { days?: DayTotal[] }> {
+): Promise<
+  TransactionListResult & { days?: DayTotal[]; totals?: TransactionTotals }
+> {
   const page = params.page && params.page > 0 ? params.page : 1;
   const limit =
     params.limit && params.limit > 0 ? Math.min(params.limit, 100) : 20;
@@ -325,7 +379,12 @@ export async function getAllTransactions(
     ? { ...transactionListWhere(params), ...notTransferSide }
     : transactionListWhere(params);
 
-  const [data, total] = await Promise.all([
+  // An account's own totals count its transfers; household-wide ones do
+  // not. With a type or no category the list's where leaves them out
+  // already.
+  const excludeTransfers = !params.accountId && !leavesOutTransfers(params);
+
+  const [data, total, totals] = await Promise.all([
     db.transaction.findMany({
       where,
       include: {
@@ -346,6 +405,12 @@ export async function getAllTransactions(
       take: limit,
     }),
     db.transaction.count({ where }),
+    params.withTotals && page === 1
+      ? sumTotalsWhere(
+          excludeTransfers ? { AND: [where, notTransferSide] } : where,
+          params.householdId
+        )
+      : undefined,
   ]);
 
   const result = {
@@ -354,14 +419,12 @@ export async function getAllTransactions(
     page,
     limit,
     pages: Math.ceil(total / limit) || 1,
+    ...(totals ? { totals } : {}),
   };
   if (!params.timeZone) return result;
 
   const zone = params.timeZone;
   const days = [...new Set(data.map((row) => localDay(row.date, zone)))];
-  // An account's own day totals count its transfers; household-wide ones do
-  // not. With a type the list's where leaves them out already.
-  const excludeTransfers = !params.accountId && !params.type;
   return {
     ...result,
     days: await getDayTotals(where, days, zone, excludeTransfers),
@@ -481,29 +544,13 @@ export async function getTransactionTotals(params: {
   to: Date;
 }): Promise<TransactionTotals> {
   const { householdId, from, to } = params;
-
-  const groups = await db.transaction.groupBy({
-    by: ['accountId', 'type'],
-    where: {
+  return sumTotalsWhere(
+    {
       account: { householdId },
       date: { gte: from, lte: to },
       ...notTransferSide,
     },
-    _sum: { amount: true },
-    _count: { _all: true },
-  });
-
-  const accountIds = [...new Set(groups.map((group) => group.accountId))];
-  const accounts = accountIds.length
-    ? await db.financialAccount.findMany({
-        where: { householdId, id: { in: accountIds } },
-        select: { id: true, currency: true },
-      })
-    : [];
-
-  return sumTransactionGroupsByCurrency(
-    groups,
-    new Map(accounts.map((account) => [account.id, account.currency]))
+    householdId
   );
 }
 

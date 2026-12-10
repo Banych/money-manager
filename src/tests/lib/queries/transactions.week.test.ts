@@ -65,6 +65,18 @@ describe('getWeekTotals', () => {
     });
   });
 
+  it('narrows to entries with no category under "No category"', async () => {
+    await getWeekTotals({
+      householdId: 'h1',
+      uncategorized: true,
+      week: '2026-11-30',
+      timeZone: 'UTC',
+    });
+    const where = findMany.mock.calls[0][0].where;
+    expect(where.AND[0].OR).toEqual([{ category: null }, { category: '' }]);
+    expect(where.AND[0]).not.toHaveProperty('category');
+  });
+
   it('keeps date filters, ANDed with the week', async () => {
     const from = new Date('2026-12-03T00:00:00.000Z');
     await getWeekTotals({

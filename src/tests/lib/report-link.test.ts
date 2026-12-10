@@ -45,6 +45,28 @@ describe('reportListHref', () => {
     ).toBe('eur');
   });
 
+  it('opens the "No category" list for a row without a category', () => {
+    const href = reportListHref({
+      from,
+      to,
+      type: TransactionType.INCOME,
+      category: null,
+      currency: 'EUR',
+    });
+
+    const url = new URL(href, 'http://localhost');
+    expect(url.searchParams.has('category')).toBe(false);
+    expect(
+      transactionQuerySchema.parse(Object.fromEntries(url.searchParams))
+    ).toEqual({
+      type: TransactionType.INCOME,
+      uncategorized: true,
+      currency: 'EUR',
+      from,
+      to,
+    });
+  });
+
   it('gives the same category in two currencies two different lists', () => {
     const link = (currency: string) =>
       reportListHref({

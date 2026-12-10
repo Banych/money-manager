@@ -16,6 +16,7 @@ import type { TransactionType } from '@/generated/prisma';
 import {
   activeChips,
   pickCategory,
+  pickNoCategory,
   pickType,
   type ChipKey,
   type SpendingFilters,
@@ -28,6 +29,9 @@ const chip =
   'inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border px-4 text-sm font-medium';
 const chipOn = 'bg-foreground text-background border-foreground';
 const chipOff = 'bg-card text-foreground border-border';
+
+/** The picker's "No category" item; never a `type:category` value. */
+const NO_CATEGORY = '__none__';
 
 const TYPES: { value: TransactionType | undefined; label: string }[] = [
   { value: undefined, label: 'All' },
@@ -90,11 +94,17 @@ export default function FilterChips({
 
         <Select
           value={
-            filters.category
-              ? `${filters.type ?? types.find((t) => DEFAULT_CATEGORIES[t].includes(filters.category!))}:${filters.category}`
-              : ''
+            filters.uncategorized
+              ? NO_CATEGORY
+              : filters.category
+                ? `${filters.type ?? types.find((t) => DEFAULT_CATEGORIES[t].includes(filters.category!))}:${filters.category}`
+                : ''
           }
           onValueChange={(value) => {
+            if (value === NO_CATEGORY) {
+              onChange(pickNoCategory(filters));
+              return;
+            }
             const at = value.indexOf(':');
             const type = value.slice(0, at) as TransactionType;
             onChange(pickCategory({ ...filters, type }, value.slice(at + 1)));
@@ -122,6 +132,9 @@ export default function FilterChips({
                 ))}
               </SelectGroup>
             ))}
+            <SelectGroup>
+              <SelectItem value={NO_CATEGORY}>No category</SelectItem>
+            </SelectGroup>
           </SelectContent>
         </Select>
 

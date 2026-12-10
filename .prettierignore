@@ -27,6 +27,11 @@ pids
 # Coverage directory used by tools like istanbul
 coverage/
 
+# End-to-end runs
+e2e/.auth/
+test-results/
+playwright-report/
+
 # Package lock files (keep yarn.lock, ignore others)
 package-lock.json
 

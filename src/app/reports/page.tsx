@@ -143,32 +143,28 @@ export default async function ReportPage({ searchParams }: ReportPageProps) {
           <ul className="divide-y rounded-2xl border bg-card">
             {totals.income.categories.map(({ category, total }) => (
               <li key={category ?? 'none'}>
-                {category ? (
-                  <Link
-                    href={reportListHref({
-                      from: month.from,
-                      to: month.to,
-                      type: TransactionType.INCOME,
-                      category,
-                      currency,
-                    })}
-                    className="flex min-h-11 items-center justify-between gap-3 px-4 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-                  >
+                {/* "No category" opens the list of entries without one. */}
+                <Link
+                  href={reportListHref({
+                    from: month.from,
+                    to: month.to,
+                    type: TransactionType.INCOME,
+                    category,
+                    currency,
+                  })}
+                  className="flex min-h-11 items-center justify-between gap-3 px-4 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                >
+                  {category ? (
                     <span className="truncate font-semibold">{category}</span>
-                    <span className="font-semibold text-income">
-                      {formatMoney(total, currency)}
-                    </span>
-                  </Link>
-                ) : (
-                  <div className="flex min-h-11 items-center justify-between gap-3 px-4 py-2">
+                  ) : (
                     <span className="truncate text-muted-foreground">
                       No category
                     </span>
-                    <span className="font-semibold text-income">
-                      {formatMoney(total, currency)}
-                    </span>
-                  </div>
-                )}
+                  )}
+                  <span className="font-semibold text-income">
+                    {formatMoney(total, currency)}
+                  </span>
+                </Link>
               </li>
             ))}
           </ul>
