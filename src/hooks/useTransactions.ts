@@ -2,6 +2,7 @@ import { TransactionType } from '@/generated/prisma';
 import { accountsKeys } from '@/hooks/useAccounts';
 import type { TransactionAuthor } from '@/lib/author';
 import type { DayTotal, WeekTotals } from '@/lib/queries/transactions';
+import type { TransactionTotals } from '@/lib/transactions/totals';
 import {
   type EntryTransfer,
   filtersToQuery,
@@ -42,6 +43,8 @@ export interface UseTransactionsOptions {
   limit?: number;
   type?: TransactionType;
   category?: string;
+  /** Entries with no category, sent as `uncategorized=1`. */
+  uncategorized?: boolean;
   /** The account's currency; only the household-wide list applies it. */
   currency?: string;
   /** One account's entries through the household-wide list (the account page). */
@@ -70,6 +73,8 @@ export interface TransactionsListResponse {
   pages: number;
   /** Each listed day's whole total (the Spending list's day headers). */
   days?: DayTotal[];
+  /** Page 1 of the household list: the whole filtered list's total. */
+  totals?: TransactionTotals;
 }
 
 async function fetchAllTransactions(
@@ -80,6 +85,7 @@ async function fetchAllTransactions(
   if (params.limit) search.set('limit', String(params.limit));
   if (params.type) search.set('type', params.type);
   if (params.category) search.set('category', params.category);
+  if (params.uncategorized) search.set('uncategorized', '1');
   if (params.currency) search.set('currency', params.currency);
   if (params.accountId) search.set('accountId', params.accountId);
   if (params.search) search.set('search', params.search);
@@ -103,6 +109,7 @@ export function useAllTransactions(
       limit: options.limit,
       type: options.type,
       category: options.category,
+      uncategorized: options.uncategorized,
       currency: options.currency,
       from: options.from?.toISOString(),
       to: options.to?.toISOString(),
@@ -131,6 +138,7 @@ export function infiniteListKey(filters: InfiniteListFilters) {
     limit: filters.limit,
     type: filters.type,
     category: filters.category,
+    uncategorized: filters.uncategorized,
     currency: filters.currency,
     accountId: filters.accountId,
     search: filters.search,

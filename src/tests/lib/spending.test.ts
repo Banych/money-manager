@@ -9,9 +9,12 @@ import {
   filtersFromParams,
   filtersToQuery,
   groupByDay,
+  isFiltered,
+  listTotalLine,
   mergeDayTotals,
   nextListPage,
   pickCategory,
+  pickNoCategory,
   pickType,
   withoutChip,
 } from '@/lib/spending';
@@ -134,6 +137,29 @@ describe('filters in the URL', () => {
     ).toEqual(filters);
     expect(filtersToQuery({})).toBe('');
   });
+
+  it('tells a filtered list from the whole one', () => {
+    expect(isFiltered({})).toBe(false);
+    expect(isFiltered({ uncategorized: true })).toBe(true);
+    expect(isFiltered({ from: new Date('2026-12-01T00:00:00.000Z') })).toBe(
+      true
+    );
+  });
+
+  it('writes "No category" as uncategorized=1 and reads it back', () => {
+    const query = filtersToQuery({ type: 'EXPENSE', uncategorized: true });
+    expect(new URLSearchParams(query).get('uncategorized')).toBe('1');
+    expect(
+      filtersFromParams(Object.fromEntries(new URLSearchParams(query)))
+    ).toEqual({ type: 'EXPENSE', uncategorized: true });
+  });
+
+  it('drops a category next to uncategorized, as the server ignores it', () => {
+    expect(
+      filtersFromParams({ category: 'Shopping', uncategorized: '1' })
+    ).toEqual({ uncategorized: true });
+    expect(filtersFromParams({ uncategorized: 'yes' })).toEqual({});
+  });
 });
 
 describe('chips', () => {
@@ -208,6 +234,77 @@ describe('chips', () => {
     expect(pickType({ category: 'Shopping' }, undefined)).toEqual({
       category: 'Shopping',
     });
+  });
+});
+
+describe('the "No category" filter', () => {
+  it('shows one "No category" chip, which removes it', () => {
+    expect(activeChips({ type: 'EXPENSE', uncategorized: true }, zone)).toEqual(
+      [{ key: 'category', label: 'No category' }]
+    );
+    expect(
+      withoutChip({ type: 'EXPENSE', uncategorized: true }, 'category')
+    ).toEqual({ type: 'EXPENSE' });
+  });
+
+  it('replaces a category and keeps the type', () => {
+    expect(
+      pickNoCategory({ type: 'INCOME', category: 'Salary', search: 'x' })
+    ).toEqual({ type: 'INCOME', search: 'x', uncategorized: true });
+  });
+
+  it('gives way to a picked category, and stays across a type change', () => {
+    expect(pickCategory({ uncategorized: true }, 'Shopping')).toEqual({
+      type: 'EXPENSE',
+      category: 'Shopping',
+    });
+    expect(pickType({ uncategorized: true }, 'INCOME')).toEqual({
+      type: 'INCOME',
+      uncategorized: true,
+    });
+  });
+});
+
+describe('listTotalLine', () => {
+  const totals = {
+    count: 12,
+    currencies: [
+      { currency: 'EUR', expenses: 61.2, income: 2400, count: 10 },
+      { currency: 'UAH', expenses: 120, income: 0, count: 2 },
+    ],
+  };
+
+  it('counts the entries and sums each currency apart', () => {
+    expect(listTotalLine(totals, 12, {})).toBe(
+      '12 entries · −€61.20 · +€2,400.00 · −UAH 120.00'
+    );
+    expect(
+      listTotalLine(
+        {
+          count: 1,
+          currencies: [{ currency: 'EUR', expenses: 5, income: 0, count: 1 }],
+        },
+        1,
+        {}
+      )
+    ).toBe('1 entry · −€5.00');
+  });
+
+  it('says so when the list shows transfers the sums leave out', () => {
+    expect(listTotalLine(totals, 14, {})).toBe(
+      '12 entries, transfers left out · −€61.20 · +€2,400.00 · −UAH 120.00'
+    );
+  });
+
+  it('never claims transfers under a type or "No category", which hide them', () => {
+    // A count read a moment after the sums (a partner's new entry) differs
+    // without any transfer behind it.
+    expect(listTotalLine(totals, 13, { type: 'EXPENSE' })).toBe(
+      '12 entries · −€61.20 · +€2,400.00 · −UAH 120.00'
+    );
+    expect(listTotalLine(totals, 13, { uncategorized: true })).toBe(
+      '12 entries · −€61.20 · +€2,400.00 · −UAH 120.00'
+    );
   });
 });
 

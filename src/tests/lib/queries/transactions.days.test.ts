@@ -79,6 +79,39 @@ describe('transactionListWhere', () => {
     });
   });
 
+  it('lists entries with no category, transfer sides left out', () => {
+    const where = {
+      account: { householdId: 'h1' },
+      type: TransactionType.EXPENSE,
+      OR: [{ category: null }, { category: '' }],
+      ...notTransferSide,
+    };
+    expect(
+      transactionListWhere({
+        householdId: 'h1',
+        type: TransactionType.EXPENSE,
+        uncategorized: true,
+      })
+    ).toEqual(where);
+    // An edited URL with both: no category wins.
+    expect(
+      transactionListWhere({
+        householdId: 'h1',
+        type: TransactionType.EXPENSE,
+        category: 'Shopping',
+        uncategorized: true,
+      })
+    ).toEqual(where);
+    // Without a type too: a side has no category but is not spending.
+    expect(
+      transactionListWhere({ householdId: 'h1', uncategorized: true })
+    ).toEqual({
+      account: { householdId: 'h1' },
+      OR: [{ category: null }, { category: '' }],
+      ...notTransferSide,
+    });
+  });
+
   it('narrows to one account and keeps the household check', () => {
     expect(
       transactionListWhere({ householdId: 'h1', accountId: 'a1' })
