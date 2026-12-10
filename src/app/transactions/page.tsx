@@ -44,6 +44,7 @@ export default async function TransactionsPage({
       page: 1,
       limit: INFINITE_TRANSACTIONS_LIMIT,
       timeZone,
+      withTotals: true,
     }),
     getWeekTotals({ householdId, ...filters, week, timeZone }),
   ]);

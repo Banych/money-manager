@@ -5,6 +5,7 @@ import { formatSignedMoney } from '@/lib/format-money';
 import type { DayTotal } from '@/lib/queries/transactions';
 import { calendarDate, localDay } from '@/lib/time-zone';
 import { transferSideTitle } from '@/lib/transfers/view';
+import type { TransactionTotals } from '@/lib/transactions/totals';
 import { transactionQuerySchema } from '@/lib/validators/transaction.query.validator';
 
 /**
@@ -16,6 +17,8 @@ import { transactionQuerySchema } from '@/lib/validators/transaction.query.valid
 export interface SpendingFilters {
   type?: TransactionType;
   category?: string;
+  /** Entries with no category ("No category"); never set with `category`. */
+  uncategorized?: true;
   /** The account's currency; set only by the monthly report's links. */
   currency?: string;
   from?: Date;
@@ -26,6 +29,7 @@ export interface SpendingFilters {
 const FILTER_KEYS = [
   'type',
   'category',
+  'uncategorized',
   'currency',
   'from',
   'to',
@@ -39,12 +43,16 @@ function clean(filters: SpendingFilters): SpendingFilters {
   ) as SpendingFilters;
 }
 
-/** The filters in a page's search params; a value that does not parse is dropped. */
+/**
+ * The filters in a page's search params; a value that does not parse is
+ * dropped, and so is a category next to `uncategorized` (the server ignores
+ * it, so its chip would lie).
+ */
 export function filtersFromParams(
   params: Record<string, string | undefined>
 ): SpendingFilters {
   const shape = transactionQuerySchema.shape;
-  return clean(
+  const filters = clean(
     Object.fromEntries(
       FILTER_KEYS.map((key) => [
         key,
@@ -54,6 +62,9 @@ export function filtersFromParams(
       ])
     )
   );
+  return filters.uncategorized
+    ? clean({ ...filters, category: undefined })
+    : filters;
 }
 
 /** The filters as a query string, empty when none is set. */
@@ -62,7 +73,10 @@ export function filtersToQuery(filters: SpendingFilters): string {
   for (const key of FILTER_KEYS) {
     const value = filters[key];
     if (value === undefined) continue;
-    params.set(key, value instanceof Date ? value.toISOString() : value);
+    params.set(
+      key,
+      value instanceof Date ? value.toISOString() : value === true ? '1' : value
+    );
   }
   return params.toString();
 }
@@ -83,7 +97,13 @@ export function pickCategory(
     ...filters,
     type: typeOf(category, filters.type) ?? filters.type,
     category,
+    uncategorized: undefined,
   });
+}
+
+/** "No category": the entries without one, under the type already picked. */
+export function pickNoCategory(filters: SpendingFilters): SpendingFilters {
+  return clean({ ...filters, category: undefined, uncategorized: true });
 }
 
 /** Picking a type drops a category it does not have. */
@@ -119,7 +139,9 @@ export function activeChips(
   zone: string
 ): { key: ChipKey; label: string }[] {
   const chips: { key: ChipKey; label: string }[] = [];
-  if (filters.category) {
+  if (filters.uncategorized) {
+    chips.push({ key: 'category', label: 'No category' });
+  } else if (filters.category) {
     chips.push({ key: 'category', label: filters.category });
   }
   const { from, to } = filters;
@@ -148,6 +170,8 @@ export function withoutChip(
 ): SpendingFilters {
   if (key === 'dates')
     return clean({ ...filters, from: undefined, to: undefined });
+  if (key === 'category')
+    return clean({ ...filters, category: undefined, uncategorized: undefined });
   return clean({ ...filters, [key]: undefined });
 }
 
@@ -176,8 +200,10 @@ export function dayLabel(day: string, now: Date, zone: string): string {
     : `${short} ${month} ${day.slice(0, 4)}`;
 }
 
-/** A day header's total: expenses and income per currency, never summed across. */
-export function dayTotalLine(totals: DayTotal[]): string {
+/** Expenses and income per currency, never summed across. */
+function moneyLine(
+  totals: { currency: string; expenses: number; income: number }[]
+): string {
   return totals
     .flatMap((t) => [
       ...(t.expenses > 0
@@ -185,6 +211,27 @@ export function dayTotalLine(totals: DayTotal[]): string {
         : []),
       ...(t.income > 0 ? [formatSignedMoney(t.income, t.currency, 'in')] : []),
     ])
+    .join(' · ');
+}
+
+/** A day header's total: expenses and income per currency, never summed across. */
+export function dayTotalLine(totals: DayTotal[]): string {
+  return moneyLine(totals);
+}
+
+/**
+ * The filtered list's total line: how many entries were summed, then each
+ * currency's money out and in. `listed` is the list's own count; when it is
+ * larger, the list shows transfer sides the sums leave out, and says so.
+ */
+export function listTotalLine(
+  totals: TransactionTotals,
+  listed: number
+): string {
+  const count = `${totals.count} ${totals.count === 1 ? 'entry' : 'entries'}`;
+  const note = listed > totals.count ? ', transfers left out' : '';
+  return [`${count}${note}`, moneyLine(totals.currencies)]
+    .filter(Boolean)
     .join(' · ');
 }
 

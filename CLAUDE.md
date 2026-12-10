@@ -725,7 +725,15 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `src/components/transactions/entry-row.tsx`, shared with Home's latest
   entries and the account page; the day sections are
   `src/components/transactions/day-groups.tsx`, the totals of loaded pages
-  `mergeDayTotals()`.
+  `mergeDayTotals()`. While a filter is set, a line above the days gives
+  the whole filtered list's count and per-currency totals
+  (`listTotalLine()`): page 1 of `getAllTransactions({ withTotals: true })`
+  carries `totals` (`sumTotalsWhere()`, the helper
+  `getTransactionTotals()` uses too), transfer sides left out household-wide
+  as in the day totals; `GET /api/transactions` asks for them except for the
+  account page (`accountId`). "No category" in the category picker is
+  `uncategorized=1`: `category` null or `''`, transfer sides left out
+  (a side has no category), winning over `category` if both arrive.
 - The week strip on top of Spending: one week, Monday to Sunday in the
   phone's zone (`weekStart()`, `weekRange()` in `src/lib/time-zone.ts`),
   from `getWeekTotals()` (`src/lib/queries/transactions.ts`: one read of
@@ -839,9 +847,10 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   list's `where` for those dates, summed in `Decimal` by
   `sumCategoryGroupsByCurrency()` in `src/lib/transactions/totals.ts`), run
   once per trend month plus once for the same-day comparison. Each
-  named category links to `/transactions` with the same type, category,
-  currency and dates (`reportListHref()`, `src/lib/report-link.ts`), so its
-  total equals that list's sum. The list's `currency` filter (the account's)
+  category row, "No category" included (as `uncategorized=1`), links to
+  `/transactions` with the same type, category, currency and dates
+  (`reportListHref()`, `src/lib/report-link.ts`), so its total equals that
+  list's total line. The list's `currency` filter (the account's)
   exists for these links only: `getAllTransactions()` and
   `GET /api/transactions` apply it; Spending shows it as a removable
   "EUR only" chip, with no control to set it.

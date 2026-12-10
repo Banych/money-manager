@@ -35,11 +35,13 @@ export async function GET(req: NextRequest) {
     }
 
     // The phone's zone (the `tz` cookie, checked) splits the days whose
-    // totals the Spending list shows.
+    // totals the Spending list shows. Its total line reads `totals`; the
+    // account page (`accountId`) shows none, so it is not summed there.
     const result = await getAllTransactions({
       ...parsed.data,
       householdId: session.user.householdId,
       timeZone: await getRequestTimeZone(),
+      withTotals: !parsed.data.accountId,
     });
 
     return NextResponse.json(result);

@@ -22,6 +22,12 @@ describe('infiniteListKey', () => {
     ).not.toEqual(infiniteListKey({ limit: 20, timeZone: 'America/New_York' }));
   });
 
+  it('keeps the "No category" list apart from the whole list', () => {
+    expect(infiniteListKey({ limit: 20, uncategorized: true })).not.toEqual(
+      infiniteListKey({ limit: 20 })
+    );
+  });
+
   it('sits under the lists() prefix, so mutations refetch it', () => {
     const key = infiniteListKey({ limit: 20, accountId: 'a1' });
     expect(key.slice(0, transactionsKeys.lists().length)).toEqual([
