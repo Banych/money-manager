@@ -42,8 +42,12 @@ describe('checkConnectionString', () => {
     expect(!result.ok && result.error).toMatch(/postgres:\/\//);
   });
 
-  it('refuses a pooled string', () => {
-    const result = check(LIVE.replace('db.prisma.io', 'pooled.db.prisma.io'));
+  it.each([
+    'pooled.db.prisma.io',
+    'POOLED.db.prisma.io',
+    'Pooled.DB.prisma.io',
+  ])('refuses a pooled string (host %s)', (host) => {
+    const result = check(LIVE.replace('db.prisma.io', host));
     expect(result.ok).toBe(false);
     expect(!result.ok && result.error).toMatch(/pooled/);
   });

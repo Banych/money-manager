@@ -32,7 +32,8 @@ export function checkConnectionString(
   }
   let host: string;
   try {
-    host = new URL(url).hostname;
+    // A postgres: URL keeps the host's case as written; DNS ignores it.
+    host = new URL(url).hostname.toLowerCase();
   } catch {
     return { ok: false, error: 'That postgres:// string does not parse.' };
   }
