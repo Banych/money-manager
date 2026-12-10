@@ -316,7 +316,7 @@ Paths are relative to the repository root.
   `src/lib/account-currency.ts`). The edit pages read
   `getAccountForEdit()` (`src/lib/queries/accounts.ts`) and show the
   currency as fixed text then. The forms' list is `currencyOptions()`
-  (PLN and UAH included; an account's unlisted currency first, so the select
+  (PLN, UAH and RUB included; an account's unlisted currency first, so the select
   is never blank).
 - Money (`src/lib/money.ts`): money columns are `DECIMAL(14,2)` and read as
   `Prisma.Decimal`; server arithmetic stays in `Decimal` (`.plus`,

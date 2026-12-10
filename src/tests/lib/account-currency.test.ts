@@ -8,22 +8,23 @@ import {
 import { formatMoney } from '@/lib/format-money';
 
 describe('currencyOptions', () => {
-  it('offers EUR, USD, PLN, UAH, GBP and JPY', () =>
+  it('offers EUR, USD, PLN, UAH, RUB, GBP and JPY', () =>
     expect(currencyOptions().map((o) => o.code)).toEqual([
       'EUR',
       'USD',
       'PLN',
       'UAH',
+      'RUB',
       'GBP',
       'JPY',
     ]));
 
-  it('labels PLN and UAH with their signs', () =>
+  it('labels PLN, UAH and RUB with their signs', () =>
     expect(
       currencyOptions()
-        .filter((o) => ['PLN', 'UAH'].includes(o.code))
+        .filter((o) => ['PLN', 'UAH', 'RUB'].includes(o.code))
         .map((o) => o.label)
-    ).toEqual(['PLN (zł)', 'UAH (₴)']));
+    ).toEqual(['PLN (zł)', 'UAH (₴)', 'RUB (₽)']));
 
   it('keeps a listed account currency once', () =>
     expect(currencyOptions('UAH').filter((o) => o.code === 'UAH')).toHaveLength(
@@ -50,5 +51,6 @@ describe('the currency rule', () => {
   it('leaves the shown symbols alone', () => {
     expect(formatMoney(5210.01, 'PLN')).toBe('PLN 5,210.01');
     expect(formatMoney(19014.7, 'UAH')).toBe('UAH 19,014.70');
+    expect(formatMoney(23654.12, 'RUB')).toBe('RUB 23,654.12');
   });
 });
