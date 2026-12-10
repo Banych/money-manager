@@ -17,7 +17,7 @@ import {
   undoTripRequest,
   updateReceiptLine,
 } from '@/lib/shopping/client';
-import { enqueue } from '@/lib/shopping/offline-queue';
+import { enqueue, onlyQueued } from '@/lib/shopping/offline-queue';
 import { shouldQueue } from '@/lib/shopping/offline-sync';
 import { retryShoppingChange } from '@/lib/shopping/query-sync';
 import { queueStore } from '@/lib/shopping/queue-store';
@@ -106,6 +106,7 @@ export function useFinishTrip(userId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: [...shoppingKeys.all, 'finish'],
+    meta: { onlyQueued: onlyQueued.finish },
     networkMode: 'always',
     retry: retryShoppingChange,
     mutationFn: async ({

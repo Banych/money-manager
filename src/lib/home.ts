@@ -1,3 +1,4 @@
+import type { OnlyQueued } from '@/lib/change-count';
 import { categoryColor } from '@/lib/colors';
 import { formatMoney } from '@/lib/format-money';
 import { calendarDate } from '@/lib/time-zone';
@@ -116,12 +117,29 @@ export function refreshOnArrival(
   return changedSinceRender && pathname === page;
 }
 
-/** A mutation cache event after which Home renders again. */
+/**
+ * A mutation cache event after which Home renders again: a success, unless
+ * its `meta.onlyQueued` says the change only waits in the offline queue.
+ */
 export function isSuccessfulMutation(event: {
   type: string;
-  action?: { type: string };
+  action?: { type: string; data?: unknown };
+  mutation?: {
+    options: { meta?: Record<string, unknown> };
+    state: { variables?: unknown };
+  };
 }): boolean {
-  return event.type === 'updated' && event.action?.type === 'success';
+  if (event.type !== 'updated' || event.action?.type !== 'success') {
+    return false;
+  }
+  const onlyQueued = event.mutation?.options.meta?.onlyQueued;
+  return !(
+    typeof onlyQueued === 'function' &&
+    (onlyQueued as OnlyQueued)(
+      event.action.data,
+      event.mutation?.state.variables
+    )
+  );
 }
 
 /**

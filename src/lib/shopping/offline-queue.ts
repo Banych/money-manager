@@ -1,3 +1,4 @@
+import type { OnlyQueued } from '@/lib/change-count';
 import type { ShoppingListItemJson } from '@/lib/queries/shopping';
 import type {
   CreateListItemInput,
@@ -94,9 +95,13 @@ export function clearQueues(
   }
 }
 
-/** Changes still waiting or failed, over every user's queue in `storage`. */
+/**
+ * Changes still waiting or failed, over every user's queue in `storage`,
+ * leaving out the users `skip` names (their queue is counted elsewhere).
+ */
 export function waitingChanges(
-  storage: (ReadableStorage & Pick<Storage, 'length' | 'key'>) | null
+  storage: (ReadableStorage & Pick<Storage, 'length' | 'key'>) | null,
+  skip: (userId: string) => boolean = () => false
 ): number {
   if (!storage) return 0;
   const prefix = queueKey('');
@@ -105,7 +110,9 @@ export function waitingChanges(
     for (let i = 0; i < storage.length; i += 1) {
       const key = storage.key(i);
       if (!key?.startsWith(prefix)) continue;
-      const state = loadQueue(storage, key.slice(prefix.length));
+      const userId = key.slice(prefix.length);
+      if (skip(userId)) continue;
+      const state = loadQueue(storage, userId);
       count += state.changes.length + state.failed.length;
     }
   } catch {
@@ -113,6 +120,33 @@ export function waitingChanges(
   }
   return count;
 }
+
+/**
+ * The mutations that can answer "queued" (`meta.onlyQueued`): an add that
+ * answered `null`, a finish that answered `id: null`, a line tick that
+ * saved no row (each queued or refused). A line tick that sent some rows
+ * saved those.
+ */
+export const onlyQueued = {
+  add: (data) => data === null,
+  finish: (data) =>
+    typeof data === 'object' && data !== null && 'id' in data
+      ? data.id === null
+      : false,
+  lineTick: (data, variables) => {
+    const answer = data as
+      | { queued?: unknown[]; refused?: unknown[] }
+      | undefined;
+    const ids = (variables as { ids?: unknown[] } | undefined)?.ids;
+    return (
+      Array.isArray(answer?.queued) &&
+      Array.isArray(answer.refused) &&
+      Array.isArray(ids) &&
+      ids.length > 0 &&
+      answer.queued.length + answer.refused.length === ids.length
+    );
+  },
+} satisfies Record<string, OnlyQueued>;
 
 const LOCAL_PREFIX = 'local:';
 
