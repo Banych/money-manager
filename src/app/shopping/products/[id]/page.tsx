@@ -29,12 +29,12 @@ export default async function ProductPricesPage({
     <div className="container mx-auto max-w-2xl px-4 py-6">
       <Link
         href={`/shopping/kinds/${product.kind.id}`}
-        className="text-muted-foreground text-sm"
+        className="text-sm text-muted-foreground"
       >
         ← {product.kind.name}
       </Link>
       <PageHeading className="mt-2">{productLabel(product)}</PageHeading>
-      <p className="text-muted-foreground mb-4 text-sm">{product.kind.name}</p>
+      <p className="mb-4 text-sm text-muted-foreground">{product.kind.name}</p>
 
       <ProductTagsEditor
         productId={product.id}
@@ -42,9 +42,9 @@ export default async function ProductPricesPage({
       />
 
       {rows.length === 0 ? (
-        <p className="text-muted-foreground mt-4">No prices yet.</p>
+        <p className="mt-4 text-muted-foreground">No prices yet.</p>
       ) : (
-        <ul className="bg-card mt-4 divide-y rounded-lg border">
+        <ul className="mt-4 divide-y rounded-lg border bg-card">
           {rows.map((row) => (
             <li key={row.lineId}>
               <Link
@@ -52,10 +52,10 @@ export default async function ProductPricesPage({
                 className="flex min-h-14 items-center gap-3 px-3 py-2"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="text-foreground block font-medium">
+                  <span className="block font-medium text-foreground">
                     {row.shopName}
                   </span>
-                  <span className="text-muted-foreground text-sm">
+                  <span className="text-sm text-muted-foreground">
                     {formatShort(row.date)}
                     {formatQuantity(row.quantity, row.unit) &&
                       ` · ${formatQuantity(row.quantity, row.unit)}`}
@@ -63,13 +63,13 @@ export default async function ProductPricesPage({
                   </span>
                 </span>
                 <span className="text-right">
-                  <span className="text-foreground block font-medium">
+                  <span className="block font-medium text-foreground">
                     {row.currency
                       ? formatMoney(row.price, row.currency)
                       : row.price.toFixed(2)}
                   </span>
                   {row.unitPrice && row.currency && (
-                    <span className="text-muted-foreground text-sm">
+                    <span className="text-sm text-muted-foreground">
                       {formatUnitPrice(row.unitPrice, row.currency)}
                     </span>
                   )}

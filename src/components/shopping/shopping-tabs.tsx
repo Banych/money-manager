@@ -33,9 +33,9 @@ export default function ShoppingTabs({
               href={tab.href}
               aria-current={tab.key === current ? 'page' : undefined}
               className={cn(
-                'focus-visible:outline-ring flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2',
+                'flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                 tab.key === current
-                  ? 'bg-foreground text-background border-foreground'
+                  ? 'border-foreground bg-foreground text-background'
                   : 'bg-card text-foreground'
               )}
             >

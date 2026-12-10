@@ -29,7 +29,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
           <button
             type="button"
             onClick={reset}
-            className="bg-primary text-primary-foreground rounded-md px-4 py-2"
+            className="rounded-md bg-primary px-4 py-2 text-primary-foreground"
           >
             Try again
           </button>

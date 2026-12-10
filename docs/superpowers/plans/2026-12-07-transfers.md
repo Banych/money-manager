@@ -83,7 +83,7 @@ the migration (run on `prod` before A1 merges); **A2**, Tasks 5–8 on
 - Produces: `model Transfer { id String @id @default(cuid()); householdId
 String; household Household @relation(onDelete: Cascade); userId String;
 user User @relation(onDelete: Cascade); outId String? @unique; outSide
-  Transaction? @relation("TransferOut", fields: [outId], references: [id],
+Transaction? @relation("TransferOut", fields: [outId], references: [id],
 onDelete: SetNull); inId String? @unique; inSide Transaction?
 @relation("TransferIn", …, onDelete: SetNull); createdAt DateTime
 @default(now()); @@index([householdId]) }`; `Transaction.transferOut
@@ -246,7 +246,7 @@ otherAccountName: 'Savings' }` for an out side, `'in'` with the out
 
   - `createTransferValidator`: `{ fromAccountId: string; toAccountId:
 string; amount: amountSchema; receivedAmount?: amountSchema; date:
-    pastTransactionDate; description?: string (≤ 200, '' → undefined) }`,
+pastTransactionDate; description?: string (≤ 200, '' → undefined) }`,
     refusing equal account ids ("Pick two different accounts").
   - `editTransferValidator`: all optional `amount`, `receivedAmount`,
     `date`, `description` (`''`/`null` → null).

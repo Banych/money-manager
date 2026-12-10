@@ -110,12 +110,12 @@ export default function BalanceCheck({
   return (
     <section
       aria-labelledby="bank-check"
-      className="bg-card text-card-foreground flex flex-col gap-3 rounded-2xl p-4"
+      className="flex flex-col gap-3 rounded-2xl bg-card p-4 text-card-foreground"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2
           id="bank-check"
-          className="text-muted-foreground text-sm"
+          className="text-sm text-muted-foreground"
         >
           Bank check
         </h2>
@@ -204,7 +204,7 @@ export default function BalanceCheck({
               {record.isPending ? 'Saving…' : 'Save'}
             </Button>
           </div>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-xs text-muted-foreground">
             A minus for money owed, as on a credit card.
           </p>
         </form>
@@ -225,7 +225,7 @@ export default function BalanceCheck({
         <p
           id={`${fieldId}-error`}
           role="alert"
-          className="text-destructive text-sm"
+          className="text-sm text-destructive"
         >
           {error}
         </p>
@@ -233,7 +233,7 @@ export default function BalanceCheck({
 
       {checks.length > 0 && (
         <div className="flex flex-col gap-1">
-          <h3 className="text-muted-foreground text-xs">Recent checks</h3>
+          <h3 className="text-xs text-muted-foreground">Recent checks</h3>
           <ul className="flex flex-col divide-y">
             {checks.map((check) => (
               <li

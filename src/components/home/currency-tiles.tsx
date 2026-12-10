@@ -19,7 +19,7 @@ export default function CurrencyTiles({
         className={`${tile} font-semibold`}
       >
         Add an account
-        <span className="text-muted-foreground text-sm font-normal">
+        <span className="text-sm font-normal text-muted-foreground">
           Balances per currency show here
         </span>
       </Link>
@@ -35,7 +35,7 @@ export default function CurrencyTiles({
               href="/accounts"
               className={tile}
             >
-              <span className="text-muted-foreground text-xs">
+              <span className="text-xs text-muted-foreground">
                 {currency} · {count} {count === 1 ? 'account' : 'accounts'}
               </span>
               <span

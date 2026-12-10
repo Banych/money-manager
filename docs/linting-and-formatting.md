@@ -1,557 +1,105 @@
-# Linting and Code Formatting Configuration Guide
+# Linting and formatting
 
-This document provides a comprehensive guide to set up linting, code formatting, and pre-commit hooks for a Next.js project using ESLint, Prettier, Husky, and lint-staged.
+How this repository lints, formats and type-checks, and the traps found along
+the way. The config files are the source of truth: this page points at them
+and explains them rather than copying them, since copies here went stale
+(until 2026-12-10 this page showed `semi: false`, no Tailwind plugin and an
+old ESLint config).
 
-## Table of Contents
+## The pieces
 
-1. [Overview](#overview)
-2. [Dependencies](#dependencies)
-3. [ESLint Configuration](#eslint-configuration)
-4. [Prettier Configuration](#prettier-configuration)
-5. [TypeScript Configuration](#typescript-configuration)
-6. [Husky and lint-staged Setup](#husky-and-lint-staged-setup)
-7. [Package.json Scripts](#packagejson-scripts)
-8. [VS Code Integration](#vs-code-integration)
-9. [Migration Checklist](#migration-checklist)
-10. [Troubleshooting](#troubleshooting)
+| Tool                                          | Config                                               | Run it with                        |
+| --------------------------------------------- | ---------------------------------------------------- | ---------------------------------- |
+| ESLint 9 (flat config)                        | `eslint.config.mjs`                                  | `yarn lint`, `yarn lint:fix`       |
+| Prettier 3 with `prettier-plugin-tailwindcss` | `.prettierrc`, `.prettierignore`                     | `yarn format`, `yarn format:check` |
+| TypeScript                                    | `tsconfig.json`                                      | `yarn type-check`                  |
+| Husky and lint-staged                         | `.husky/pre-commit`, `lint-staged` in `package.json` | every `git commit`                 |
 
-## Overview
+Versions are whatever `package.json` and `yarn.lock` hold. `yarn validate`
+chains lint, the formatting check and the type check; run the three on their
+own, in parallel, when you want each one's result.
 
-This configuration provides:
+## ESLint
 
-- **ESLint**: Code linting for JavaScript/TypeScript with Next.js specific rules
-- **Prettier**: Code formatting with consistent style
-- **Husky**: Git hooks for automated quality checks
-- **lint-staged**: Run linters only on staged files for performance
-- **TypeScript**: Type checking integration
+`eslint.config.mjs` wraps the classic configs in `FlatCompat`:
+`eslint:recommended`, `plugin:@next/next/recommended`,
+`next/core-web-vitals`, `next/typescript`, `plugin:react/recommended` and
+`plugin:react-hooks/recommended`, then `eslint-config-prettier` (last, so it
+turns off every formatting rule), then the project's own rules:
 
-## Dependencies
+- `no-console` is a warning, not an error (two `console.error` calls in route
+  and page error paths show as warnings).
+- Unused variables are errors unless they start with `_`.
+- `no-explicit-any` is a warning; `no-img-element` and
+  `no-html-link-for-pages` are errors.
 
-### Production Dependencies
+It ignores `src/generated/` (the Prisma client), build output and the
+`*.config.*` files. `eslint-plugin-css`, `eslint-plugin-prettier` and
+`eslint-plugin-react-refresh` are installed but not loaded, so bumping them
+cannot change lint results.
 
-```json
-{
-  "dependencies": {
-    // Core Next.js and React dependencies are assumed to be present
-  }
-}
-```
+`yarn lint` is `next lint`, which lints `src/` (not `e2e/` or
+`scripts/`). `next lint` is deprecated since Next.js 15.5 and removed in 16;
+switch `lint` and `lint:fix` to `eslint .` before upgrading to 16.
 
-### Development Dependencies
+## Prettier
 
-```json
-{
-  "devDependencies": {
-    "@eslint/eslintrc": "^3.3.1",
-    "@types/node": "^20",
-    "@types/react": "19.1.2",
-    "@types/react-dom": "19.1.2",
-    "eslint": "^9.25.1",
-    "eslint-config-next": "15.5.29",
-    "eslint-config-prettier": "^10.1.2",
-    "eslint-plugin-react": "^7.37.5",
-    "husky": "^9.1.7",
-    "lint-staged": "^16.1.2",
-    "prettier": "^3.5.0",
-    "typescript": "^5",
-    "typescript-eslint": "^8.24.0"
-  }
-}
-```
+`.prettierrc`: single quotes, semicolons, trailing commas where ES5 allows
+them, 2 spaces, 80 columns, LF line endings, one JSX attribute per line, and
+the Tailwind plugin.
 
-### Installation Command
+- **Tailwind class order:** `prettier-plugin-tailwindcss` sorts the classes in
+  `className` attributes. Tailwind v4 has no `tailwind.config`, so
+  `tailwindStylesheet` points the plugin at `src/app/globals.css`, the CSS
+  entry with the theme. Without it, the theme's own classes (`bg-shopping`,
+  `text-link`) sort as unknown and go first. Strings passed to `cn()` or
+  `cva()` are not sorted (no `tailwindFunctions` is set).
+- **Bumping the plugin:** plugin 0.8 crashed on prettier 3.5 ("e.charAt is not
+  a function"), so the plugin and prettier move together. A bump that changes
+  the sort order needs `yarn format` over the tree in the same PR, or CI's
+  formatting check fails. Keep the bump, prettier's own reformat and the class
+  re-sort in separate commits (PR 203 did, 2026-12-10).
+- `.prettierignore` skips build output, `src/generated/`, env files, the
+  worktrees under `.claude/worktrees/` and the end-to-end run output.
 
-```bash
-# Using yarn
-yarn add -D @eslint/eslintrc eslint eslint-config-next eslint-config-prettier eslint-plugin-react husky lint-staged prettier typescript typescript-eslint
+## Pre-commit hook
 
-# Using npm
-npm install --save-dev @eslint/eslintrc eslint eslint-config-next eslint-config-prettier eslint-plugin-react husky lint-staged prettier typescript typescript-eslint
+`.husky/pre-commit` runs `yarn lint-staged`. lint-staged then runs, on the
+staged files only:
 
-# Using pnpm
-pnpm add -D @eslint/eslintrc eslint eslint-config-next eslint-config-prettier eslint-plugin-react husky lint-staged prettier typescript typescript-eslint
-```
+- `*.{js,jsx,ts,tsx}`: `yarn eslint --fix`, then `yarn prettier --write`;
+- `*.{json,css,scss,md}`: `yarn prettier --write`.
 
-## ESLint Configuration
-
-### File: `eslint.config.mjs`
-
-```javascript
-import { FlatCompat } from '@eslint/eslintrc';
-import eslintConfigPrettier from 'eslint-config-prettier';
-import { dirname } from 'path';
-import { fileURLToPath } from 'url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-
-const compat = new FlatCompat({
-  baseDirectory: __dirname,
-});
-
-/** @type {import('eslint').Linter.Config[]} */
-const config = [
-  // Extend recommended configs
-  ...compat.extends(
-    'next/core-web-vitals', // Next.js rules
-    'next/typescript', // Next.js TypeScript rules
-    'plugin:react/recommended', // React best practices
-    'plugin:react-hooks/recommended', // React hooks rules
-    'plugin:@typescript-eslint/recommended' // TypeScript rules
-  ),
-
-  // Disable ESLint formatting rules that conflict with Prettier
-  eslintConfigPrettier,
-
-  {
-    // File patterns and ignores
-    ignores: [
-      'node_modules/**/*',
-      '.next/**/*',
-      'out/**/*',
-      'generated/**/*', // Prisma generated files
-      '*.config.js', // Config files
-      '*.config.mjs',
-    ],
-    files: ['**/*.{js,jsx,ts,tsx}'],
-
-    rules: {
-      // React rules
-      'react/react-in-jsx-scope': 'off', // Not needed in Next.js 13+
-      'react/prop-types': 'off', // Using TypeScript for prop validation
-
-      // TypeScript rules
-      '@typescript-eslint/no-unused-vars': [
-        'error',
-        {
-          argsIgnorePattern: '^_',
-          varsIgnorePattern: '^_',
-        },
-      ],
-      '@typescript-eslint/no-explicit-any': 'warn',
-
-      // General rules
-      'prefer-const': 'error',
-      'no-var': 'error',
-      'no-console': 'error',
-      'no-debugger': 'error',
-
-      // Import rules
-      'no-duplicate-imports': 'error',
-
-      // Next.js specific
-      '@next/next/no-img-element': 'error',
-    },
-  },
-];
-
-export default config;
-```
-
-### Key Features of This ESLint Configuration
-
-1. **Modern Flat Config**: Uses ESLint 9+ flat configuration format
-2. **Next.js Integration**: Includes Next.js specific rules and TypeScript support
-3. **React Best Practices**: Enforces React and React Hooks best practices
-4. **TypeScript Support**: Full TypeScript linting with proper type checking
-5. **Prettier Integration**: Disables formatting rules that conflict with Prettier
-6. **Custom Rules**: Tailored rules for code quality and consistency
-
-## Prettier Configuration
-
-### File: `.prettierrc`
-
-```json
-{
-  "trailingComma": "es5",
-  "tabWidth": 2,
-  "semi": false,
-  "singleQuote": true,
-  "endOfLine": "lf"
-}
-```
-
-### File: `.prettierignore`
-
-```ignore
-# Dependencies
-node_modules/
-
-# Build outputs
-.next/
-out/
-dist/
-build/
-
-# Generated files
-generated/
-
-# Logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# Runtime data
-pids
-*.pid
-*.seed
-
-# Coverage directory used by tools like istanbul
-coverage/
-
-# Package lock files (keep yarn.lock, ignore others)
-package-lock.json
-
-# Environment files
-.env*
-
-# IDE files
-.vscode/settings.json
-.idea/
-
-# OS files
-.DS_Store
-Thumbs.db
-```
-
-### Prettier Configuration Explained
-
-- **trailingComma**: "es5" - Adds trailing commas where valid in ES5
-- **tabWidth**: 2 - Uses 2 spaces for indentation
-- **semi**: false - No semicolons at the end of statements
-- **singleQuote**: true - Uses single quotes instead of double quotes
-- **endOfLine**: "lf" - Uses LF line endings for cross-platform compatibility
-
-## TypeScript Configuration
-
-### File: `tsconfig.json`
-
-```json
-{
-  "compilerOptions": {
-    "target": "es5",
-    "lib": ["dom", "dom.iterable", "esnext"],
-    "allowJs": true,
-    "skipLibCheck": true,
-    "strict": true,
-    "forceConsistentCasingInFileNames": true,
-    "noEmit": true,
-    "esModuleInterop": true,
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "resolveJsonModule": true,
-    "isolatedModules": true,
-    "jsx": "preserve",
-    "incremental": true,
-    "plugins": [
-      {
-        "name": "next"
-      }
-    ],
-    "paths": {
-      "@/*": ["./*"],
-      "@types/*": ["./types/*"]
-    }
-  },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
-  "exclude": ["node_modules"]
-}
-```
-
-## Husky and lint-staged Setup
-
-### 1. Initialize Husky
-
-```bash
-# After installing husky as dev dependency
-npx husky init
-```
-
-### 2. File: `.husky/pre-commit`
-
-```bash
-#!/usr/bin/env sh
-. "$(dirname -- "$0")/_/husky.sh"
-
-yarn lint-staged
-```
-
-### 3. lint-staged Configuration in `package.json`
-
-```json
-{
-  "lint-staged": {
-    "*.{js,jsx,ts,tsx}": ["yarn eslint --fix", "yarn prettier --write"],
-    "*.{json,css,scss,md}": ["yarn prettier --write"]
-  }
-}
-```
-
-The commands go through `yarn` so that a commit in a git worktree runs the
+The commands start with `yarn` so that a commit in a git worktree runs the
 worktree's own ESLint and Prettier. Worktrees live inside the main checkout,
-and lint-staged would otherwise find the main checkout's binaries first.
+and without `yarn` lint-staged finds the main checkout's binaries first: the
+`@rushstack/eslint-patch` that `eslint-config-next` loads then fails with "the
+calling module was not recognized". For the same reason, don't add
+`package.json` scripts named `eslint` or `prettier`: `yarn eslint` would run
+the script instead of the tool.
 
-### What This Setup Does
+## VS Code
 
-1. **Pre-commit Hook**: Runs automatically before each commit
-2. **Staged Files Only**: Only processes files that are staged for commit (performance)
-3. **Auto-fix**: Automatically fixes ESLint errors where possible
-4. **Format**: Formats code with Prettier
-5. **Multiple File Types**: Handles JS/TS files with linting and all supported files with formatting
+`.vscode/settings.json` (committed) formats on save with Prettier, runs
+ESLint's fixes and organises imports on save. `.vscode/extensions.json`
+recommends the Prettier, ESLint and TypeScript extensions.
 
-## Package.json Scripts
-
-```json
-{
-  "scripts": {
-    "dev": "next dev --turbopack",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint",
-    "lint:fix": "next lint --fix",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "type-check": "tsc --noEmit",
-    "validate": "yarn lint && yarn format:check && yarn type-check"
-  }
-}
-```
-
-### Script Explanations
-
-- **lint**: Runs ESLint on the project. `next lint` is deprecated since
-  Next.js 15.5 and removed in 16; switch `lint` and `lint:fix` to `eslint .`
-  before upgrading to 16.
-- **lint:fix**: Runs ESLint and automatically fixes issues
-- **format**: Formats all files with Prettier
-- **format:check**: Checks if files are formatted correctly
-- **type-check**: Runs TypeScript compiler without emitting files
-- **validate**: Runs all quality checks (use in CI/CD)
-
-## VS Code Integration
-
-### File: `.vscode/settings.json`
-
-```json
-{
-  "editor.defaultFormatter": "esbenp.prettier-vscode",
-  "editor.formatOnSave": true,
-  "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": "explicit"
-  },
-  "eslint.validate": [
-    "javascript",
-    "javascriptreact",
-    "typescript",
-    "typescriptreact"
-  ],
-  "typescript.preferences.importModuleSpecifier": "relative"
-}
-```
-
-### Required VS Code Extensions
-
-```json
-{
-  "recommendations": [
-    "esbenp.prettier-vscode",
-    "dbaeumer.vscode-eslint",
-    "ms-vscode.vscode-typescript-next"
-  ]
-}
-```
-
-### File: `.vscode/extensions.json`
-
-```json
-{
-  "recommendations": [
-    "esbenp.prettier-vscode",
-    "dbaeumer.vscode-eslint",
-    "ms-vscode.vscode-typescript-next"
-  ]
-}
-```
-
-## Migration Checklist
-
-### Step 1: Install Dependencies
-
-```bash
-# Choose your package manager
-yarn add -D @eslint/eslintrc eslint eslint-config-next eslint-config-prettier eslint-plugin-react husky lint-staged prettier typescript typescript-eslint
-```
-
-### Step 2: Copy Configuration Files
-
-- [ ] `eslint.config.mjs`
-- [ ] `.prettierrc`
-- [ ] `.prettierignore`
-- [ ] `tsconfig.json` (modify paths as needed)
-
-### Step 3: Update package.json
-
-- [ ] Add scripts section
-- [ ] Add lint-staged configuration
-- [ ] Verify dependencies are installed
-
-### Step 4: Initialize Husky
-
-```bash
-npx husky init
-```
-
-### Step 5: Set up Pre-commit Hook
-
-- [ ] Create `.husky/pre-commit` file
-- [ ] Make it executable: `chmod +x .husky/pre-commit`
-
-### Step 6: VS Code Setup (Optional)
-
-- [ ] Create `.vscode/settings.json`
-- [ ] Create `.vscode/extensions.json`
-- [ ] Install recommended extensions
-
-### Step 7: Test the Setup
-
-```bash
-# Test linting
-yarn lint
-
-# Test formatting
-yarn format:check
-
-# Test type checking
-yarn type-check
-
-# Test all together
-yarn validate
-
-# Test pre-commit hook
-git add .
-git commit -m "test commit"
-```
-
-## Troubleshooting
-
-### Common Issues
-
-#### 1. ESLint Flat Config Not Working
-
-**Problem**: ESLint not recognizing flat config format
-**Solution**: Ensure you're using ESLint 9+ and the config file is named `eslint.config.mjs`
-
-#### 2. Prettier and ESLint Conflicts
-
-**Problem**: Formatting rules conflict between ESLint and Prettier
-**Solution**: Ensure `eslint-config-prettier` is included and is the last config in the extends array
-
-#### 3. Husky Hooks Not Running
-
-**Problem**: Pre-commit hooks are not executing
-**Solution**:
-
-- Ensure Husky is initialized: `npx husky init`
-- Check file permissions: `chmod +x .husky/pre-commit`
-- Verify Git hooks are enabled: `git config core.hooksPath .husky`
-
-#### 4. lint-staged Not Finding Files
-
-**Problem**: lint-staged reports no files to process
-**Solution**: Ensure files are staged (`git add`) before committing
-
-#### 5. TypeScript Path Mapping Issues
-
-**Problem**: Import paths not resolving correctly
-**Solution**: Adjust `paths` in `tsconfig.json` to match your project structure
-
-### Debug Commands
-
-```bash
-# Check ESLint configuration
-npx eslint --print-config src/index.tsx
-
-# Check Prettier configuration
-npx prettier --check --debug-check src/
-
-# Test lint-staged manually
-npx lint-staged
-
-# Check TypeScript configuration
-npx tsc --showConfig
-```
-
-## Advanced Customization
-
-### Adding Custom ESLint Rules
-
-```javascript
-// In eslint.config.mjs
-rules: {
-  // Add custom rules here
-  'custom-rule-name': 'error',
-
-  // Project-specific rules
-  'no-restricted-imports': [
-    'error',
-    {
-      'patterns': ['../../../*'] // Prevent deep relative imports
-    }
-  ]
-}
-```
-
-### Custom Prettier Configuration
-
-```json
-{
-  "trailingComma": "es5",
-  "tabWidth": 2,
-  "semi": false,
-  "singleQuote": true,
-  "endOfLine": "lf",
-  "printWidth": 80,
-  "bracketSpacing": true,
-  "bracketSameLine": false,
-  "arrowParens": "always"
-}
-```
-
-### Multiple Git Hooks
-
-```bash
-# .husky/pre-commit
-#!/usr/bin/env sh
-. "$(dirname -- "$0")/_/husky.sh"
-
-yarn type-check
-yarn lint-staged
-
-# .husky/commit-msg
-#!/usr/bin/env sh
-. "$(dirname -- "$0")/_/husky.sh"
-
-npx commitlint --edit $1
-```
-
-## CI/CD Integration
-
-### GitHub Actions
+## CI
 
 The workflow is `.github/workflows/code-quality.yml`; read it there rather
 than from a copy here. Its `quality` job runs on pushes to `master` and on PRs
 into it, with the Node version from `.nvmrc`, and runs the type check, ESLint,
 the Prettier check, the unit tests and `yarn build`.
 
-## Conclusion
+## Troubleshooting
 
-This configuration provides a robust foundation for code quality in Next.js projects. It ensures:
-
-- **Consistent Code Style**: Through Prettier formatting
-- **Code Quality**: Through ESLint rules and TypeScript checking
-- **Automated Quality Checks**: Through Husky pre-commit hooks
-- **Performance**: Through lint-staged processing only changed files
-- **IDE Integration**: Through VS Code settings and extensions
-
-The setup is designed to be developer-friendly while maintaining high code quality standards across the entire project lifecycle.
+- **The hook does nothing:** `git config core.hooksPath` should print
+  `.husky/_` (`yarn install` sets it through the `prepare` script).
+- **ESLint fails in a worktree with "the calling module was not
+  recognized":** the worktree has no `node_modules` of its own, or a command
+  ran without `yarn`. See "Pre-commit hook".
+- **`format:check` fails right after a dependency bump:** the new Prettier or
+  plugin formats differently; run `yarn format` and commit the result on its
+  own.
+- **What config applies to a file:** `yarn eslint --print-config <file>` and
+  `yarn prettier --find-config-path <file>`.

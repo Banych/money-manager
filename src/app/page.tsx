@@ -16,13 +16,13 @@ export default function Home() {
   return (
     <>
       <AuthRedirect />
-      <div className="bg-background min-h-screen px-4 py-12 sm:px-6 lg:px-8">
+      <div className="min-h-screen bg-background px-4 py-12 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-4xl">
           <div className="mb-8 text-center">
-            <h1 className="text-foreground mb-4 text-4xl font-bold">
+            <h1 className="mb-4 text-4xl font-bold text-foreground">
               Money Manager App
             </h1>
-            <p className="text-muted-foreground mb-8 text-lg">
+            <p className="mb-8 text-lg text-muted-foreground">
               Take control of your finances with our comprehensive money
               management tools
             </p>
@@ -39,7 +39,7 @@ export default function Home() {
             <Card className="transition-shadow hover:shadow-lg">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Wallet className="text-link h-5 w-5" />
+                  <Wallet className="h-5 w-5 text-link" />
                   Financial Accounts
                 </CardTitle>
                 <CardDescription>
@@ -60,7 +60,7 @@ export default function Home() {
             <Card className="transition-shadow hover:shadow-lg">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Receipt className="text-income h-5 w-5" />
+                  <Receipt className="h-5 w-5 text-income" />
                   Expenses & Income
                 </CardTitle>
                 <CardDescription>
@@ -81,7 +81,7 @@ export default function Home() {
             <Card className="transition-shadow hover:shadow-lg">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <ChartPie className="text-link h-5 w-5" />
+                  <ChartPie className="h-5 w-5 text-link" />
                   Monthly Report
                 </CardTitle>
                 <CardDescription>
@@ -102,7 +102,7 @@ export default function Home() {
             <Card className="transition-shadow hover:shadow-lg">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <ShoppingCart className="text-link h-5 w-5" />
+                  <ShoppingCart className="h-5 w-5 text-link" />
                   Shopping List
                 </CardTitle>
                 <CardDescription>

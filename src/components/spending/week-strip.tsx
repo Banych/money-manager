@@ -74,7 +74,7 @@ export default function WeekStrip({
   return (
     <section
       aria-label={`Week: ${label}`}
-      className="bg-card text-card-foreground touch-pan-y overflow-hidden rounded-3xl select-none"
+      className="touch-pan-y overflow-hidden rounded-3xl bg-card text-card-foreground select-none"
       onPointerDown={(e) => {
         start.current = { x: e.clientX, y: e.clientY };
         swiped.current = false;
@@ -103,7 +103,7 @@ export default function WeekStrip({
         }
       }}
     >
-      <div className="bg-primary text-primary-foreground px-2 pt-2 pb-4">
+      <div className="bg-primary px-2 pt-2 pb-4 text-primary-foreground">
         <div className="flex items-center justify-between">
           <button
             type="button"
@@ -204,7 +204,7 @@ export default function WeekStrip({
                 <span
                   aria-hidden
                   className={cn(
-                    'bg-muted flex h-20 w-full flex-col-reverse overflow-hidden rounded-lg',
+                    'flex h-20 w-full flex-col-reverse overflow-hidden rounded-lg bg-muted',
                     bar.isFuture && 'opacity-50',
                     pendingDay === bar.day && 'animate-pulse'
                   )}
@@ -225,7 +225,7 @@ export default function WeekStrip({
                   className={cn(
                     'flex size-6 items-center justify-center rounded-full text-xs',
                     bar.isToday
-                      ? 'bg-primary text-primary-foreground font-bold'
+                      ? 'bg-primary font-bold text-primary-foreground'
                       : 'text-muted-foreground'
                   )}
                 >

@@ -80,7 +80,7 @@ export default function AddToListClient({ recipe }: { recipe: RecipeJson }) {
       <div className="flex items-center gap-3">
         <label
           htmlFor="servings"
-          className="text-foreground text-sm font-medium"
+          className="text-sm font-medium text-foreground"
         >
           Servings
         </label>
@@ -93,12 +93,12 @@ export default function AddToListClient({ recipe }: { recipe: RecipeJson }) {
           }
           className="h-11 w-20"
         />
-        <span className="text-muted-foreground text-sm">
+        <span className="text-sm text-muted-foreground">
           recipe: {recipe.servings}
         </span>
       </div>
 
-      <ul className="bg-card divide-y rounded-lg border">
+      <ul className="divide-y rounded-lg border bg-card">
         {draft.rows.map((row, index) => {
           const invalid = Number.isNaN(parseQuantityInput(row.quantityText));
           return (
@@ -116,9 +116,9 @@ export default function AddToListClient({ recipe }: { recipe: RecipeJson }) {
                   onChange={() =>
                     setDraft((current) => toggleRow(current, index))
                   }
-                  className="accent-primary h-5 w-5 shrink-0"
+                  className="h-5 w-5 shrink-0 accent-primary"
                 />
-                <span className="text-foreground min-w-0 font-medium break-words">
+                <span className="min-w-0 font-medium break-words text-foreground">
                   {row.kindName}
                 </span>
               </label>

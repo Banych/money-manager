@@ -49,7 +49,7 @@ export default function MobileNav() {
       />
       <nav
         aria-label="Main"
-        className="bg-card/95 fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
       >
         <div className="mx-auto grid max-w-md grid-cols-5 items-center">
           {MOBILE_TABS.map(({ href, label }) => {
@@ -77,7 +77,7 @@ export default function MobileNav() {
             aria-label="Add transaction"
             className={cn('flex min-h-14 items-center justify-center', FOCUS)}
           >
-            <span className="bg-primary text-primary-foreground flex h-12 w-12 items-center justify-center rounded-2xl shadow-md">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-md">
               <Plus className="h-6 w-6" />
             </span>
           </Link>

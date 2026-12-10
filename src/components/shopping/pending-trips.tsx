@@ -21,7 +21,7 @@ export default function PendingTrips({
   const [showAll, setShowAll] = useState(false);
   if (trips.length === 0) {
     return (
-      <p className="text-muted-foreground mt-6">
+      <p className="mt-6 text-muted-foreground">
         No receipts waiting. Finish a trip on the list, and its prices can be
         entered here.
       </p>
@@ -36,33 +36,33 @@ export default function PendingTrips({
     >
       <h2
         id="pending-trips"
-        className="text-muted-foreground mb-2 text-sm font-semibold tracking-wide uppercase"
+        className="mb-2 text-sm font-semibold tracking-wide text-muted-foreground uppercase"
       >
         Receipts to enter
       </h2>
-      <ul className="bg-card divide-y rounded-2xl border">
+      <ul className="divide-y rounded-2xl border bg-card">
         {shown.map((trip) => (
           <li key={trip.id}>
             <Link
               href={`/shopping/trips/${trip.id}`}
               className="flex min-h-14 items-center gap-3 px-3 py-2"
             >
-              <ReceiptText className="text-muted-foreground h-5 w-5 shrink-0" />
+              <ReceiptText className="h-5 w-5 shrink-0 text-muted-foreground" />
               <span className="min-w-0 flex-1">
-                <span className="text-foreground block truncate font-medium">
+                <span className="block truncate font-medium text-foreground">
                   {trip.shopName}
                 </span>
-                <span className="text-muted-foreground text-sm">
+                <span className="text-sm text-muted-foreground">
                   {formatShort(trip.createdAt)} · {trip.lineCount}{' '}
                   {trip.lineCount === 1 ? 'item' : 'items'}
                 </span>
               </span>
-              <span className="text-foreground text-sm">
+              <span className="text-sm text-foreground">
                 {trip.amount !== null && trip.currency
                   ? formatMoney(trip.amount, trip.currency)
                   : 'payment deleted'}
               </span>
-              <ChevronRight className="text-muted-foreground h-4 w-4" />
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
             </Link>
           </li>
         ))}
@@ -70,7 +70,7 @@ export default function PendingTrips({
       {trips.length > PENDING_TRIPS_SHOWN && (
         <button
           type="button"
-          className="text-muted-foreground mt-1 flex min-h-11 items-center text-sm"
+          className="mt-1 flex min-h-11 items-center text-sm text-muted-foreground"
           aria-expanded={showAll}
           onClick={() => setShowAll((open) => !open)}
         >

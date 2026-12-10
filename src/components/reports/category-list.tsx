@@ -17,8 +17,8 @@ type CategoryListProps = {
 
 /**
  * Expense categories ranked, each with its share of the largest and its
- * change against last time; a named one opens the matching Spending list,
- * whose sum equals it.
+ * change against last time; each opens the matching Spending list ("No
+ * category" the list of entries without one), whose sum equals it.
  */
 export default function CategoryList({
   title,
@@ -37,9 +37,9 @@ export default function CategoryList({
         >
           {title}
         </h2>
-        <p className="text-muted-foreground text-xs">{caption}</p>
+        <p className="text-xs text-muted-foreground">{caption}</p>
       </div>
-      <ul className="bg-card divide-y rounded-2xl border">
+      <ul className="divide-y rounded-2xl border bg-card">
         {rows.map((row) => {
           const body = (
             <>
@@ -64,7 +64,7 @@ export default function CategoryList({
               <span className="mt-1.5 flex items-center gap-3">
                 <span
                   aria-hidden
-                  className="bg-muted h-1.5 flex-1 overflow-hidden rounded-full"
+                  className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
                 >
                   <span
                     className="block h-full rounded-full"
@@ -91,22 +91,18 @@ export default function CategoryList({
           );
           return (
             <li key={row.key}>
-              {row.category ? (
-                <Link
-                  href={reportListHref({
-                    from,
-                    to,
-                    type: TransactionType.EXPENSE,
-                    category: row.category,
-                    currency,
-                  })}
-                  className="focus-visible:outline-ring block px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2"
-                >
-                  {body}
-                </Link>
-              ) : (
-                <div className="px-4 py-3">{body}</div>
-              )}
+              <Link
+                href={reportListHref({
+                  from,
+                  to,
+                  type: TransactionType.EXPENSE,
+                  category: row.category,
+                  currency,
+                })}
+                className="block px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+              >
+                {body}
+              </Link>
             </li>
           );
         })}

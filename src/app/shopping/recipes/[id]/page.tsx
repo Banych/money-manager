@@ -24,19 +24,19 @@ export default async function RecipePage({
     <div className="container mx-auto max-w-2xl px-4 py-6">
       <Link
         href="/shopping/recipes"
-        className="text-muted-foreground text-sm"
+        className="text-sm text-muted-foreground"
       >
         ← Recipes
       </Link>
       <PageHeading className="mt-2">{recipe.name}</PageHeading>
-      <p className="text-muted-foreground mb-4 text-sm">
+      <p className="mb-4 text-sm text-muted-foreground">
         Serves {recipe.servings}
       </p>
 
-      <h2 className="text-muted-foreground mb-2 text-sm font-semibold tracking-wide uppercase">
+      <h2 className="mb-2 text-sm font-semibold tracking-wide text-muted-foreground uppercase">
         Ingredients
       </h2>
-      <ul className="bg-card mb-6 divide-y rounded-lg border">
+      <ul className="mb-6 divide-y rounded-lg border bg-card">
         {recipe.ingredients.map((item) => {
           const amount = formatQuantity(item.quantity, item.unit);
           return (
@@ -45,13 +45,13 @@ export default async function RecipePage({
               className="flex min-h-12 flex-col justify-center px-3 py-2"
             >
               <span className="flex justify-between gap-3">
-                <span className="text-foreground font-medium">
+                <span className="font-medium text-foreground">
                   {item.kindName}
                 </span>
                 {amount && <span className="text-foreground">{amount}</span>}
               </span>
               {item.note && (
-                <span className="text-muted-foreground text-sm">
+                <span className="text-sm text-muted-foreground">
                   {item.note}
                 </span>
               )}
@@ -62,10 +62,10 @@ export default async function RecipePage({
 
       {recipe.method && (
         <>
-          <h2 className="text-muted-foreground mb-2 text-sm font-semibold tracking-wide uppercase">
+          <h2 className="mb-2 text-sm font-semibold tracking-wide text-muted-foreground uppercase">
             Method
           </h2>
-          <p className="text-foreground mb-6 whitespace-pre-wrap">
+          <p className="mb-6 whitespace-pre-wrap text-foreground">
             {recipe.method}
           </p>
         </>

@@ -14,7 +14,7 @@ export default async function NewRecipePage() {
     <div className="container mx-auto max-w-2xl px-4 py-6">
       <Link
         href="/shopping/recipes"
-        className="text-muted-foreground text-sm"
+        className="text-sm text-muted-foreground"
       >
         ← Recipes
       </Link>

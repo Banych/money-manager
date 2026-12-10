@@ -37,8 +37,8 @@ export interface TransferEditDraft {
 export function asksReceived(transfer: TransferJson): boolean {
   return Boolean(
     transfer.out &&
-      transfer.in &&
-      transfer.out.currency !== transfer.in.currency
+    transfer.in &&
+    transfer.out.currency !== transfer.in.currency
   );
 }
 

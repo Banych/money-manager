@@ -13,6 +13,11 @@
 # testing
 /coverage
 
+# end-to-end runs (e2e/.auth holds a minted session cookie)
+/e2e/.auth/
+/test-results/
+/playwright-report/
+
 # next.js
 /.next/
 /out/

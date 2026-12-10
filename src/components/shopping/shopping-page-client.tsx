@@ -141,7 +141,7 @@ export default function ShoppingPageClient({
         ))}
       </ul>
     ) : (
-      <ul className="bg-card divide-y rounded-2xl border">
+      <ul className="divide-y rounded-2xl border bg-card">
         {sectionLines.map((line) => (
           <ShoppingListLine
             key={line.key}
@@ -189,7 +189,7 @@ export default function ShoppingPageClient({
       />
 
       {waiting > 0 && (
-        <div className="border-shopping bg-shopping/25 text-foreground mb-3 flex items-center justify-between rounded-xl border px-3 py-2 text-sm">
+        <div className="mb-3 flex items-center justify-between rounded-xl border border-shopping bg-shopping/25 px-3 py-2 text-sm text-foreground">
           <span>
             {waiting} {waiting === 1 ? 'change' : 'changes'} waiting to send
           </span>
@@ -207,7 +207,7 @@ export default function ShoppingPageClient({
         change.type === 'finish' ? (
           <p
             key={change.id}
-            className="border-shopping bg-shopping/25 text-foreground mb-3 rounded-xl border px-3 py-2 text-sm"
+            className="mb-3 rounded-xl border border-shopping bg-shopping/25 px-3 py-2 text-sm text-foreground"
           >
             Trip at {change.shopName}: waiting to send.
           </p>
@@ -225,7 +225,7 @@ export default function ShoppingPageClient({
           <div
             key={failed.id}
             role="alert"
-            className="border-destructive/40 bg-destructive/10 text-foreground mb-3 space-y-2 rounded-xl border px-3 py-2 text-sm"
+            className="mb-3 space-y-2 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-foreground"
           >
             <p>
               The trip at {failed.shopName} made without signal was not saved:{' '}
@@ -357,17 +357,17 @@ export default function ShoppingPageClient({
                 >
                   <span
                     aria-hidden
-                    className="bg-shopping h-2.5 w-2.5 shrink-0 rounded-sm"
+                    className="h-2.5 w-2.5 shrink-0 rounded-sm bg-shopping"
                   />
                   <span className="flex-1 text-left">
                     {basketLabel(progress.partnerName)}
                   </span>
-                  <span className="text-muted-foreground font-medium">
+                  <span className="font-medium text-muted-foreground">
                     {sections.partner.length}
                   </span>
                   <ChevronDown
                     className={cn(
-                      'text-muted-foreground h-4 w-4 transition-transform',
+                      'h-4 w-4 text-muted-foreground transition-transform',
                       partnerOpen && 'rotate-180'
                     )}
                   />

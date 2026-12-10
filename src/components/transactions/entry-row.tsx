@@ -11,7 +11,7 @@ export function TransferTile() {
   return (
     <span
       aria-hidden
-      className="bg-muted text-foreground flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground"
     >
       <ArrowLeftRight className="size-5" />
     </span>
@@ -55,7 +55,7 @@ export default function EntryRow({
       )}
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{entryTitle(entry)}</span>
-        <span className="text-muted-foreground block truncate text-xs">
+        <span className="block truncate text-xs text-muted-foreground">
           {detail}
         </span>
       </span>

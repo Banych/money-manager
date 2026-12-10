@@ -6,8 +6,10 @@
 #
 # Run it from a checkout of the branch that holds the migration, in a
 # terminal of your own (it asks for the connection string without echoing
-# it; the string never reaches the shell history or a file). It refuses the
-# nonprod strings from .env, shows `prisma migrate status` and applies
+# it; the string never reaches the shell history or a file). It cleans a
+# pasted env line (DATABASE_URL="…") down to the string, refuses one that is
+# not postgres://, the pooled one and the known nonprod ones (by fingerprint,
+# and .env's strings), shows `prisma migrate status` and applies
 # nothing until you type "deploy". Each migration this branch adds (new
 # against origin/master) that has a check at
 # scripts/migration-checks/<migration name>.cjs gets it run with "before"
@@ -46,12 +48,17 @@ run_checks() {
   done
 }
 
-read -rsp 'prod connection string: ' url
+read -rsp 'prod connection string: ' pasted
 echo
-if [[ -z $url ]]; then
-  echo 'Nothing entered.' >&2
+# Cleans what copying adds (a DATABASE_URL= prefix, quotes) and refuses a
+# string that is not postgres://, the pooled one and a known nonprod one
+# (by fingerprint, so also where there is no .env). Through stdin: never on a
+# command line.
+if ! url=$(printf '%s' "$pasted" | node scripts/check-connection-string.cjs); then
+  echo 'Nothing applied.' >&2
   exit 1
 fi
+unset pasted
 # The nonprod strings in .env, either variable, quotes and CR stripped. A
 # missing line is no match, not a silent exit.
 env_value() {
@@ -68,7 +75,7 @@ if [[ -f .env ]]; then
   done
   unset local_url
 else
-  echo 'No .env here, so the nonprod check is skipped.'
+  echo "No .env here: only the known nonprod fingerprints were checked."
 fi
 # Set variables win over .env for Prisma (checked 2026-11-14).
 export DATABASE_URL=$url DIRECT_URL=$url

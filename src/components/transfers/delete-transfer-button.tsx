@@ -46,7 +46,7 @@ export default function DeleteTransferButton({
           <AlertDialogDescription>
             Both sides go, and both balances change back. This cannot be undone.
           </AlertDialogDescription>
-          {error && <p className="text-destructive text-sm">{error}</p>}
+          {error && <p className="text-sm text-destructive">{error}</p>}
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>

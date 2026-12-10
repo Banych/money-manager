@@ -54,14 +54,14 @@ export default function ShoppingHero({
   const bar = (
     <div
       aria-hidden
-      className="bg-primary-foreground/25 flex h-1.5 w-full overflow-hidden rounded-full"
+      className="flex h-1.5 w-full overflow-hidden rounded-full bg-primary-foreground/25"
     >
       <div
-        className="bg-primary-foreground h-full"
+        className="h-full bg-primary-foreground"
         style={{ width: `${percent(mine)}%` }}
       />
       <div
-        className="bg-shopping h-full"
+        className="h-full bg-shopping"
         style={{ width: `${percent(partner)}%` }}
       />
     </div>
@@ -72,7 +72,7 @@ export default function ShoppingHero({
       <section
         ref={block}
         aria-label={`In the shop: ${done} of ${total} in a basket`}
-        className="bg-primary text-primary-foreground -mx-4 -mt-6 mb-4 rounded-b-3xl px-5 pt-4 pb-4 md:mx-0 md:mt-0 md:rounded-3xl"
+        className="-mx-4 -mt-6 mb-4 rounded-b-3xl bg-primary px-5 pt-4 pb-4 text-primary-foreground md:mx-0 md:mt-0 md:rounded-3xl"
       >
         <p className="text-sm font-medium">In the shop</p>
         <p className="mt-1 text-5xl leading-tight font-extrabold [font-stretch:75%]">
@@ -83,7 +83,7 @@ export default function ShoppingHero({
           <span className="flex items-center gap-1.5">
             <span
               aria-hidden
-              className="bg-primary-foreground h-2 w-2 rounded-full"
+              className="h-2 w-2 rounded-full bg-primary-foreground"
             />
             {mine} in your basket
           </span>
@@ -91,7 +91,7 @@ export default function ShoppingHero({
             <span className="flex items-center gap-1.5">
               <span
                 aria-hidden
-                className="bg-shopping h-2 w-2 rounded-full"
+                className="h-2 w-2 rounded-full bg-shopping"
               />
               {partner} in {partnerName ?? 'your partner'}&apos;s
             </span>
@@ -101,7 +101,7 @@ export default function ShoppingHero({
       <div
         aria-hidden
         className={cn(
-          'bg-primary text-primary-foreground fixed inset-x-0 z-40 transition-opacity',
+          'fixed inset-x-0 z-40 bg-primary text-primary-foreground transition-opacity',
           collapsed ? 'opacity-100' : 'pointer-events-none opacity-0'
         )}
         style={{ top: topBar }}

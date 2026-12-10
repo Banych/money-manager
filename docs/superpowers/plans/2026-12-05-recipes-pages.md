@@ -177,8 +177,7 @@ slice 3 and is not built here.
     delta: -1 | 1
   ): IngredientDraft[];
   export type RecipeFormResult =
-    | { ok: true; body: RecipeRequestBody }
-    | { ok: false; error: string };
+    { ok: true; body: RecipeRequestBody } | { ok: false; error: string };
   export function recipeFormBody(draft: RecipeDraft): RecipeFormResult;
   export function filterRecipes(
     recipes: RecipeSummaryJson[],

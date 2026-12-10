@@ -78,7 +78,7 @@ export default function IngredientRow({
 
   return (
     <li
-      className="bg-card space-y-2 rounded-lg border p-3"
+      className="space-y-2 rounded-lg border bg-card p-3"
       aria-label={label}
     >
       <div className="flex gap-2">
@@ -218,7 +218,7 @@ export default function IngredientRow({
       {quantityInvalid && (
         <p
           id={`${row.key}-amount-error`}
-          className="text-destructive text-sm"
+          className="text-sm text-destructive"
         >
           Amount must be a number above zero, up to 100,000, with at most 3
           decimals.

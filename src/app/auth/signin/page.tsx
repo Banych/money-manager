@@ -50,13 +50,13 @@ function SignInContent() {
 
   if (status === 'loading') {
     return (
-      <div className="bg-background flex min-h-screen items-center justify-center p-4">
+      <div className="flex min-h-screen items-center justify-center bg-background p-4">
         <Card className="w-full max-w-md">
           <CardContent className="pt-6">
             <div className="flex justify-center">
-              <div className="border-primary h-8 w-8 animate-spin rounded-full border-b-2"></div>
+              <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
             </div>
-            <p className="text-muted-foreground mt-4 text-center">Loading...</p>
+            <p className="mt-4 text-center text-muted-foreground">Loading...</p>
           </CardContent>
         </Card>
       </div>
@@ -65,13 +65,13 @@ function SignInContent() {
 
   if (session?.user) {
     return (
-      <div className="bg-background flex min-h-screen items-center justify-center p-4">
+      <div className="flex min-h-screen items-center justify-center bg-background p-4">
         <Card className="w-full max-w-md">
           <CardContent className="pt-6">
             <div className="flex justify-center">
-              <div className="border-income h-8 w-8 animate-spin rounded-full border-b-2"></div>
+              <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-income"></div>
             </div>
-            <p className="text-muted-foreground mt-4 text-center">
+            <p className="mt-4 text-center text-muted-foreground">
               Redirecting...
             </p>
           </CardContent>
@@ -81,14 +81,14 @@ function SignInContent() {
   }
 
   return (
-    <div className="bg-background min-h-screen px-4 py-12 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-background px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-md">
         {/* Header */}
         <div className="mb-8 text-center">
-          <div className="bg-primary mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full">
-            <Wallet className="text-primary-foreground h-6 w-6" />
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary">
+            <Wallet className="h-6 w-6 text-primary-foreground" />
           </div>
-          <h1 className="text-foreground mb-2 text-3xl font-bold">
+          <h1 className="mb-2 text-3xl font-bold text-foreground">
             Welcome Back
           </h1>
           <p className="text-muted-foreground">
@@ -109,7 +109,7 @@ function SignInContent() {
             {errorMessage && (
               <p
                 role="alert"
-                className="bg-destructive text-destructive-foreground rounded-md p-3 text-center text-sm"
+                className="rounded-md bg-destructive p-3 text-center text-sm text-destructive-foreground"
               >
                 {errorMessage}
               </p>
@@ -122,7 +122,7 @@ function SignInContent() {
             >
               {isSigningIn ? (
                 <>
-                  <div className="border-primary-foreground mr-3 h-4 w-4 animate-spin rounded-full border-b-2"></div>
+                  <div className="mr-3 h-4 w-4 animate-spin rounded-full border-b-2 border-primary-foreground"></div>
                   Signing in...
                 </>
               ) : (
@@ -157,20 +157,20 @@ function SignInContent() {
 
         {/* Features */}
         <div className="mt-8 space-y-4">
-          <div className="text-muted-foreground flex items-center space-x-3">
-            <Shield className="text-link h-5 w-5" />
+          <div className="flex items-center space-x-3 text-muted-foreground">
+            <Shield className="h-5 w-5 text-link" />
             <span className="text-sm">Secure authentication with Google</span>
           </div>
-          <div className="text-muted-foreground flex items-center space-x-3">
-            <Wallet className="text-income h-5 w-5" />
+          <div className="flex items-center space-x-3 text-muted-foreground">
+            <Wallet className="h-5 w-5 text-income" />
             <span className="text-sm">Manage multiple financial accounts</span>
           </div>
-          <div className="text-muted-foreground flex items-center space-x-3">
-            <ChartPie className="text-link h-5 w-5" />
+          <div className="flex items-center space-x-3 text-muted-foreground">
+            <ChartPie className="h-5 w-5 text-link" />
             <span className="text-sm">Monthly report by category</span>
           </div>
-          <div className="text-muted-foreground flex items-center space-x-3">
-            <ShoppingCart className="text-link h-5 w-5" />
+          <div className="flex items-center space-x-3 text-muted-foreground">
+            <ShoppingCart className="h-5 w-5 text-link" />
             <span className="text-sm">
               Shared shopping list, with prices from your receipts
             </span>
@@ -183,13 +183,13 @@ function SignInContent() {
 
 function LoadingFallback() {
   return (
-    <div className="bg-background flex min-h-screen items-center justify-center p-4">
+    <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md">
         <CardContent className="pt-6">
           <div className="flex justify-center">
-            <div className="border-primary h-8 w-8 animate-spin rounded-full border-b-2"></div>
+            <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
           </div>
-          <p className="text-muted-foreground mt-4 text-center">Loading...</p>
+          <p className="mt-4 text-center text-muted-foreground">Loading...</p>
         </CardContent>
       </Card>
     </div>

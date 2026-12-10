@@ -8,6 +8,14 @@
  * a page on screen renders again through `onSavedChange()`.
  */
 let changes = 0;
+
+/**
+ * A mutation's `meta.onlyQueued`: whether its answer means the change only
+ * waits in the offline queue. Nothing is saved yet, and the queue's send
+ * counts it (`flushShoppingQueue()`), so counting the mutation's success
+ * too would count it twice.
+ */
+export type OnlyQueued = (data: unknown, variables: unknown) => boolean;
 const listeners = new Set<() => void>();
 
 /** How many changes were saved since the app loaded. */

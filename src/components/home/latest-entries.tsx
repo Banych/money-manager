@@ -17,7 +17,7 @@ export default function LatestEntries({
   return (
     <section
       aria-labelledby="latest-heading"
-      className="bg-card text-card-foreground rounded-2xl px-4 py-2"
+      className="rounded-2xl bg-card px-4 py-2 text-card-foreground"
     >
       <div className="flex items-center justify-between">
         <h2
@@ -28,13 +28,13 @@ export default function LatestEntries({
         </h2>
         <Link
           href="/transactions"
-          className="text-link flex min-h-11 items-center px-2 text-sm font-semibold"
+          className="flex min-h-11 items-center px-2 text-sm font-semibold text-link"
         >
           All
         </Link>
       </div>
       {entries.length === 0 ? (
-        <p className="text-muted-foreground pb-3 text-sm">
+        <p className="pb-3 text-sm text-muted-foreground">
           No entries yet. Tap + to log the first one.
         </p>
       ) : (

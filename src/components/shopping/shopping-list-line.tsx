@@ -98,27 +98,27 @@ export default function ShoppingListLine({
         <div className="min-w-0 flex-1">
           <p
             className={cn(
-              'text-foreground truncate font-medium',
+              'truncate font-medium text-foreground',
               line.checked && 'text-muted-foreground line-through'
             )}
           >
             {name}
             {line.brand && (
-              <span className="text-muted-foreground font-normal">
+              <span className="font-normal text-muted-foreground">
                 {' '}
                 · {line.brand}
               </span>
             )}
           </p>
           {!many && only.note && (
-            <p className="text-muted-foreground truncate text-sm">
+            <p className="truncate text-sm text-muted-foreground">
               {only.note}
             </p>
           )}
           {(line.dishes || line.checked || meta) && (
             <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs">
               {line.dishes && (
-                <span className="text-muted-foreground truncate rounded border px-1.5 py-0.5">
+                <span className="truncate rounded border px-1.5 py-0.5 text-muted-foreground">
                   {line.dishes}
                 </span>
               )}
@@ -135,14 +135,14 @@ export default function ShoppingListLine({
                 </span>
               )}
               {meta && (
-                <span className="text-muted-foreground truncate">{meta}</span>
+                <span className="truncate text-muted-foreground">{meta}</span>
               )}
             </p>
           )}
         </div>
 
         {line.total && (
-          <span className="text-muted-foreground shrink-0 text-sm">
+          <span className="shrink-0 text-sm text-muted-foreground">
             {line.total}
           </span>
         )}
@@ -152,7 +152,7 @@ export default function ShoppingListLine({
             type="button"
             variant="ghost"
             size="icon"
-            className="text-muted-foreground h-11 w-11 shrink-0"
+            className="h-11 w-11 shrink-0 text-muted-foreground"
             aria-expanded={open}
             aria-controls={breakdownId}
             aria-label={`Show where ${name} is needed`}
@@ -171,7 +171,7 @@ export default function ShoppingListLine({
           type="button"
           variant="ghost"
           size="icon"
-          className="text-muted-foreground hover:text-destructive h-11 w-11 shrink-0"
+          className="h-11 w-11 shrink-0 text-muted-foreground hover:text-destructive"
           aria-label={
             locked
               ? `${name} is in ${tickedBy ?? 'your partner'}'s basket`
@@ -198,7 +198,7 @@ export default function ShoppingListLine({
                 className="flex min-h-11 items-center gap-2"
               >
                 <div className="min-w-0 flex-1 text-sm">
-                  <p className="text-foreground truncate">
+                  <p className="truncate text-foreground">
                     {entry.source}
                     {entry.product && (
                       <span className="text-muted-foreground">
@@ -214,7 +214,7 @@ export default function ShoppingListLine({
                     )}
                   </p>
                   {entry.note && (
-                    <p className="text-muted-foreground truncate text-xs">
+                    <p className="truncate text-xs text-muted-foreground">
                       {entry.note}
                     </p>
                   )}
@@ -223,7 +223,7 @@ export default function ShoppingListLine({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="text-muted-foreground hover:text-destructive h-11 w-11 shrink-0"
+                  className="h-11 w-11 shrink-0 text-muted-foreground hover:text-destructive"
                   aria-label={`Delete ${entry.source}'s ${name}`}
                   disabled={locked}
                   onClick={() => onDeleteItem(item)}

@@ -164,7 +164,7 @@ export default function AddListItemForm({
   return (
     <form
       onSubmit={submit}
-      className="bg-card space-y-3 rounded-2xl border p-3"
+      className="space-y-3 rounded-2xl border bg-card p-3"
       aria-label="Add to the list"
     >
       <div className="flex gap-2">
@@ -290,7 +290,7 @@ export default function AddListItemForm({
 
       <button
         type="button"
-        className="text-muted-foreground flex min-h-11 items-center gap-1 text-sm"
+        className="flex min-h-11 items-center gap-1 text-sm text-muted-foreground"
         aria-expanded={showMore}
         onClick={() => setShowMore((open) => !open)}
       >
@@ -304,7 +304,7 @@ export default function AddListItemForm({
       </button>
 
       {quantityInvalid && (
-        <p className="text-destructive text-sm">
+        <p className="text-sm text-destructive">
           Quantity must be a number above zero, up to 100,000, with at most 3
           decimals.
         </p>
