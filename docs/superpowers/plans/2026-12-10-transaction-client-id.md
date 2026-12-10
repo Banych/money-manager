@@ -41,26 +41,41 @@ the main session on Opus (ship profile), reviewed by
 
 `src/app/api/transactions/route.ts` `POST`:
 
-- After validation, with a `clientId`: `db.transaction.findFirst({ where:
-{ userId: session.user.id, clientId } })`; found → 200 with
-  `toJsonMoney(stored)`.
+- After validation, with a `clientId`: `db.transaction.findUnique({ where:
+{ userId_clientId: { userId: session.user.id, clientId } } })`; found →
+  200 with `toJsonMoney(stored)`.
 - The create stores `clientId` (it is in `transactionData` through the
   spread).
 - Wrap the `db.$transaction` call: on `isUniqueViolation(error)` (from
   `@/lib/shopping/errors`) with a `clientId`, read again with the same
-  `findFirst` on `db` (outside the transaction); found → 200, else rethrow.
+  `findUnique` on `db` (outside the transaction); found → 200, else rethrow.
 - Tests in `src/tests/api/transactions.route.test.ts` (`db` mock gains
-  `transaction.findFirst`):
-  1. a new `clientId`: 201, `create` data carries it, `findFirst` asked
+  `transaction.findUnique`):
+  1. a new `clientId`: 201, `create` data carries it, `findUnique` asked
      with `{ userId: 'user-1', clientId }`;
   2. a stored one: 200 with the stored entry (amount as a number), no
      `create`, no lock, no recompute;
   3. `create` rejects with a `Prisma.PrismaClientKnownRequestError` code
-     P2002, then `findFirst` finds the entry: 200 with it, `findFirst`
+     P2002, then `findUnique` finds the entry: 200 with it, `findUnique`
      called twice, the second after `create` (invocation order);
   4. P2002 with nothing found on the re-read: 500;
-  5. without a `clientId`: no `findFirst` call (today's tests keep
+  5. without a `clientId`: no `findUnique` call (today's tests keep
      passing).
+
+The fake transaction client stays `{ transaction: { create } }`, with no
+`findUnique`: a re-read inside the failed transaction must fail test 3. On
+the P2002 path assert `db`'s `findUnique` ran twice, the second after
+`create`, and `recomputeAccountBalance` was not called. Test 4 also asserts
+the re-read (two calls), so it fails before the change (plan check, defect
+1), and spies on `console.error`.
+
+## Task 5: docs
+
+- CLAUDE.md, "Data": `POST /api/transactions` takes `clientId` (per author,
+  where shopping's is per household), the deploy order (column needed by
+  every read).
+- `docs/parking-lot.md`, the money-entry queue row: the server half is on
+  this branch.
 
 ## Acceptance commands
 
@@ -72,5 +87,6 @@ beside it).
 
 Whole-branch review (`task-reviewer-capable`) and a `security-reviewer` pass
 (untrusted input reaching a query), in parallel. Apply the migration to
-`nonprod` if the guard allows the plain `yarn prisma migrate deploy`;
-otherwise log it for the morning. Draft PR.
+`nonprod` (plain `yarn prisma migrate deploy`) before any preview or smoke
+check is read. If the guard refuses it, log it and say in the PR body and
+the report that the preview answers 500 until it is applied. Draft PR.
