@@ -712,7 +712,36 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `parseEditAmountInput()`, which refuses an empty field: the edit
   validator reads a missing amount as "keep it". The success toast after an
   add is the form's (`transactionAddedMessage()`, the account's currency),
-  not `useCreateTransaction()`'s.
+  handed to `useCreateTransaction({ saved })` so it shows even after the
+  modal closed mid-send; the hook itself toasts no success.
+- Money entries without signal (spec
+  `docs/superpowers/specs/2026-12-10-money-entry-queue-design.md`): a queue
+  of their own, not the shopping one (`src/lib/transactions/entry-queue.ts`,
+  `entry-sync.ts`, `entry-queue-store.ts`, `entry-client.ts`;
+  `localStorage` key `money-manager:entry-queue:<userId>`). The form sends
+  each submit with a `clientId` (`entryClientId()`: kept while the values
+  are unchanged, so a retap after a 500 that saved is answered with the
+  stored entry; fresh after any change, a save or a queue) and queues it
+  under that id when offline, on no answer (`EntryNoAnswerError`: failed
+  fetch or the 10 s limit) or a 502–504 (`formQueues()`); a 4xx or 500
+  stays in the form. Storage refusing, or no session user id, keeps the
+  entry in the form (`ENTRY_NOT_KEPT_MESSAGE`): no memory-only queue.
+  `useCreateTransaction({ queue })` (the form only) hands an entry with no
+  answer to the form's `keep()` (`keepEntry()`, toast and storage only)
+  from the mutation's own `onError`: per-call callbacks are skipped once
+  the form unmounts, so a modal closed mid-send would otherwise lose the
+  entry without a word. A submit with the values of the entry just saved
+  or queued, within 2 s (`isRepeatTap()`), is a double tap and dropped.
+  The shopping page's "Log as expense" still toasts. `EntryQueueSync` (root layout) sends on mount,
+  `online`, refocus and every 30 s, only when `getSession()` is the
+  queue's user (resends are keyed by author); each waiting entry once a
+  run, a 5xx counted without holding back the rest, given up on the fifth
+  as "may have been saved" (Try again keeps the id), a 4xx as "not saved";
+  both shown in its banner with Dismiss. Every write is a read-modify-write
+  of storage, and an empty queue removes its key, so a send settling after
+  a sign-out's clear writes nothing back. Sign-out counts and clears both
+  queues (`waitingEntries()`, `clearEntryQueues()`). Waiting entries are
+  not drawn into the lists (parked).
 - Home is `/dashboard` (`src/app/dashboard/page.tsx`, the redesign's Home
   PR), a server page over `getCategoryTotals()` for this month,
   `getTransactionTotals()` for last month up to the same day,

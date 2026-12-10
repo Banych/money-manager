@@ -1,12 +1,12 @@
 /**
- * Sign-out for a browser that may hold the offline shopping queue. The
- * queue is cleared so a shared browser keeps no item names or amounts for
- * the next person, but only once the sign-out went through, and waiting
- * changes are dropped only after a confirm.
+ * Sign-out for a browser that may hold the offline queues (shopping
+ * changes and money entries). They are cleared so a shared browser keeps
+ * no item names or amounts for the next person, but only once the sign-out
+ * went through, and waiting changes are dropped only after a confirm.
  */
 
 export type SignOutSteps = {
-  /** Changes still waiting or failed in the offline queue. */
+  /** Changes still waiting or failed in the offline queues. */
   waiting: () => number;
   confirm: (message: string) => boolean;
   /** next-auth's `signOut({ callbackUrl, redirect: false })`. */
@@ -20,7 +20,7 @@ export type SignOutResult = 'cancelled' | 'signed-out' | 'failed';
 
 export function waitingChangesMessage(waiting: number): string {
   const one = waiting === 1;
-  return `${waiting} shopping ${one ? 'change has' : 'changes have'} not been sent yet. Sign out and drop ${one ? 'it' : 'them'}?`;
+  return `${waiting} ${one ? 'change' : 'changes'} made without signal ${one ? 'has' : 'have'} not been sent yet. Sign out and drop ${one ? 'it' : 'them'}?`;
 }
 
 /**

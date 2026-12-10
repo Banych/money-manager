@@ -9,6 +9,10 @@ import {
 import UserAvatar from '@/components/user-avatar';
 import { User } from '@/generated/prisma';
 import { queueStore } from '@/lib/shopping/queue-store';
+import {
+  clearEntryQueues,
+  waitingEntries,
+} from '@/lib/transactions/entry-queue';
 import { signOutAndClear } from '@/lib/sign-out';
 import { toast } from 'sonner';
 import { signOut } from 'next-auth/react';
@@ -21,10 +25,13 @@ type Props = {
 /** The rules (confirm, clear only after a sign-out that went through) are `signOutAndClear()`. */
 function signOutHere(callbackUrl: string) {
   return signOutAndClear({
-    waiting: () => queueStore.waiting(),
+    waiting: () => queueStore.waiting() + waitingEntries(window.localStorage),
     confirm: (message) => window.confirm(message),
     signOut: () => signOut({ callbackUrl, redirect: false }),
-    clear: () => queueStore.clearAll(),
+    clear: () => {
+      queueStore.clearAll();
+      clearEntryQueues(window.localStorage);
+    },
     navigate: (url) => {
       window.location.href = url;
     },
