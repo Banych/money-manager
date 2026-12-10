@@ -22,13 +22,17 @@ async function openList(request: APIRequestContext): Promise<ListItem[]> {
   return response.json();
 }
 
-const note = `e2e ${Date.now()}`;
+/** Every row a run adds carries a note starting with this. */
+const NOTE_PREFIX = 'e2e ';
+const note = `${NOTE_PREFIX}${Date.now()}`;
 
 test.afterEach(async ({ request }) => {
-  // Whatever the test left behind, by its note.
+  // Whatever this or an earlier failed run left behind, by its note. A
+  // delete that fails fails the test, so a leftover row is never silent.
   for (const item of await openList(request)) {
-    if (item.note === note) {
-      await request.delete(`/api/shopping/items/${item.id}`);
+    if (item.note?.startsWith(NOTE_PREFIX)) {
+      const response = await request.delete(`/api/shopping/items/${item.id}`);
+      expect([204, 200, 404]).toContain(response.status());
     }
   }
 });
@@ -47,20 +51,25 @@ test('add, tick, untick and delete an item', async ({ page, request }) => {
   await form.getByRole('textbox', { name: 'Note' }).fill(note);
   await form.getByRole('button', { name: 'Add', exact: true }).click();
 
-  const tick = page.getByRole('button', { name: `Tick ${kind}` });
+  const tick = page.getByRole('button', { name: `Tick ${kind}`, exact: true });
   await expect(tick).toBeVisible();
   await expect
     .poll(async () => (await openList(request)).some((i) => i.note === note))
     .toBe(true);
 
   await tick.click();
-  const untick = page.getByRole('button', { name: `Untick ${kind}` });
+  const untick = page.getByRole('button', {
+    name: `Untick ${kind}`,
+    exact: true,
+  });
   await expect(untick).toHaveAttribute('aria-pressed', 'true');
 
   await untick.click();
   await expect(tick).toHaveAttribute('aria-pressed', 'false');
 
-  await page.getByRole('button', { name: `Delete ${kind}` }).click();
+  await page
+    .getByRole('button', { name: `Delete ${kind}`, exact: true })
+    .click();
   await expect(tick).toHaveCount(0);
   await expect
     .poll(async () => (await openList(request)).some((i) => i.note === note))

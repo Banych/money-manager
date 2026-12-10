@@ -2,6 +2,7 @@ import { encode } from 'next-auth/jwt';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { PrismaClient } from '../src/generated/prisma';
+import { escapeLikePattern } from '../src/lib/shopping/names';
 import { BASE_URL, ENV_FILE, STORAGE_STATE } from '../playwright.config';
 import {
   e2eSetup,
@@ -24,7 +25,14 @@ export default async function globalSetup() {
   const client = new PrismaClient({ datasourceUrl: setup.databaseUrl });
   try {
     const user = await client.user.findFirst({
-      where: { email: { equals: setup.userEmail, mode: 'insensitive' } },
+      // Prisma sends an insensitive equals to ILIKE unescaped: `_` and `%`
+      // in an address would act as wildcards (CLAUDE.md, Shopping).
+      where: {
+        email: {
+          equals: escapeLikePattern(setup.userEmail),
+          mode: 'insensitive',
+        },
+      },
       select: {
         id: true,
         name: true,
