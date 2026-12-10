@@ -68,8 +68,9 @@ screens the redesign kept at tokens only; decision 5 asks about those.
    both entry forms), batch 4 items 2, 3, 5 and 6 (receipt footer, Prices
    filter, add to list, recipe editor), batch 4 item 9 (the receipt line)
    and batch 5 item 9 (the landing page). Restyles on those screens reach
-   past the rule too, without moving anything: batch 2 items 1 (44px
-   controls on the edit entry form), 5 (back links on the shopping
+   past the rule too: batch 2 items 1 (44px controls on the edit entry
+   form), 2 (the Cancel button on both entry forms), 6 (the "+" modal's
+   description made screen-reader only), 5 (back links on the shopping
    sub-pages) and 8 (cards and empty states on recipes, the receipt, kind
    and product pages). Batch 1 item 2's bug fix does not
    need the toggle: resetting the category on a type change in the
