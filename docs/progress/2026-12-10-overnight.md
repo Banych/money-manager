@@ -25,7 +25,7 @@ Merged into `master`, one at a time on Vlad's go-ahead, each after its `quality`
 - **PR 199:** both sides' imports and test mocks kept.
 - **PR 203:** the report's "No category" link from PR 199 kept, then the class re-sort run again on the files merged since.
 
-PR 199's browser check ran on production on 2026-12-11: the report's Other row for November in EUR (€2,766.23) opened a list whose total line read 10 entries, −€2,766.23, and November has no EUR "No category" row, so a list filtered to it was empty, as it should be. The "No category" link itself has no production data to open yet. The e2e suite's first run against the shared test database (PR 201) passed later that day: from the main checkout on the phone, `yarn build` then `yarn test:e2e`, 9 passed in 30.3 s, exit 0.
+PR 199's browser check ran on production on 2026-12-11: the report's Other row for November in EUR (€2,766.23) matched a list with the row's filters, whose total line read 10 entries, −€2,766.23, and November has no EUR "No category" row, so a list filtered to it was empty, as it should be. The "No category" link itself has no production data to open yet. The e2e suite's first run against the shared test database (PR 201) passed on 2026-12-10: from the main checkout on the phone, `yarn build` then `yarn test:e2e`, 9 passed in 30.3 s, exit 0.
 
 ## The stack, in merge order
 
