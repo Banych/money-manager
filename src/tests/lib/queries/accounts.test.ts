@@ -4,12 +4,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const { db } = vi.hoisted(() => ({
   db: {
     financialAccount: { findMany: vi.fn(), findUnique: vi.fn() },
-    transaction: { findMany: vi.fn(), groupBy: vi.fn() },
+    transaction: { findMany: vi.fn(), groupBy: vi.fn(), count: vi.fn() },
   },
 }));
 vi.mock('@/lib/db', () => ({ db }));
 
 import {
+  getAccountEntryCount,
   getAccountForEdit,
   getAccountMonthTotals,
   getAccountOverview,
@@ -26,6 +27,7 @@ beforeEach(() => {
   db.financialAccount.findUnique.mockReset();
   db.transaction.findMany.mockReset();
   db.transaction.groupBy.mockReset();
+  db.transaction.count.mockReset();
 });
 
 describe('getAccountsOverview', () => {
@@ -217,5 +219,16 @@ describe('getAccountMonthTotals', () => {
         to,
       })
     ).toEqual({ income: 0, expenses: 0 });
+  });
+});
+
+describe('getAccountEntryCount', () => {
+  it("counts the account's entries inside the household only", async () => {
+    db.transaction.count.mockResolvedValue(48);
+    expect(await getAccountEntryCount('h', 'a1')).toBe(48);
+    expect(db.transaction.count.mock.calls[0][0].where).toEqual({
+      accountId: 'a1',
+      account: { householdId: 'h' },
+    });
   });
 });

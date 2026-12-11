@@ -13,6 +13,11 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useDeleteAccount } from '@/hooks/useAccounts';
+import {
+  canConfirmDelete,
+  deleteAccountWarning,
+  needsTypedName,
+} from '@/lib/account-delete';
 import { cn } from '@/lib/utils';
 import { ClassValue } from 'clsx';
 import { Trash2 } from 'lucide-react';
@@ -22,6 +27,8 @@ import { useState } from 'react';
 interface DeleteAccountButtonProps {
   accountId: string;
   accountName: string;
+  /** The account's entries, deleted with it; read when the page rendered. */
+  entryCount: number;
   className?: ClassValue;
   variant?: 'button' | 'menu';
   redirectOnDeleteTo?: string; // default /accounts
@@ -30,6 +37,7 @@ interface DeleteAccountButtonProps {
 export function DeleteAccountButton({
   accountId,
   accountName,
+  entryCount,
   className,
   variant = 'button',
   redirectOnDeleteTo = '/accounts',
@@ -41,8 +49,8 @@ export function DeleteAccountButton({
   const router = useRouter();
   const pathname = usePathname();
 
-  const requiresNameConfirm = accountName.length > 12; // heuristic for "large" / important
-  const canConfirm = !requiresNameConfirm || confirmText === accountName;
+  const requiresNameConfirm = needsTypedName(entryCount);
+  const canConfirm = canConfirmDelete(entryCount, confirmText, accountName);
 
   const handleConfirm = () => {
     setServerError(null);
@@ -78,15 +86,22 @@ export function DeleteAccountButton({
   return (
     <AlertDialog
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={(next) => {
+        setOpen(next);
+        // A cancelled dialog opens empty next time: the typed name is the
+        // confirmation, so it must not carry over.
+        if (!next) {
+          setConfirmText('');
+          setServerError(null);
+        }
+      }}
     >
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Delete account</AlertDialogTitle>
           <AlertDialogDescription>
-            This will permanently delete <strong>{accountName}</strong> and all
-            its transactions. This action cannot be undone.
+            {deleteAccountWarning(accountName, entryCount)}
           </AlertDialogDescription>
           {requiresNameConfirm && (
             <div className="mt-4 space-y-2 text-sm">
@@ -100,7 +115,8 @@ export function DeleteAccountButton({
                 value={confirmText}
                 onChange={(e) => setConfirmText(e.target.value)}
                 placeholder={accountName}
-                className="w-full rounded border border-input bg-background px-2 py-1 text-sm"
+                aria-label="Account name"
+                className="min-h-11 w-full rounded border border-input bg-background px-2 py-1 text-sm"
               />
             </div>
           )}

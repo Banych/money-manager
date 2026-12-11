@@ -138,6 +138,19 @@ export async function getAccountMonthTotals(params: {
 }
 
 /**
+ * How many entries an account has (the delete dialog: deleting an account
+ * deletes them, `onDelete: Cascade`). Zero for another household's account.
+ */
+export function getAccountEntryCount(
+  householdId: string,
+  accountId: string
+): Promise<number> {
+  return db.transaction.count({
+    where: { accountId, account: { householdId } },
+  });
+}
+
+/**
  * An account for its edit form, with whether it has entries: the form shows
  * the currency as fixed text once it has one (PUT /api/accounts/[id] refuses
  * the change then, which is what holds when the form is stale). Null outside
