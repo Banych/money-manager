@@ -1,6 +1,7 @@
 # UI/UX pass: what to change on the screens (proposal)
 
-Date: 2026-12-10. Status: **proposal only, nothing built.** Written overnight
+Date: 2026-12-10. Status: **decided 2026-12-11** (see "Rulings" below);
+batch 1's money items are being built. Written overnight
 from the parking-lot row of 2026-12-07 ("a proper UI/UX finishing pass"),
 for Vlad to pick from in the morning. It builds on the UI redesign
 (`docs/superpowers/specs/2026-12-05-ui-redesign-design.md`) and its
@@ -75,6 +76,27 @@ screens the redesign kept at tokens only; decision 5 asks about those.
    and product pages). Batch 1 item 2's bug fix does not
    need the toggle: resetting the category on a type change in the
    existing select is enough.
+
+### Rulings (Vlad, 2026-12-11)
+
+All five recommendations accepted:
+
+1. **Batches:** batch 1 as two PRs, money first (items 1, 2 and 7, plus
+   ruling 4), then shopping and waits (items 3–6). Batches 2–5 stay in the
+   parking lot until an item is moved into scope.
+2. **Wrong category on edit:** fixed in the money PR by resetting the
+   category with `categoryForType()` when the type changes, in the existing
+   select; no toggle.
+3. **Typed name on account delete:** asked only when the account has
+   entries, and the dialog says how many go with it (deleting an account
+   deletes its entries: `Transaction.account` is `onDelete: Cascade`). The
+   12-character rule goes. Its own PR, after the money one.
+4. **Edit account's balance:** no longer a field. It shows as text with a
+   way to the bank check's "Matches bank?"; "Set the balance" there is the
+   one correction path (asks first, records the check). `PUT
+/api/accounts/[id]` still takes a balance.
+5. **"Tokens only":** kept; each item moved out of the parking lot reopens
+   only its own screen.
 
 ## Batch 1: fixes that hurt weekly use (P1)
 

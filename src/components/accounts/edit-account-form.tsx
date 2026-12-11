@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -22,12 +21,15 @@ import {
 } from '@/components/ui/select';
 import { accountTypeLabels } from '@/constants/accounts';
 import { currencyOptions, isCurrencyLocked } from '@/lib/account-currency';
+import { accountPath } from '@/lib/accounts/account-form';
+import { formatMoney } from '@/lib/format-money';
 import { useUpdateAccount } from '@/hooks/useAccounts';
 import {
   editAccountFormValidator,
   UpdateAccountData,
 } from '@/lib/validators/account.validator';
 import { zodResolver } from '@hookform/resolvers/zod';
+import Link from 'next/link';
 import { FC } from 'react';
 import { useForm } from 'react-hook-form';
 import type { FinancialAccountJson } from '@/lib/money';
@@ -59,7 +61,6 @@ const EditAccountForm: FC<EditAccountFormProps> = ({
     defaultValues: {
       id: initialAccount.id,
       name: initialAccount.name,
-      balance: initialAccount.balance,
       currency: initialAccount.currency,
       type: initialAccount.type,
     },
@@ -67,19 +68,17 @@ const EditAccountForm: FC<EditAccountFormProps> = ({
   });
 
   const onSubmit = (data: UpdateAccountData) => {
-    // Send balance only when the user changed it: a submitted balance resets
-    // the account to that amount, and the value shown may be stale.
-    const { balance, ...rest } = data;
-    // getFieldState reads the live field state; formState.dirtyFields read only
-    // here would depend on which keys the component subscribed to in render.
-    const payload: UpdateAccountData = form.getFieldState('balance').isDirty
-      ? { ...rest, balance }
-      : rest;
-    updateAccount(payload, {
-      onSuccess: () => {
-        modal?.onClose();
-      },
-    });
+    // Never a balance: a correction goes through the bank check's "Set the
+    // balance", which asks first and records the check (decided 2026-12-11).
+    const { id, name, currency, type } = data;
+    updateAccount(
+      { id, name, currency, type },
+      {
+        onSuccess: () => {
+          modal?.onClose();
+        },
+      }
+    );
   };
 
   return (
@@ -138,32 +137,33 @@ const EditAccountForm: FC<EditAccountFormProps> = ({
         />
 
         <div className="flex items-center gap-4">
-          <FormField
-            control={form.control}
-            name="balance"
-            render={({ field }) => (
-              <FormItem className="grow">
-                <FormLabel>Current Balance</FormLabel>
-                <FormControl>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    placeholder="0.00"
-                    {...field}
-                    onChange={(e) =>
-                      field.onChange(parseFloat(e.target.value) || 0)
-                    }
-                    disabled={isUpdateAccountPending}
-                  />
-                </FormControl>
-                <FormDescription>
-                  What the account holds now. Entries stay as they are: the
-                  opening balance changes to match.
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          {/* Shown, not edited here: the bank check corrects it. */}
+          <div className="grow space-y-2">
+            <p className="text-sm font-medium">Balance</p>
+            <p className="flex h-9 items-center text-sm font-medium">
+              {formatMoney(initialAccount.balance, initialAccount.currency)}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Off from the bank? Use{' '}
+              {modal ? (
+                <button
+                  type="button"
+                  className="text-link underline underline-offset-2"
+                  onClick={() => modal.onClose()}
+                >
+                  Matches bank?
+                </button>
+              ) : (
+                <Link
+                  href={`${accountPath(initialAccount.id)}#bank-check`}
+                  className="text-link underline underline-offset-2"
+                >
+                  Matches bank?
+                </Link>
+              )}{' '}
+              on the account page.
+            </p>
+          </div>
 
           <FormField
             control={form.control}
