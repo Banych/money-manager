@@ -86,7 +86,15 @@ export function DeleteAccountButton({
   return (
     <AlertDialog
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={(next) => {
+        setOpen(next);
+        // A cancelled dialog opens empty next time: the typed name is the
+        // confirmation, so it must not carry over.
+        if (!next) {
+          setConfirmText('');
+          setServerError(null);
+        }
+      }}
     >
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
       <AlertDialogContent>
