@@ -75,6 +75,15 @@ describe('categoryForType', () => {
     expect(categoryForType(TransactionType.INCOME, 'Other')).toBe('Other');
     expect(categoryForType(TransactionType.INCOME, undefined)).toBe('');
   });
+
+  it('clears an expense category when the edit form switches to income', () => {
+    // The edit form runs this on a type change; before, the old category
+    // was saved while the select showed it blank.
+    expect(categoryForType(TransactionType.INCOME, 'Food & Groceries')).toBe(
+      ''
+    );
+    expect(categoryForType(TransactionType.EXPENSE, 'Salary')).toBe('');
+  });
 });
 
 describe('pickDefaultAccountId', () => {

@@ -30,7 +30,11 @@ import {
   editTransactionValidator,
 } from '@/lib/validators/transaction.validator';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { amountInputText, parseEditAmountInput } from '@/lib/transaction-entry';
+import {
+  amountInputText,
+  categoryForType,
+  parseEditAmountInput,
+} from '@/lib/transaction-entry';
 import { FC, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { TransactionJson } from '@/lib/money';
@@ -105,7 +109,19 @@ const EditTransactionForm: FC<EditTransactionFormProps> = ({
             <FormItem>
               <FormLabel>Transaction Type</FormLabel>
               <Select
-                onValueChange={field.onChange}
+                onValueChange={(value) => {
+                  field.onChange(value);
+                  // A category of the other type would still be saved while
+                  // the select shows it blank (an income row "Food &
+                  // Groceries" in the report): keep it only if it belongs.
+                  form.setValue(
+                    'category',
+                    categoryForType(
+                      value as TransactionType,
+                      form.getValues('category') ?? undefined
+                    )
+                  );
+                }}
                 defaultValue={field.value}
               >
                 <FormControl>
