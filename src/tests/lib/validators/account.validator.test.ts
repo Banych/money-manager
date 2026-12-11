@@ -202,4 +202,23 @@ describe('editAccountFormValidator', () => {
   it('refuses a blank name', () => {
     expect(form.safeParse({ ...wallet, name: ' ' }).success).toBe(false);
   });
+
+  it('puts a type change refusal on the type when no balance is sent', () => {
+    // The edit form sends no balance: the error must land on a field it has.
+    const card = editAccountFormValidator({
+      balance: -50,
+      type: FinancialAccountType.CREDIT_CARD,
+    });
+    const { balance: _balance, ...withoutBalance } = wallet;
+    void _balance;
+    const result = card.safeParse({
+      ...withoutBalance,
+      type: FinancialAccountType.CASH,
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].path).toEqual(['type']);
+    expect(result.error?.issues[0].message).toBe(
+      'Cash and prepaid accounts cannot have negative balances'
+    );
+  });
 });

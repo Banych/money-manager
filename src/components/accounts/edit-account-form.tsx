@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/select';
 import { accountTypeLabels } from '@/constants/accounts';
 import { currencyOptions, isCurrencyLocked } from '@/lib/account-currency';
-import { accountPath } from '@/lib/accounts/account-form';
+import { accountPath, editAccountBody } from '@/lib/accounts/account-form';
 import { formatMoney } from '@/lib/format-money';
 import { useUpdateAccount } from '@/hooks/useAccounts';
 import {
@@ -68,17 +68,11 @@ const EditAccountForm: FC<EditAccountFormProps> = ({
   });
 
   const onSubmit = (data: UpdateAccountData) => {
-    // Never a balance: a correction goes through the bank check's "Set the
-    // balance", which asks first and records the check (decided 2026-12-11).
-    const { id, name, currency, type } = data;
-    updateAccount(
-      { id, name, currency, type },
-      {
-        onSuccess: () => {
-          modal?.onClose();
-        },
-      }
-    );
+    updateAccount(editAccountBody(data), {
+      onSuccess: () => {
+        modal?.onClose();
+      },
+    });
   };
 
   return (
@@ -144,25 +138,31 @@ const EditAccountForm: FC<EditAccountFormProps> = ({
               {formatMoney(initialAccount.balance, initialAccount.currency)}
             </p>
             <p className="text-xs text-muted-foreground">
-              Off from the bank? Use{' '}
-              {modal ? (
-                <button
-                  type="button"
-                  className="text-link underline underline-offset-2"
-                  onClick={() => modal.onClose()}
-                >
-                  Matches bank?
-                </button>
-              ) : (
-                <Link
-                  href={`${accountPath(initialAccount.id)}#bank-check`}
-                  className="text-link underline underline-offset-2"
-                >
-                  Matches bank?
-                </Link>
-              )}{' '}
-              on the account page.
+              Off from the bank? Correct it with &ldquo;Matches bank?&rdquo; in
+              the account&rsquo;s bank check: it asks first and keeps a record.
             </p>
+            {/* The modal opens only from the account page, so closing it
+                lands on the bank check. */}
+            {modal ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11"
+                onClick={() => modal.onClose()}
+              >
+                Back to the bank check
+              </Button>
+            ) : (
+              <Button
+                asChild
+                variant="outline"
+                className="min-h-11"
+              >
+                <Link href={`${accountPath(initialAccount.id)}#bank-check`}>
+                  Go to the bank check
+                </Link>
+              </Button>
+            )}
           </div>
 
           <FormField

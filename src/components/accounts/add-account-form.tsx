@@ -66,10 +66,12 @@ export default function AddAccountForm() {
     });
   };
 
-  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     const balance = parseOpeningBalance(balanceText);
     if (balance === undefined) {
       event.preventDefault();
+      // The other fields' errors show too, not only on the next submit.
+      await form.trigger();
       form.setError('balance', { message: OPENING_BALANCE_ERROR });
       return;
     }

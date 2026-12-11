@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { accountPath, parseOpeningBalance } from '@/lib/accounts/account-form';
+import {
+  accountPath,
+  editAccountBody,
+  parseOpeningBalance,
+} from '@/lib/accounts/account-form';
 
 describe('parseOpeningBalance', () => {
   it('reads an empty field as 0, not as an error', () => {
@@ -28,5 +32,19 @@ describe('accountPath', () => {
   it("is the account's page, the id escaped", () => {
     expect(accountPath('cabc123')).toBe('/accounts/cabc123');
     expect(accountPath('a/b')).toBe('/accounts/a%2Fb');
+  });
+});
+
+describe('editAccountBody', () => {
+  it('never sends a balance', () => {
+    expect(
+      editAccountBody({
+        id: 'c1',
+        name: 'Wallet',
+        currency: 'EUR',
+        type: 'CASH',
+        balance: 12,
+      })
+    ).toEqual({ id: 'c1', name: 'Wallet', currency: 'EUR', type: 'CASH' });
   });
 });

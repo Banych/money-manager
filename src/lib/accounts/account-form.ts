@@ -1,3 +1,4 @@
+import type { FinancialAccountType } from '@/generated/prisma';
 import { parseBankFigure } from '@/lib/accounts/balance-check';
 
 /**
@@ -11,6 +12,27 @@ export function parseOpeningBalance(text: string): number | undefined {
 
 export const OPENING_BALANCE_ERROR =
   'Type an amount like 120.50, with a minus for money owed';
+
+/**
+ * What the edit form sends: never a balance. A correction goes through the
+ * bank check's "Set the balance", which asks first and records the check
+ * (ruled 2026-12-11).
+ */
+export function editAccountBody(data: {
+  id: string;
+  name?: string;
+  currency?: string;
+  type?: FinancialAccountType;
+  balance?: number;
+}): {
+  id: string;
+  name?: string;
+  currency?: string;
+  type?: FinancialAccountType;
+} {
+  const { id, name, currency, type } = data;
+  return { id, name, currency, type };
+}
 
 /** The account page a new account opens on when it was created on a page. */
 export const accountPath = (id: string): string =>
