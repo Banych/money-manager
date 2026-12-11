@@ -11,6 +11,7 @@ import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { formatSignedMoney } from '@/lib/format-money';
 import {
+  getAccountEntryCount,
   getAccountMonthTotals,
   getAccountOverview,
 } from '@/lib/queries/accounts';
@@ -74,7 +75,7 @@ export default async function AccountPage({ params }: AccountPageProps) {
   const now = new Date();
   const month = zonedMonth(now, timeZone);
 
-  const [account, totals, initialPage, checks] = await Promise.all([
+  const [account, totals, initialPage, checks, entryCount] = await Promise.all([
     getAccountOverview(householdId, id, lastDayEnds(now, timeZone)),
     getAccountMonthTotals({
       householdId,
@@ -89,6 +90,7 @@ export default async function AccountPage({ params }: AccountPageProps) {
       limit: ACCOUNT_ENTRIES_LIMIT,
     }),
     getAccountChecks(householdId, id),
+    getAccountEntryCount(householdId, id),
   ]);
   if (!account || !checks) {
     notFound();
@@ -169,6 +171,7 @@ export default async function AccountPage({ params }: AccountPageProps) {
           <DeleteAccountButton
             accountId={account.id}
             accountName={account.name}
+            entryCount={entryCount}
             className="min-h-11 w-full justify-center"
           />
         </div>
