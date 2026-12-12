@@ -94,13 +94,20 @@ function wallClockAsUtc(instant: number, zone: string): number {
   );
 }
 
-/** The instant whose wall clock in `zone` reads `wall` (a time read as UTC). */
+/**
+ * The instant whose wall clock in `zone` reads `wall` (a time read as UTC).
+ * A wall time the clock skips (Havana's midnight on 2026-03-08, 02:30 on a
+ * spring-forward night) moves forward to the matching time after the jump.
+ */
 function wallToInstant(wall: number, zone: string): number {
   // The offset at the wall time read as UTC can differ from the offset at the
   // real instant across a clock change; a second pass settles it.
   const guess = wall - (wallClockAsUtc(wall, zone) - wall);
   const offset = wallClockAsUtc(guess, zone) - guess;
-  return wall - offset;
+  const instant = wall - offset;
+  // Skipped: `instant` reads earlier than asked; move on by the gap.
+  const shown = wallClockAsUtc(instant, zone);
+  return shown < wall ? instant + (wall - shown) : instant;
 }
 
 /** The instant of `hour`:`minute` on a calendar date in `zone`. */
@@ -137,12 +144,7 @@ export function calendarDate(now: Date, zone: string): CalendarDate {
  * instant of the jump.
  */
 function startOfDay({ year, month, day }: CalendarDate, zone: string): Date {
-  const wall = Date.UTC(year, month, day);
-  const start = wallToInstant(wall, zone);
-  // Midnight did not happen: `start` reads as the evening before; move on
-  // by the gap to the jump.
-  const shown = wallClockAsUtc(start, zone);
-  return new Date(shown < wall ? start + (wall - shown) : start);
+  return new Date(wallToInstant(Date.UTC(year, month, day), zone));
 }
 
 /** The calendar day in `zone` at `instant`, as `YYYY-MM-DD`. */

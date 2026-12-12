@@ -198,6 +198,19 @@ describe('zonedInstant', () => {
     );
   });
 
+  it('moves a skipped wall time forward, to after the jump', () => {
+    // Havana skips midnight on 2026-03-08: 23:59:59 is followed by 01:00.
+    const havana = { year: 2026, month: 2, day: 8 };
+    expect(zonedInstant(havana, 0, 0, 'America/Havana').toISOString()).toBe(
+      '2026-03-08T05:00:00.000Z'
+    );
+    // New York skips 02:00-03:00 the same day.
+    const newYork = { year: 2026, month: 2, day: 8 };
+    expect(zonedInstant(newYork, 2, 30, 'America/New_York').toISOString()).toBe(
+      '2026-03-08T07:30:00.000Z'
+    );
+  });
+
   it('uses the offset of that day across a clock change', () => {
     // Warsaw moves to summer time at 02:00 on 2026-03-29.
     const day = { year: 2026, month: 2, day: 29 };
