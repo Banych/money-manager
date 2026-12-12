@@ -25,9 +25,16 @@ import {
 } from '@/hooks/useShoppingTrips';
 import { formatShort } from '@/lib/date';
 import { formatMoney } from '@/lib/format-money';
+import {
+  amountPaidLabel,
+  effectiveFinishMode,
+  finishBlockedReason,
+  startAccountId,
+} from '@/lib/shopping/finish-trip';
 import { normalizeName } from '@/lib/shopping/names';
 import {
   parseAmountInput,
+  readLastEntry,
   transactionAddedMessage,
 } from '@/lib/transaction-entry';
 import { toast } from 'sonner';
@@ -35,7 +42,7 @@ import { cn } from '@/lib/utils';
 import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useOnline } from '@/hooks/useOnline';
-import { useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 
 interface FinishTripDialogProps {
   userId: string;
@@ -70,10 +77,25 @@ export default function FinishTripDialog({
   const { data: shops = [] } = useShops(open);
 
   const { data: accounts = [] } = useAccounts();
+  const reasonId = useId();
+
+  // Each opening starts on the account the "+" form remembers on this
+  // device; read after mount, since the server has no localStorage.
+  useEffect(() => {
+    if (!open || accountId !== '' || accounts.length === 0) return;
+    let lastUsed: string | undefined;
+    try {
+      lastUsed = readLastEntry(window.localStorage).accountId;
+    } catch {
+      // Storage refused (private mode): start as if nothing was remembered.
+    }
+    const start = startAccountId(accounts, lastUsed);
+    if (start !== '') setAccountId(start);
+  }, [open, accountId, accounts]);
   const { mutate: finish, isPending } = useFinishTrip(userId);
   // Without signal only "Log it now" works: attaching needs the server's list.
   const online = useOnline();
-  const effectiveMode: Mode = online ? mode : 'log';
+  const effectiveMode: Mode = effectiveFinishMode(mode, online);
   const { data: expenses = [] } = useAttachableExpenses(open && online);
 
   const shopName = normalizeName(shopText);
@@ -97,6 +119,21 @@ export default function FinishTripDialog({
       ? expenseListed
       : accountId !== '' && amountValid;
   const canFinish = shopName !== '' && paymentReady && !isPending;
+  const blockedReason = canFinish
+    ? null
+    : finishBlockedReason({
+        shopName,
+        mode,
+        online,
+        expenseListed,
+        hasExpenses: expenses.length > 0,
+        accountId,
+        amountText,
+        amountValid,
+        pending: isPending,
+      });
+  const currency = accounts.find((a) => a.id === accountId)?.currency;
+  const amountLabel = amountPaidLabel(currency);
 
   // Closing starts the next opening afresh: a new id, nothing selected
   // (an expense picked before may be attached by the partner meanwhile).
@@ -104,6 +141,7 @@ export default function FinishTripDialog({
     if (!next) {
       setClientId(crypto.randomUUID());
       setExpenseId(null);
+      setAccountId('');
       setAmountText('');
     }
     onOpenChange(next);
@@ -260,8 +298,8 @@ export default function FinishTripDialog({
                 value={amountText}
                 onChange={(event) => setAmountText(event.target.value)}
                 inputMode="decimal"
-                placeholder="Amount paid"
-                aria-label="Amount paid"
+                placeholder={amountLabel}
+                aria-label={amountLabel}
                 aria-invalid={amountText !== '' && !amountValid}
                 className="h-11"
               />
@@ -304,16 +342,25 @@ export default function FinishTripDialog({
           )}
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="flex-col gap-2 sm:flex-col">
           <Button
             type="button"
             className="h-11 w-full"
             disabled={!canFinish}
+            aria-describedby={blockedReason ? reasonId : undefined}
             onClick={submit}
           >
             {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
             Finish trip
           </Button>
+          {blockedReason && (
+            <p
+              id={reasonId}
+              className="text-center text-sm text-muted-foreground"
+            >
+              {blockedReason}
+            </p>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
