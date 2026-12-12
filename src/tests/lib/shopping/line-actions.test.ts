@@ -2,6 +2,8 @@ import type { ShoppingListItemJson } from '@/lib/queries/shopping';
 import {
   deleteLineRows,
   lineTickIds,
+  lineTickLabel,
+  lineTickTarget,
   sendLineTicks,
 } from '@/lib/shopping/line-actions';
 import { ShoppingRequestError } from '@/lib/shopping/client';
@@ -304,5 +306,48 @@ describe('lineTickIds', () => {
 
   it("changes nothing on the partner's ticked line", () => {
     expect(lineTickIds(line([row('a', 'partner')]), 'me')).toEqual([]);
+  });
+});
+
+describe('lineTickTarget', () => {
+  it('ticks every row of an unticked line', () => {
+    expect(
+      lineTickTarget(line([row('a', null), row('b', null)]), 'me')
+    ).toEqual({ disabled: false, ids: ['a', 'b'], checked: true });
+  });
+
+  it('unticks your own ticked line', () => {
+    expect(lineTickTarget(line([row('a', 'me')]), 'me')).toEqual({
+      disabled: false,
+      ids: ['a'],
+      checked: false,
+    });
+  });
+
+  it("is disabled on the partner's ticked line and sends nothing", () => {
+    expect(lineTickTarget(line([row('a', 'partner')]), 'me')).toEqual({
+      disabled: true,
+      ids: [],
+      checked: false,
+    });
+  });
+});
+
+describe('lineTickLabel', () => {
+  it('says "Tick" on an unticked line', () => {
+    expect(lineTickLabel(line([row('a', null)]), 'me')).toBe('Tick Onions');
+  });
+
+  it('says "Untick" on your own ticked line', () => {
+    expect(lineTickLabel(line([row('a', 'me')]), 'me')).toBe('Untick Onions');
+  });
+
+  it("names whose basket the partner's line is in", () => {
+    expect(
+      lineTickLabel({ ...line([row('a', 'partner')]), checkedBy: 'Anna' }, 'me')
+    ).toBe('Onions, ticked by Anna');
+    expect(lineTickLabel(line([row('a', 'partner')]), 'me')).toBe(
+      'Onions, ticked by your partner'
+    );
   });
 });

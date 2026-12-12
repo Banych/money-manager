@@ -1,5 +1,7 @@
 import type { ReceiptLineJson } from '@/lib/queries/shopping-trips';
 import {
+  lineRemovedMessage,
+  removeLineQuestion,
   lineChanges,
   lineDraft,
   planReceiptExit,
@@ -142,5 +144,22 @@ describe('planReceiptExit', () => {
         unpriced: 0,
       }).confirmDifference
     ).toBe(false);
+  });
+});
+
+describe('removing a receipt line', () => {
+  it('asks first, naming the kind', () => {
+    expect(removeLineQuestion('Milk')).toEqual({
+      title: 'Remove Milk from the receipt?',
+      description:
+        'Its price is dropped, and anything from your list in it goes back on the list.',
+    });
+  });
+
+  it('says what happened, true for a line with no list rows too', () => {
+    expect(lineRemovedMessage('Milk')).toEqual({
+      message: 'Removed Milk from the receipt.',
+      description: 'Anything from your list in it is back on the list.',
+    });
   });
 });

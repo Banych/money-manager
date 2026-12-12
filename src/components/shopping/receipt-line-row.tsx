@@ -1,6 +1,16 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -18,6 +28,7 @@ import { formatUnitPrice } from '@/lib/shopping/prices';
 import {
   lineChanges,
   lineDraft,
+  removeLineQuestion,
   type LineDraft,
 } from '@/lib/shopping/receipt-form';
 import type { UpdateLineInput } from '@/lib/validators/shopping.validator';
@@ -29,6 +40,8 @@ interface ReceiptLineRowProps {
   line: ReceiptLineJson;
   currency: string | null;
   saving: boolean;
+  /** Its delete is being sent: the trash waits, so a second tap sends none. */
+  removing: boolean;
   onSave: (data: UpdateLineInput) => void;
   onDelete: () => void;
   /** What saving this row would send (null: nothing; 'invalid'), for Done. */
@@ -44,11 +57,14 @@ export default function ReceiptLineRow({
   line,
   currency,
   saving,
+  removing,
   onSave,
   onDelete,
   onChangesChange,
 }: ReceiptLineRowProps) {
   const [draft, setDraft] = useState<LineDraft>(() => lineDraft(line));
+  const [confirming, setConfirming] = useState(false);
+  const question = removeLineQuestion(line.kind.name);
   // A save that lands updates `line`; start from it again.
   const [savedFrom, setSavedFrom] = useState(line);
   if (savedFrom !== line) {
@@ -99,7 +115,8 @@ export default function ReceiptLineRow({
           size="icon"
           className="h-11 w-11 shrink-0 text-muted-foreground hover:text-destructive"
           aria-label={`Remove ${line.kind.name} from the receipt`}
-          onClick={onDelete}
+          disabled={removing}
+          onClick={() => setConfirming(true)}
         >
           <Trash2 className="h-5 w-5" />
         </Button>
@@ -200,6 +217,32 @@ export default function ReceiptLineRow({
           Save
         </Button>
       )}
+
+      <AlertDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{question.title}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {question.description}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="h-11">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className={buttonVariants({
+                variant: 'destructive',
+                className: 'h-11',
+              })}
+              onClick={onDelete}
+            >
+              Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </li>
   );
 }

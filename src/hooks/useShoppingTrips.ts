@@ -18,6 +18,7 @@ import {
   updateReceiptLine,
 } from '@/lib/shopping/client';
 import { enqueue, onlyQueued } from '@/lib/shopping/offline-queue';
+import { lineRemovedMessage } from '@/lib/shopping/receipt-form';
 import { shouldQueue } from '@/lib/shopping/offline-sync';
 import { retryShoppingChange } from '@/lib/shopping/query-sync';
 import { queueStore } from '@/lib/shopping/queue-store';
@@ -217,8 +218,15 @@ export function useDeleteLine(tripId: string) {
   return useMutation({
     mutationKey: [...shoppingKeys.all, 'line', tripId],
     retry: retryShoppingChange,
-    mutationFn: (lineId: string) => deleteReceiptLine(lineId),
-    onSuccess: () => refreshAfterTripChange(queryClient, tripId),
+    mutationFn: ({ lineId }: { lineId: string; kindName: string }) =>
+      deleteReceiptLine(lineId),
+    // Here, not in mutate()'s callbacks: those are skipped once the row
+    // unmounts, and the row goes as soon as the receipt refreshes.
+    onSuccess: (_data, { kindName }) => {
+      refreshAfterTripChange(queryClient, tripId);
+      const { message, description } = lineRemovedMessage(kindName);
+      toast.success(message, { description });
+    },
     onError: (error) => toast.error(error.message),
   });
 }

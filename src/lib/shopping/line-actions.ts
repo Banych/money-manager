@@ -115,3 +115,32 @@ export function lineTickIds(line: ShoppingListLine, userId: string): string[] {
     .filter((item) => canUntick(item, userId))
     .map((item) => item.id);
 }
+
+/**
+ * The tick target's name: what a tap does ("Tick Milk", "Untick Milk"), or
+ * whose basket the partner's line is in. The line's text is its description.
+ */
+export function lineTickLabel(line: ShoppingListLine, userId: string): string {
+  const name = line.kind.name;
+  if (line.checked && line.checkedById !== userId) {
+    return `${name}, ticked by ${line.checkedBy ?? 'your partner'}`;
+  }
+  return line.checked ? `Untick ${name}` : `Tick ${name}`;
+}
+
+/**
+ * What a tap anywhere on the line's tick target does (UI pass, batch 1
+ * item 5): nothing on the partner's ticked line (disabled: it is in their
+ * basket), else flip the line for `lineTickIds()`'s rows.
+ */
+export function lineTickTarget(
+  line: ShoppingListLine,
+  userId: string
+): { disabled: boolean; ids: string[]; checked: boolean } {
+  const disabled = line.checked && line.checkedById !== userId;
+  return {
+    disabled,
+    ids: disabled ? [] : lineTickIds(line, userId),
+    checked: !line.checked,
+  };
+}

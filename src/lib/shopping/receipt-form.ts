@@ -112,3 +112,19 @@ export function planReceiptExit(
     totals.difference !== 0;
   return { save, blocked, confirmDifference };
 }
+
+/**
+ * The receipt line delete's confirm and toast (UI pass, batch 1 item 6).
+ * True for every line: `deleteLine()` puts back only the list rows linked
+ * to it, and a "Not on the list" line has none.
+ */
+export const removeLineQuestion = (kindName: string) => ({
+  title: `Remove ${kindName} from the receipt?`,
+  description:
+    'Its price is dropped, and anything from your list in it goes back on the list.',
+});
+
+export const lineRemovedMessage = (kindName: string) => ({
+  message: `Removed ${kindName} from the receipt.`,
+  description: 'Anything from your list in it is back on the list.',
+});
