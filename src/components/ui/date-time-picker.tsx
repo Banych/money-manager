@@ -35,6 +35,8 @@ interface DateTimePickerProps {
    * when not given.
    */
   timeZone?: string;
+  /** The time input's accessible name, where two pickers share a screen. */
+  timeLabel?: string;
 }
 
 /**
@@ -51,6 +53,7 @@ export function DateTimePicker({
   minDate,
   maxDate,
   timeZone,
+  timeLabel = 'Time',
 }: DateTimePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const zone = timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -61,7 +64,11 @@ export function DateTimePicker({
   ];
 
   const handleDateSelect = (selectedDate: Date | undefined) => {
-    onChange?.(selectedDate ? withDay(selectedDate, value, zone) : undefined);
+    onChange?.(
+      selectedDate
+        ? withDay(selectedDate, value, zone, { minDate, maxDate })
+        : undefined
+    );
     setIsOpen(false);
     onBlur?.();
   };
@@ -133,7 +140,7 @@ export function DateTimePicker({
       </Popover>
       <Input
         type="time"
-        aria-label="Time"
+        aria-label={timeLabel}
         className="h-11 w-36 shrink-0"
         value={value ? wallTime(value, zone) : ''}
         onChange={(event) => handleTimeChange(event.target.value)}

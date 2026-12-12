@@ -72,6 +72,22 @@ describe('withDay', () => {
     );
   });
 
+  it('keeps the pick within the limits', () => {
+    // From 2026-12-01 10:00 with To 2026-12-05 08:00 (Warsaw): picking the
+    // 5th for From would put it after To; it stops at To.
+    const from = new Date('2026-12-01T09:00:00.000Z');
+    const maxDate = new Date('2026-12-05T07:00:00.000Z');
+    expect(
+      withDay(new Date(2026, 11, 5), from, WARSAW, { maxDate }).toISOString()
+    ).toBe('2026-12-05T07:00:00.000Z');
+    // And the other way round for To.
+    const to = new Date('2026-12-05T07:00:00.000Z');
+    const minDate = new Date('2026-12-01T09:00:00.000Z');
+    expect(
+      withDay(new Date(2026, 11, 1), to, WARSAW, { minDate }).toISOString()
+    ).toBe('2026-12-01T09:00:00.000Z');
+  });
+
   it('starts the day at midnight when there is no time yet', () => {
     expect(withDay(picked, undefined, WARSAW).toISOString()).toBe(
       '2026-12-02T23:00:00.000Z'

@@ -53,11 +53,14 @@ export function withTime(
 /**
  * The day picked in the calendar (local midnight, as the calendar hands it
  * over) at `value`'s time in `zone`, or at midnight when there is no value.
+ * The calendar hides days past the limits but not the limit's own day, so a
+ * time that would cross a limit stops at it.
  */
 export function withDay(
   picked: Date,
   value: Date | undefined,
-  zone: string
+  zone: string,
+  { minDate, maxDate }: PickLimits = {}
 ): Date {
   const day = {
     year: picked.getFullYear(),
@@ -65,5 +68,8 @@ export function withDay(
     day: picked.getDate(),
   };
   const time = value ? parseTimeInput(wallTime(value, zone)) : null;
-  return zonedInstant(day, time?.hour ?? 0, time?.minute ?? 0, zone);
+  const next = zonedInstant(day, time?.hour ?? 0, time?.minute ?? 0, zone);
+  if (minDate && next < minDate) return minDate;
+  if (maxDate && next > maxDate) return maxDate;
+  return next;
 }
