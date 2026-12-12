@@ -2,6 +2,7 @@ import type { ShoppingListItemJson } from '@/lib/queries/shopping';
 import {
   deleteLineRows,
   lineTickIds,
+  lineTickTarget,
   sendLineTicks,
 } from '@/lib/shopping/line-actions';
 import { ShoppingRequestError } from '@/lib/shopping/client';
@@ -304,5 +305,29 @@ describe('lineTickIds', () => {
 
   it("changes nothing on the partner's ticked line", () => {
     expect(lineTickIds(line([row('a', 'partner')]), 'me')).toEqual([]);
+  });
+});
+
+describe('lineTickTarget', () => {
+  it('ticks every row of an unticked line', () => {
+    expect(
+      lineTickTarget(line([row('a', null), row('b', null)]), 'me')
+    ).toEqual({ disabled: false, ids: ['a', 'b'], checked: true });
+  });
+
+  it('unticks your own ticked line', () => {
+    expect(lineTickTarget(line([row('a', 'me')]), 'me')).toEqual({
+      disabled: false,
+      ids: ['a'],
+      checked: false,
+    });
+  });
+
+  it("is disabled on the partner's ticked line and sends nothing", () => {
+    expect(lineTickTarget(line([row('a', 'partner')]), 'me')).toEqual({
+      disabled: true,
+      ids: [],
+      checked: false,
+    });
   });
 });

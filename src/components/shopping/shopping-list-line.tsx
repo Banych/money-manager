@@ -13,7 +13,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useDeleteListLine, useSetLineChecked } from '@/hooks/useShoppingList';
 import type { ShoppingListItemJson } from '@/lib/queries/shopping';
-import { lineTickIds } from '@/lib/shopping/line-actions';
+import { lineTickTarget } from '@/lib/shopping/line-actions';
 import {
   lineEntries,
   type ShoppingListLine as Line,
@@ -48,7 +48,8 @@ export default function ShoppingListLine({
   const name = line.kind.name;
   const many = line.items.length > 1;
   const mine = line.checked && line.checkedById === userId;
-  const locked = line.checked && !mine;
+  const target = lineTickTarget(line, userId);
+  const locked = target.disabled;
   const tickedBy = mine ? 'you' : line.checkedBy;
   const [only] = line.items;
   const waiting = line.items.every((item) => item.id.startsWith('local:'));
@@ -62,90 +63,88 @@ export default function ShoppingListLine({
 
   return (
     <li className="px-2 py-1.5">
-      <div className="flex min-h-14 items-center gap-3">
+      <div className="flex min-h-14 items-center gap-1">
+        {/* The whole text ticks, not only the box; its visible text is its
+            name (kind, brand, note, dishes, who ticked), aria-pressed its
+            state. Spans only: a button holds phrasing content. */}
         <button
           type="button"
           aria-pressed={line.checked}
-          aria-label={
-            locked
-              ? `${name}, ticked by ${tickedBy ?? 'your partner'}`
-              : line.checked
-                ? `Untick ${name}`
-                : `Tick ${name}`
-          }
-          disabled={locked}
+          disabled={target.disabled}
           onClick={() =>
-            setChecked({
-              ids: lineTickIds(line, userId),
-              checked: !line.checked,
-            })
+            setChecked({ ids: target.ids, checked: target.checked })
           }
-          className="group flex h-11 w-11 shrink-0 items-center justify-center"
+          className="group flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-md pr-1 text-left focus-visible:outline-2 focus-visible:outline-ring"
         >
           <span
-            className={cn(
-              'flex h-6 w-6 items-center justify-center rounded-md border-2 transition-colors',
-              !line.checked &&
-                'border-muted-foreground bg-card text-transparent',
-              mine && 'border-primary bg-primary text-primary-foreground',
-              locked && 'border-shopping bg-shopping text-shopping-foreground'
-            )}
+            aria-hidden="true"
+            className="flex h-11 w-11 shrink-0 items-center justify-center"
           >
-            <Check className="h-4 w-4" />
+            <span
+              className={cn(
+                'flex h-6 w-6 items-center justify-center rounded-md border-2 transition-colors',
+                !line.checked &&
+                  'border-muted-foreground bg-card text-transparent',
+                mine && 'border-primary bg-primary text-primary-foreground',
+                locked && 'border-shopping bg-shopping text-shopping-foreground'
+              )}
+            >
+              <Check className="h-4 w-4" />
+            </span>
           </span>
-        </button>
 
-        <div className="min-w-0 flex-1">
-          <p
-            className={cn(
-              'truncate font-medium text-foreground',
-              line.checked && 'text-muted-foreground line-through'
-            )}
-          >
-            {name}
-            {line.brand && (
-              <span className="font-normal text-muted-foreground">
-                {' '}
-                · {line.brand}
+          <span className="block min-w-0 flex-1">
+            <span
+              className={cn(
+                'block truncate font-medium text-foreground',
+                line.checked && 'text-muted-foreground line-through'
+              )}
+            >
+              {name}
+              {line.brand && (
+                <span className="font-normal text-muted-foreground">
+                  {' '}
+                  · {line.brand}
+                </span>
+              )}
+            </span>
+            {!many && only.note && (
+              <span className="block truncate text-sm text-muted-foreground">
+                {only.note}
               </span>
             )}
-          </p>
-          {!many && only.note && (
-            <p className="truncate text-sm text-muted-foreground">
-              {only.note}
-            </p>
-          )}
-          {(line.dishes || line.checked || meta) && (
-            <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs">
-              {line.dishes && (
-                <span className="truncate rounded border px-1.5 py-0.5 text-muted-foreground">
-                  {line.dishes}
-                </span>
-              )}
-              {line.checked && (
-                <span
-                  className={cn(
-                    'shrink-0 rounded border px-1.5 py-0.5 font-semibold',
-                    mine
-                      ? 'border-primary text-foreground'
-                      : 'border-shopping bg-shopping text-shopping-foreground'
-                  )}
-                >
-                  {mine ? 'You' : (tickedBy ?? 'Partner')}
-                </span>
-              )}
-              {meta && (
-                <span className="truncate text-muted-foreground">{meta}</span>
-              )}
-            </p>
-          )}
-        </div>
-
-        {line.total && (
-          <span className="shrink-0 text-sm text-muted-foreground">
-            {line.total}
+            {(line.dishes || line.checked || meta) && (
+              <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs">
+                {line.dishes && (
+                  <span className="truncate rounded border px-1.5 py-0.5 text-muted-foreground">
+                    {line.dishes}
+                  </span>
+                )}
+                {line.checked && (
+                  <span
+                    className={cn(
+                      'shrink-0 rounded border px-1.5 py-0.5 font-semibold',
+                      mine
+                        ? 'border-primary text-foreground'
+                        : 'border-shopping bg-shopping text-shopping-foreground'
+                    )}
+                  >
+                    {mine ? 'You' : (tickedBy ?? 'Partner')}
+                  </span>
+                )}
+                {meta && (
+                  <span className="truncate text-muted-foreground">{meta}</span>
+                )}
+              </span>
+            )}
           </span>
-        )}
+
+          {line.total && (
+            <span className="shrink-0 text-sm text-muted-foreground">
+              {line.total}
+            </span>
+          )}
+        </button>
 
         {many && (
           <Button
