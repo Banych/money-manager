@@ -702,6 +702,15 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
 'always'`, because the list hooks' 5-minute `staleTime` would otherwise
   hide a partner's entry on returning to the app. The category lists both forms offer
   are `DEFAULT_CATEGORIES` in `src/constants/categories.ts`.
+- Confirms: an `AlertDialogAction` that closes its dialog runs its action
+  through `confirmOnce()` (`src/lib/confirm-once.ts`), reset when the
+  question opens, never when it closes. The button stays clickable while
+  the dialog closes and `isPending` arrives a render late, so a quick
+  second tap sent a second delete (issue 214, the receipt line). Dialogs
+  that stay open while sending (`preventDefault`, `disabled={isPending}`)
+  don't need it. `DialogContent` caps its height at the screen
+  (`100dvh` less a margin) and scrolls inside; its close button scrolls
+  with the content.
 
 **Shell and dashboard**
 

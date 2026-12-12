@@ -128,24 +128,3 @@ export const lineRemovedMessage = (kindName: string) => ({
   message: `Removed ${kindName} from the receipt.`,
   description: 'Anything from your list in it is back on the list.',
 });
-
-/**
- * Lets one confirm through until reset. A dialog's action button stays
- * clickable while the dialog closes, and the row's "being sent" flag only
- * arrives with the next render, so a quick second tap would send a second
- * delete (issue 214). Reset it each time the question opens.
- */
-export function confirmOnce() {
-  let fired = false;
-  return {
-    run(action: () => void) {
-      if (fired) return;
-      fired = true;
-      action();
-    },
-    reset() {
-      fired = false;
-    },
-    done: () => fired,
-  };
-}

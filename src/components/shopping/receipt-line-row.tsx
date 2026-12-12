@@ -21,12 +21,12 @@ import {
 } from '@/components/ui/select';
 import type { QuantityUnit } from '@/generated/prisma';
 import { useProducts } from '@/hooks/useShoppingTrips';
+import { confirmOnce } from '@/lib/confirm-once';
 import { formatShort } from '@/lib/date';
 import type { ReceiptLineJson } from '@/lib/queries/shopping-trips';
 import { UNIT_OPTIONS } from '@/lib/shopping/list-view';
 import { formatUnitPrice } from '@/lib/shopping/prices';
 import {
-  confirmOnce,
   lineChanges,
   lineDraft,
   removeLineQuestion,

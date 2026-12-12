@@ -19,6 +19,7 @@ import {
   useUndoTrip,
   useUpdateLine,
 } from '@/hooks/useShoppingTrips';
+import { confirmOnce } from '@/lib/confirm-once';
 import { formatDateTime } from '@/lib/date';
 import { formatMoney } from '@/lib/format-money';
 import type { TripReceiptJson } from '@/lib/queries/shopping-trips';
@@ -60,6 +61,11 @@ export default function ReceiptPageClient({
     { kind: 'done'; to: ReceiptExit } | { kind: 'undo' } | null
   >(null);
   const [leaving, setLeaving] = useState(false);
+  const [confirmAction] = useState(confirmOnce);
+  const openConfirm = (next: NonNullable<typeof confirm>) => {
+    confirmAction.reset();
+    setConfirm(next);
+  };
   const addFormTyping = useRef(false);
   const reportAddFormTyping = useCallback((typing: boolean) => {
     addFormTyping.current = typing;
@@ -120,7 +126,7 @@ export default function ReceiptPageClient({
       }
     }
     if (planReceiptExit(new Map(), totals).confirmDifference) {
-      setConfirm({ kind: 'done', to });
+      openConfirm({ kind: 'done', to });
     } else {
       leave(to);
     }
@@ -216,7 +222,7 @@ export default function ReceiptPageClient({
             variant="outline"
             className="h-11 flex-1"
             disabled={undoing}
-            onClick={() => setConfirm({ kind: 'undo' })}
+            onClick={() => openConfirm({ kind: 'undo' })}
           >
             Undo trip
           </Button>
@@ -253,10 +259,12 @@ export default function ReceiptPageClient({
             <AlertDialogAction
               className="h-11"
               onClick={() =>
-                confirm?.kind === 'undo'
-                  ? // Its items are back on the list: go there.
-                    undo(undefined, { onSuccess: () => leave('/shopping') })
-                  : confirm && leave(confirm.to)
+                confirmAction.run(() =>
+                  confirm?.kind === 'undo'
+                    ? // Its items are back on the list: go there.
+                      undo(undefined, { onSuccess: () => leave('/shopping') })
+                    : confirm && leave(confirm.to)
+                )
               }
             >
               {confirm?.kind === 'undo' ? 'Undo trip' : 'Leave anyway'}
