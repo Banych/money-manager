@@ -13,8 +13,10 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useDeleteRecipe } from '@/hooks/useRecipes';
+import { confirmOnce } from '@/lib/confirm-once';
 import { Trash } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
 /** Deletes a recipe after a confirm; its items on the list stay. */
@@ -27,9 +29,10 @@ export default function DeleteRecipeButton({
 }) {
   const router = useRouter();
   const { mutate: deleteRecipe, isPending } = useDeleteRecipe();
+  const [deleteConfirm] = useState(confirmOnce);
 
   return (
-    <AlertDialog>
+    <AlertDialog onOpenChange={(open) => open && deleteConfirm.reset()}>
       <AlertDialogTrigger asChild>
         <Button
           type="button"
@@ -53,14 +56,16 @@ export default function DeleteRecipeButton({
           <AlertDialogAction
             className="h-11"
             onClick={() =>
-              deleteRecipe(id, {
-                onSuccess: () => {
-                  toast(`Deleted ${name}`);
-                  router.push('/shopping/recipes');
-                  router.refresh();
-                },
-                onError: (error) => toast.error(error.message),
-              })
+              deleteConfirm.run(() =>
+                deleteRecipe(id, {
+                  onSuccess: () => {
+                    toast(`Deleted ${name}`);
+                    router.push('/shopping/recipes');
+                    router.refresh();
+                  },
+                  onError: (error) => toast.error(error.message),
+                })
+              )
             }
           >
             Delete

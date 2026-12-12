@@ -13,6 +13,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useDeleteListLine, useSetLineChecked } from '@/hooks/useShoppingList';
 import type { ShoppingListItemJson } from '@/lib/queries/shopping';
+import { confirmOnce } from '@/lib/confirm-once';
 import { lineTickLabel, lineTickTarget } from '@/lib/shopping/line-actions';
 import {
   lineEntries,
@@ -43,6 +44,7 @@ export default function ShoppingListLine({
   const textId = useId();
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [deleteConfirm] = useState(confirmOnce);
   const { mutate: setChecked } = useSetLineChecked(userId, line.kind.name);
   const { mutate: deleteLine } = useDeleteListLine(userId);
 
@@ -185,7 +187,11 @@ export default function ShoppingListLine({
           }
           // The partner's tick: it is in their basket (the server says 409).
           disabled={locked}
-          onClick={() => (many ? setConfirming(true) : onDeleteItem(only))}
+          onClick={() => {
+            if (!many) return onDeleteItem(only);
+            deleteConfirm.reset();
+            setConfirming(true);
+          }}
         >
           <Trash2 className="h-5 w-5" />
         </Button>
@@ -261,7 +267,7 @@ export default function ShoppingListLine({
             <AlertDialogCancel className="h-11">Cancel</AlertDialogCancel>
             <AlertDialogAction
               className="h-11"
-              onClick={() => deleteLine(line)}
+              onClick={() => deleteConfirm.run(() => deleteLine(line))}
             >
               Delete {line.items.length}
             </AlertDialogAction>
