@@ -25,45 +25,6 @@ page and in the shop suggestions.
 - [ ] Smoke-test data: two EUR accounts and one USD account, named
       `Smoke …` so they are easy to find and delete.
 
-## Issue 2: fake and dead UI removed (PR #87, merged)
-
-- [ ] `/dashboard`: only the accounts widget and the expenses & income
-      widget; no mock widgets, no buttons that do nothing, no trend arrow.
-- [ ] An account page (`/accounts/[id]`): every control works.
-- [ ] Avatar menu: name and email label, both CSV downloads, sign out; no
-      "View Reports", "Account Settings" or `/profile` link.
-- [ ] Sign-in page (signed out): no "Coming Soon" on working features, no
-      "share with family", no footer citing terms or a privacy policy.
-
-## Issue 3: dates and dashboard totals (PR #88, merged)
-
-Override the browser timezone in DevTools (Sensors → Location → timezone).
-
-- [ ] UTC+2 (`Europe/Kyiv`): add an expense at "now". It is accepted; after a
-      reload the list and the edit form show the same wall-clock time.
-- [ ] UTC−5 (`America/New_York`): the same.
-- [ ] With more than 20 transactions this month, add one: the monthly income
-      and expenses change by exactly its amount.
-- [ ] Accounts in two currencies: one balance total per currency, and one
-      Income/Expenses/Net row per currency; nothing adds EUR to USD.
-
-## Issue 4: edit traps and error pages (PR #89, merged)
-
-- [ ] Edit a transaction with a description and a category: clear the
-      description, pick "No category", save, reload. Both are empty; nothing
-      shows "Other".
-- [ ] Edit one in a `Smoke` EUR account: the Account list offers only EUR
-      accounts (no USD). Move it to the other EUR account and save: the
-      transaction shows the new account, and both accounts' balances, on
-      their pages and on the dashboard, changed by its amount without a
-      reload.
-- [ ] Edit a transaction and set its date an hour ahead: the form refuses it.
-- [ ] Error page: add a temporary `throw new Error('smoke')` at the top of
-      `src/app/dashboard/page.tsx`, open `/dashboard`. The app's "Something
-      went wrong" page shows (not Next's), with "Try again" and "Go to
-      dashboard". Remove the throw, press "Try again": the dashboard loads.
-      Check with `git status` that the throw is gone.
-
 ## Issue 6: sign-in allowlist (PR #101, merged 2026-12-02)
 
 Shipped before the household migration (PR #94), so that `prod` refuses
@@ -72,12 +33,21 @@ check. Needs `ALLOWED_EMAILS` in Vercel (Production, Preview, Development)
 before it deploys, and in the local `.env` (your address, then the
 partner's).
 
+Run 2026-12-12 (headless Chromium at 390×844, signed in with a minted
+cookie, `next start` on `nonprod`, the server restarted with
+`ALLOWED_EMAILS` overridden): the third check passed. The first two passed only in part,
+because a headless browser cannot sign in to Google: with the list empty, or
+with a cookie for an unlisted address, the API answered 401 and the pages
+showed signed out; `/auth/signin?error=AccessDenied` showed the message; and
+`count-rows.cjs` showed 2 `User` rows before and after. The Google refusal
+itself is still unseen.
+
 - [ ] With `ALLOWED_EMAILS` unset: sign-in with your account is refused
       and the sign-in page says "This Google account is not allowed to use
       this app." Set it and restart `yarn dev`.
 - [ ] Sign in with an account that is not listed: the same message, and
       `node scripts/count-rows.cjs` shows no new `User` row.
-- [ ] Signed in, remove your address from `.env` and restart: `/`,
+- [x] Signed in, remove your address from `.env` and restart: `/`,
       `/dashboard` and `/auth/signin` load without a redirect loop and
       show you signed out; an API call answers 401. Put it back: signed in
       again without signing in anew.
