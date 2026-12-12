@@ -143,9 +143,11 @@ its pre-commit hook, and GitHub secret scanning, and keeps all of them.
 - The landing page and sign-in page claim only what exists (no "Coming Soon"
   on working features, no "share with family" until issue 6 lands).
 - Unused mock helpers and the two 0-byte component files are deleted.
-- Done 2026-12-01, pending a signed-in browser check: also removed the
-  accounts widget's fake trend arrow and the sign-in footer citing terms and a
-  privacy policy that do not exist.
+- Done 2026-12-01: also removed the accounts widget's fake trend arrow and
+  the sign-in footer citing terms and a privacy policy that do not exist.
+  The browser check passed on 2026-12-12 (headless Chromium at 390×844,
+  signed in with a minted cookie, `next start` on `nonprod`), judged
+  against the redesigned Home: no mock widget, trend arrow or dead button.
 
 **3. Correct dates and totals (M)**
 
@@ -154,9 +156,13 @@ its pre-commit hook, and GitHub secret scanning, and keeps all of them.
 - With more than 20 transactions in the month, the dashboard monthly totals
   stay correct after adding one.
 - The dashboard balance total covers every account, one total per currency.
-- Done 2026-12-01, pending a signed-in browser check in UTC+2 and UTC−5:
-  dates must carry a timezone, both totals are database aggregates per
-  currency, and monthly totals show one row per currency.
+- Done 2026-12-01: dates must carry a timezone, both totals are database
+  aggregates per currency, and monthly totals show one row per currency. The
+  browser check passed on 2026-12-12 (headless Chromium at 390×844,
+  signed in with a minted cookie, `next start` on `nonprod`): "now" kept
+  its wall-clock time in `Europe/Kyiv` and `America/New_York`, and with
+  25 entries in the month a 3.33 expense moved Home and the report by
+  exactly 3.33.
 
 **4. Edit traps and error pages (S)**
 
@@ -166,9 +172,12 @@ its pre-commit hook, and GitHub secret scanning, and keeps all of them.
   recomputed.
 - A server error shows an error page with a retry, not Next's generic page.
 - `POST /api/accounts` answers 400, not 500, to invalid input.
-- Done 2026-12-01, pending a signed-in browser check: also the edit form's
-  future-date check; moves stay within one currency, and every transaction
-  edit or delete locks the transaction row before its accounts.
+- Done 2026-12-01: also the edit form's future-date check; moves stay
+  within one currency, and every transaction edit or delete locks the
+  transaction row before its accounts. The browser check passed on
+  2026-12-12 (headless Chromium at 390×844, signed in with a minted
+  cookie, `next start` on `nonprod`), the error page with a temporary
+  throw in a throwaway worktree.
 
 ### Week 2: shared household
 
