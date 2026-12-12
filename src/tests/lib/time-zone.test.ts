@@ -7,8 +7,10 @@ import {
   resolveTimeZone,
   sameDayLastMonth,
   timeZoneCookie,
+  wallTime,
   weekRange,
   weekStart,
+  zonedInstant,
   zonedMonth,
 } from '@/lib/time-zone';
 import { describe, expect, it } from 'vitest';
@@ -173,5 +175,37 @@ describe('weeks', () => {
     expect(isCalendarDay('0000-01-01')).toBe(false);
     expect(isCalendarDay('0050-06-01')).toBe(false);
     expect(isCalendarDay('1970-01-01')).toBe(true);
+  });
+});
+
+describe('wallTime', () => {
+  it("reads the clock in the phone's zone", () => {
+    const instant = new Date('2026-12-12T23:30:00.000Z');
+    expect(wallTime(instant, 'Europe/Warsaw')).toBe('00:30');
+    expect(wallTime(instant, 'UTC')).toBe('23:30');
+    expect(wallTime(instant, 'America/New_York')).toBe('18:30');
+  });
+});
+
+describe('zonedInstant', () => {
+  it('finds the instant of a wall time in a zone', () => {
+    const day = { year: 2026, month: 11, day: 12 };
+    expect(zonedInstant(day, 0, 30, 'Europe/Warsaw').toISOString()).toBe(
+      '2026-12-11T23:30:00.000Z'
+    );
+    expect(zonedInstant(day, 18, 30, 'America/New_York').toISOString()).toBe(
+      '2026-12-12T23:30:00.000Z'
+    );
+  });
+
+  it('uses the offset of that day across a clock change', () => {
+    // Warsaw moves to summer time at 02:00 on 2026-03-29.
+    const day = { year: 2026, month: 2, day: 29 };
+    expect(zonedInstant(day, 1, 0, 'Europe/Warsaw').toISOString()).toBe(
+      '2026-03-29T00:00:00.000Z'
+    );
+    expect(zonedInstant(day, 12, 0, 'Europe/Warsaw').toISOString()).toBe(
+      '2026-03-29T10:00:00.000Z'
+    );
   });
 });
