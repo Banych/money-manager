@@ -265,6 +265,16 @@ Slow 4G), cold-load each page:
 - [ ] Airplane mode, add an item on the list, then open Recipes: the List
       count already includes it.
 
+## Date picker time input (issue 218, 2026-12-12)
+
+Playwright fills the time input directly and cannot open Android's own clock
+dialog. On the phone, against production:
+
+- [ ] Edit an entry, tap the time: Android's clock dialog opens, the hour
+      and minute are set with a thumb and saved; the day stays the same.
+- [ ] "+" → Transfer: the same time input, and the day picked in the
+      calendar keeps the time already set.
+
 ## Cleanup
 
 - [ ] Delete the `Smoke` transactions, then set each `Smoke` account's

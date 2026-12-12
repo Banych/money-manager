@@ -99,7 +99,13 @@ and stay) with an `e2e <time>` note; after each test it deletes every row
 whose note is `e2e <digits>`, alone or followed by more words, failing the
 test when a delete fails. Two more tests tick a line on a long list, in rows
 and in tiles, and check that the last line sits above the Finish trip bar
-once scrolled to the end, and that a long note wraps. First run
+once scrolled to the end, and that a long note wraps. The date picker test
+(`e2e/date-picker.spec.ts`) sets a seed entry's time through the time input,
+saves, reopens the edit page and puts the date back after. `getByLabel`
+matches hidden elements too: right after a save, a reload streams a second
+copy of the form into a hidden `<div id="S:…">` for a moment, so a strict
+locator fails at once; filter it with `{ visible: true }` (`getByRole` skips
+hidden elements already; seen 2026-12-12). First run
 against `nonprod` on 2026-12-10, from the phone's main checkout: 9 passed in
 30 s. Not in CI (no throwaway database yet: the parking lot's end-to-end row).
 
@@ -756,6 +762,16 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   add is the form's (`transactionAddedMessage()`, the account's currency),
   handed to `useCreateTransaction({ saved })` so it shows even after the
   modal closed mid-send; the hook itself toasts no success.
+- Every date field (the entry and transfer forms, new and edit, and
+  Spending's From/To) is `DateTimePicker`
+  (`src/components/ui/date-time-picker.tsx`): the day from a calendar
+  popover, the time from the phone's own `<input type="time">` beside it
+  (issue 218: the old hour strip ran 23 to 0 with 36 px buttons). Both are
+  shown and set in the `timeZone` prop, so server and browser render the
+  same value; the rules are `src/lib/date-time-pick.ts` over `wallTime()`
+  and `zonedInstant()` (`src/lib/time-zone.ts`). A typed time outside
+  `minDate`/`maxDate`, or a cleared one, is refused and the input snaps
+  back.
 - Money entries without signal (spec
   `docs/superpowers/specs/2026-12-10-money-entry-queue-design.md`): a queue
   of their own, not the shopping one (`src/lib/transactions/entry-queue.ts`,
