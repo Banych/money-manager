@@ -23,6 +23,7 @@ Night `20261212-021655-0b0c483f`, started 02:16 and ended about 02:40 (UTC). One
   - Local: lint exit 0 (two existing console warnings), format check exit 0, type-check exit 0, `yarn test` 120 files and 1371 tests passed, exit 0, build exit 0.
   - CI: `quality` run 48920014002 on head `915bc85` passed, 120 files and 1371 tests. GitHub reports the PR `CLEAN`.
   - Review: an Opus whole-branch review approved `05ae50e`. Two of its minor notes were fixed in `915bc85`: the reason line is announced to screen readers, and a second confirm sends no second delete.
+  - End-to-end, run by day on 2026-12-12 against `nonprod` (`yarn test:e2e`): the first run on `915bc85` had 8 passed and 1 failed. The shopping test looks for the button "Tick Rice", and dropping the tick button's label had renamed it. `8d7c7ca` brings the label back, with the line's text as its description: 9 passed, unit tests 120 files and 1374 passed, CI run 48976717129 passed, PR `CLEAN`.
 - **What to look at:** on the phone, signed in:
   - how long each page waits on mobile data, and the loading shapes;
   - that the "+" modal over Spending does not flash the Spending shapes;
@@ -37,5 +38,5 @@ Night `20261212-021655-0b0c483f`, started 02:16 and ended about 02:40 (UTC). One
 - Auto mode never fell back to prompting. The ledger has no ALERT lines.
 - The guard refused three ordinary steps:
   - `yarn run prettier --write <files>`: Prettier ran as `yarn run format` over the tree instead, and only the touched files changed;
-  - the end-to-end suite with `E2E_ENV_FILE` set to the main checkout's `.env`: not run, so the browser checks above are still owed;
+  - the end-to-end suite with `E2E_ENV_FILE` set to the main checkout's `.env`: not run that night; run by day afterwards (see PR 211's proof). It covers page renders and the list's add, tick, untick and delete only, so the other phone checks above are still owed;
   - a shell loop over files.
