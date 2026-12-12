@@ -1,7 +1,8 @@
 # UI/UX pass: what to change on the screens (proposal)
 
 Date: 2026-12-10. Status: **decided 2026-12-11** (see "Rulings" below);
-batch 1's money items are being built. Written overnight
+batch 1 is merged (PRs 207 and 211, the second on 2026-12-12; item 6 took
+a confirm, not Undo), and ruling 3 with it (PR 208). Written overnight
 from the parking-lot row of 2026-12-07 ("a proper UI/UX finishing pass"),
 for Vlad to pick from in the morning. It builds on the UI redesign
 (`docs/superpowers/specs/2026-12-05-ui-redesign-design.md`) and its
