@@ -100,11 +100,13 @@ whose note is `e2e <digits>`, alone or followed by more words, failing the
 test when a delete fails. Two more tests tick a line on a long list, in rows
 and in tiles, and check that the last line sits above the Finish trip bar
 once scrolled to the end, and that a long note wraps. The date picker test
-(`e2e/date-picker.spec.ts`) sets a seed entry's time through the time input,
-saves, reopens the edit page and puts the date back after. `getByLabel`
-matches hidden elements too: right after a save, a reload streams a second
-copy of the form into a hidden `<div id="S:…">` for a moment, so a strict
-locator fails at once; filter it with `{ visible: true }` (`getByRole` skips
+(`e2e/date-picker.spec.ts`) moves a three-day-old seed entry an hour earlier
+through the time input, in `Europe/Warsaw` with the `tz` cookie preset (no
+first-visit zone refresh mid-test), and puts the date back after.
+`getByLabel` matches hidden elements too: on a reload right after a save, a
+second copy of the form sat in a hidden `<div id="S:…">` for under 100 ms
+(which refresh streamed it is not confirmed), and a strict locator fails at
+once on two matches; filter it with `{ visible: true }` (`getByRole` skips
 hidden elements already; seen 2026-12-12). First run
 against `nonprod` on 2026-12-10, from the phone's main checkout: 9 passed in
 30 s. Not in CI (no throwaway database yet: the parking lot's end-to-end row).
@@ -769,9 +771,13 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   (issue 218: the old hour strip ran 23 to 0 with 36 px buttons). Both are
   shown and set in the `timeZone` prop, so server and browser render the
   same value; the rules are `src/lib/date-time-pick.ts` over `wallTime()`
-  and `zonedInstant()` (`src/lib/time-zone.ts`). A typed time outside
+  and `zonedInstant()` (`src/lib/time-zone.ts`; a wall time the clock
+  skips moves forward past the jump). A typed time outside
   `minDate`/`maxDate`, or a cleared one, is refused and the input snaps
-  back.
+  back; a picked day whose time would cross a limit stops at the limit (the
+  calendar hides only the days beyond it). Calendar days are 44 px
+  (`--cell-size` in `calendar.tsx`, used only here). Two pickers on one
+  screen get `timeLabel` (Spending's "From time" and "To time").
 - Money entries without signal (spec
   `docs/superpowers/specs/2026-12-10-money-entry-queue-design.md`): a queue
   of their own, not the shopping one (`src/lib/transactions/entry-queue.ts`,
