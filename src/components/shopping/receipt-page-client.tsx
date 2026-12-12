@@ -161,7 +161,9 @@ export default function ReceiptPageClient({
               updateLine.isPending && updateLine.variables?.lineId === line.id
             }
             onSave={(data) => updateLine.mutate({ lineId: line.id, data })}
-            onDelete={() => deleteLine(line.id)}
+            onDelete={() =>
+              deleteLine({ lineId: line.id, kindName: line.kind.name })
+            }
             onChangesChange={(change) => reportChanges(line.id, change)}
           />
         ))}
