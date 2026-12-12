@@ -45,9 +45,24 @@ Night `20261211-143211-1a46ca19`, started 14:32 and ended about 15:15 (UTC). Two
 
 ## Device checks owed
 
-- PR 207's list, in its body.
-- PR 208's two checks, above.
 - From the start of the night: the phone's wake lock and battery exemption were not checked.
+
+## After the night (2026-12-11 and 12)
+
+- **Fixes on PR 208, on Vlad's go-ahead:** closing the delete dialog now clears the typed name and any error in it (`3a17d72`, not reviewed; `yarn test` 119 files, 1349 tests, exit 0; lint, format, type-check and build exit 0). The stale entry count is parked in `docs/parking-lot.md` (`4e8cf3f`).
+- **Merged, on Vlad's go-ahead:**
+  - PR 207 as `ee750d6`, which Vercel deployed to Production.
+  - PR 208, retargeted to `master` and brought up to date, which started its first CI run: Code Quality run 48820380170 succeeded, with 119 files and 1349 tests in its log. Merged as `e5722e8`, which Vercel deployed to Production.
+  - PR 209 (this report) as `5ba8275`.
+- **Device checks, passed on production (Vlad, 2026-12-12, phone):** two throwaway accounts, both deleted at the end.
+  - A new account from the Accounts modal: `abc` refused, `-300` saved, the modal closed.
+  - From `/accounts/new` with the balance left empty: the account opened at 0.00.
+  - Edit account, both modal and page: no balance field, and the bank-check button.
+  - An expense changed to Income: the category reset to "No category".
+  - Delete of an empty account: one tap, with the no-entries text.
+  - Delete of an account with one entry: the count shown, the name required, the field empty after a cancel.
+  - The delete dialog in dark mode.
+- **The morning report's artifact** was published after `/overnight stop`. The guard had refused it overnight because the report names the production database.
 
 ## Other open items carried over
 
