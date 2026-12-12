@@ -26,6 +26,7 @@ import type { ReceiptLineJson } from '@/lib/queries/shopping-trips';
 import { UNIT_OPTIONS } from '@/lib/shopping/list-view';
 import { formatUnitPrice } from '@/lib/shopping/prices';
 import {
+  confirmOnce,
   lineChanges,
   lineDraft,
   removeLineQuestion,
@@ -64,6 +65,8 @@ export default function ReceiptLineRow({
 }: ReceiptLineRowProps) {
   const [draft, setDraft] = useState<LineDraft>(() => lineDraft(line));
   const [confirming, setConfirming] = useState(false);
+  const [removeConfirm] = useState(confirmOnce);
+  const [removeSent, setRemoveSent] = useState(false);
   const question = removeLineQuestion(line.kind.name);
   // A save that lands updates `line`; start from it again.
   const [savedFrom, setSavedFrom] = useState(line);
@@ -116,7 +119,11 @@ export default function ReceiptLineRow({
           className="h-11 w-11 shrink-0 text-muted-foreground hover:text-destructive"
           aria-label={`Remove ${line.kind.name} from the receipt`}
           disabled={removing}
-          onClick={() => setConfirming(true)}
+          onClick={() => {
+            removeConfirm.reset();
+            setRemoveSent(false);
+            setConfirming(true);
+          }}
         >
           <Trash2 className="h-5 w-5" />
         </Button>
@@ -236,7 +243,13 @@ export default function ReceiptLineRow({
                 variant: 'destructive',
                 className: 'h-11',
               })}
-              onClick={onDelete}
+              disabled={removeSent}
+              onClick={() =>
+                removeConfirm.run(() => {
+                  setRemoveSent(true);
+                  onDelete();
+                })
+              }
             >
               Remove
             </AlertDialogAction>
