@@ -96,7 +96,10 @@ allowlist and a user the allowlist lacks; the mint refuses a user without a
 household. One worker, a Pixel 7 viewport. The shopping test adds a seed kind
 that is not on the list (a kind missing from the database would be created
 and stay) with an `e2e <time>` note; after each test it deletes every row
-whose note is `e2e <digits>`, failing the test when a delete fails. First run
+whose note is `e2e <digits>`, alone or followed by more words, failing the
+test when a delete fails. Two more tests tick a line on a long list, in rows
+and in tiles, and check that the last line sits above the Finish trip bar
+once scrolled to the end, and that a long note wraps. First run
 against `nonprod` on 2026-12-10, from the phone's main checkout: 9 passed in
 30 s. Not in CI (no throwaway database yet: the parking lot's end-to-end row).
 
