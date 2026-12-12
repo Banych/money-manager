@@ -118,7 +118,7 @@ export default function ShoppingListLine({
               )}
             </span>
             {!many && only.note && (
-              <span className="block truncate text-sm text-muted-foreground">
+              <span className="block text-sm break-words text-muted-foreground">
                 {only.note}
               </span>
             )}
@@ -226,7 +226,7 @@ export default function ShoppingListLine({
                     )}
                   </p>
                   {entry.note && (
-                    <p className="truncate text-xs text-muted-foreground">
+                    <p className="text-xs break-words text-muted-foreground">
                       {entry.note}
                     </p>
                   )}

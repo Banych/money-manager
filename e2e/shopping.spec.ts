@@ -22,8 +22,21 @@ async function openList(request: APIRequestContext): Promise<ListItem[]> {
   return response.json();
 }
 
-/** Every row a run adds carries a note of this shape, and only those are swept. */
-const RUN_NOTE = /^e2e \d+$/;
+/** The other seed kinds, for a list long enough to scroll. */
+const MORE_SEED_KINDS = [
+  'Onions',
+  'Garlic',
+  'Tomatoes',
+  'Apples',
+  'Milk',
+  'Bread',
+];
+
+/**
+ * Every row a run adds carries a note of this shape ("e2e <digits>", then
+ * optionally more words), and only those are swept.
+ */
+const RUN_NOTE = /^e2e \d+(?: .*)?$/;
 const note = `e2e ${Date.now()}`;
 
 test.afterEach(async ({ request }) => {
@@ -75,3 +88,90 @@ test('add, tick, untick and delete an item', async ({ page, request }) => {
     .poll(async () => (await openList(request)).some((i) => i.note === note))
     .toBe(false);
 });
+
+async function addItem(
+  request: APIRequestContext,
+  kindName: string,
+  itemNote: string
+) {
+  const response = await request.post('/api/shopping/items', {
+    data: { kindName, note: itemNote },
+  });
+  expect(response.status()).toBe(201);
+}
+
+for (const view of ['rows', 'tiles'] as const) {
+  test(`the Finish trip bar leaves the last line clear (${view})`, async ({
+    page,
+    request,
+  }) => {
+    const onList = new Set(
+      (await openList(request)).map((item) => item.kind.name.toLowerCase())
+    );
+    // A kind alone on its line, so its note shows under it.
+    const kind = [...SEED_KINDS, ...MORE_SEED_KINDS].find(
+      (name) => !onList.has(name.toLowerCase())
+    );
+    test.skip(!kind, 'every seed kind is on the list already');
+    // Words and one unbroken run, which must wrap too.
+    const longNote =
+      `${note} the long one from the shop by the station, ` +
+      'the green packet on the bottom shelf ' +
+      'Brand-Gluten-Free-Wholegrain-Fusilli-Organic-500g-Value-Pack';
+    await addItem(request, kind!, longNote);
+    for (const name of [...SEED_KINDS, ...MORE_SEED_KINDS]) {
+      if (name !== kind) await addItem(request, name, note);
+    }
+
+    await page.addInitScript((value) => {
+      localStorage.setItem('money-manager:shopping-view', value);
+    }, view);
+    await page.goto('/shopping');
+
+    // Rows keep a delete button on every line; tiles only tick. Waiting on
+    // the view also waits for hydration (the view is read in an effect).
+    const remove = page.getByRole('button', {
+      name: `Delete ${kind}`,
+      exact: true,
+    });
+    if (view === 'rows') await expect(remove).toBeVisible();
+    else await expect(remove).toHaveCount(0);
+
+    if (view === 'rows') {
+      // A long note wraps instead of being cut off.
+      const noteText = page.getByText(longNote, { exact: true });
+      await expect(noteText).toBeVisible();
+      expect(
+        await noteText.evaluate((el) => el.scrollWidth <= el.clientWidth)
+      ).toBe(true);
+    }
+
+    // The seed may already show the bar (its own tick), so the tick itself
+    // is checked, not the bar.
+    const tick = page.getByRole('button', {
+      name: `Tick ${kind}`,
+      exact: true,
+    });
+    const untick = page.getByRole('button', {
+      name: `Untick ${kind}`,
+      exact: true,
+    });
+    await tick.click();
+    await expect(untick).toHaveAttribute('aria-pressed', 'true');
+    const bar = page.getByRole('button', { name: /^Finish trip/ });
+    await expect(bar).toBeVisible();
+
+    // Scrolled and measured together, retried until the page has settled
+    // after the tick (it moves the line into your basket).
+    const ticks = page.getByRole('button', { name: /^(Tick|Untick) / });
+    await expect(async () => {
+      await page.evaluate(() =>
+        window.scrollTo(0, document.documentElement.scrollHeight)
+      );
+      const lastBox = (await ticks.last().boundingBox())!;
+      const barBox = (await bar.boundingBox())!;
+      expect(lastBox.y + lastBox.height).toBeGreaterThan(0);
+      expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(barBox.y);
+    }).toPass();
+  });
+}
