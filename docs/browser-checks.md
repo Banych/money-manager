@@ -37,10 +37,10 @@ Run 2026-12-12 (headless Chromium at 390×844, signed in with a minted
 cookie, `next start` on `nonprod`, the server restarted with
 `ALLOWED_EMAILS` overridden): the third check passed. The first two passed
 only in part, because a headless browser cannot sign in to Google: with the
-list empty, or with a cookie for an unlisted address, the API answered 401 and the pages
-showed signed out; `/auth/signin?error=AccessDenied` showed the message; and
-`count-rows.cjs` showed 2 `User` rows before and after. The Google refusal
-itself is still unseen.
+list empty, or with a cookie for an unlisted address, the API answered 401
+and the pages showed signed out; `/auth/signin?error=AccessDenied` showed
+the message; and `count-rows.cjs` showed 2 `User` rows before and after. The
+Google refusal itself is still unseen.
 
 - [ ] With `ALLOWED_EMAILS` unset: sign-in with your account is refused
       and the sign-in page says "This Google account is not allowed to use
