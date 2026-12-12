@@ -13,7 +13,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useDeleteListLine, useSetLineChecked } from '@/hooks/useShoppingList';
 import type { ShoppingListItemJson } from '@/lib/queries/shopping';
-import { lineTickTarget } from '@/lib/shopping/line-actions';
+import { lineTickLabel, lineTickTarget } from '@/lib/shopping/line-actions';
 import {
   lineEntries,
   type ShoppingListLine as Line,
@@ -40,6 +40,7 @@ export default function ShoppingListLine({
   onDeleteItem,
 }: ShoppingListLineProps) {
   const breakdownId = useId();
+  const textId = useId();
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const { mutate: setChecked } = useSetLineChecked(userId, line.kind.name);
@@ -64,11 +65,14 @@ export default function ShoppingListLine({
   return (
     <li className="px-2 py-1.5">
       <div className="flex min-h-14 items-center gap-1">
-        {/* The whole text ticks, not only the box; its visible text is its
-            name (kind, brand, note, dishes, who ticked), aria-pressed its
-            state. Spans only: a button holds phrasing content. */}
+        {/* The whole text ticks, not only the box. Its name says what a tap
+            does ("Tick Milk"), its description is the line's text (brand,
+            note, dishes, who ticked), aria-pressed its state. Spans only: a
+            button holds phrasing content. */}
         <button
           type="button"
+          aria-label={lineTickLabel(line, userId)}
+          aria-describedby={textId}
           aria-pressed={line.checked}
           disabled={target.disabled}
           onClick={() =>
@@ -93,7 +97,10 @@ export default function ShoppingListLine({
             </span>
           </span>
 
-          <span className="block min-w-0 flex-1">
+          <span
+            id={textId}
+            className="block min-w-0 flex-1"
+          >
             <span
               className={cn(
                 'block truncate font-medium text-foreground',
