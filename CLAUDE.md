@@ -560,7 +560,11 @@ Paths are relative to the repository root.
   person who ticked them, kinds matched by name in any case (a queued add
   carries a `local:` kind id). A line shows the total (`formatTotal()`
   over `sumQuantities()`), the dishes (`recipe` on
-  `ShoppingListItemJson`) and the brand; ▾ lists `lineEntries()`. A
+  `ShoppingListItemJson`) and the brand; ▾ lists `lineEntries()`. The
+  line's whole text is its tick button (`lineTickTarget()`), named "Tick
+  Milk" / "Untick Milk" (or "Milk, ticked by Anna", disabled, for the
+  partner's) by `lineTickLabel()` with the text as its
+  description; the end-to-end shopping test finds it by that name. A
   line tick or delete sends the list's own request once per row
   (`sendLineTicks()`, `deleteLineRows()` in
   `src/lib/shopping/line-actions.ts`, hooks `useSetLineChecked()`, scoped
@@ -587,7 +591,12 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   currency, `getPendingTrips()`, `getAttachableExpenses()`: 2 days),
   `src/lib/shopping/prices.ts` (per kg, L or piece; totals in cents),
   `src/lib/shopping/receipt-form.ts`. Pages `/shopping/trips/[id]` and the
-  finish dialog in `src/components/shopping/`; hooks in
+  finish dialog in `src/components/shopping/`; the dialog's rules (the
+  account it starts on, from the "+" form's memory; the amount's
+  currency; why Finish trip is disabled, offline included) are
+  `src/lib/shopping/finish-trip.ts`, and a receipt line's delete asks
+  first (`removeLineQuestion()`, `lineRemovedMessage()` in
+  `receipt-form.ts`; the toast in `useDeleteLine()`); hooks in
   `src/hooks/useShoppingTrips.ts`. Routes under `/api/shopping/trips`,
   `/api/shopping/lines/[id]`, `/shops` (most recently used first: the
   finish dialog offers six before typing), `/products?kindId=`,
@@ -854,6 +863,12 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   replaces the file-based icons and drops the apple-touch-icon link (seen
   2026-12-02 with `next start`). Vitest cannot load a JSX file (`icon.tsx`),
   so shared values live in `src/lib/app-icon.ts`.
+- Loading: `loading.tsx` on `/dashboard`, `/transactions`, `/reports`,
+  `/transactions/[id]` and its `edit`, drawing the shapes in
+  `src/components/loading/page-skeletons.tsx`; `/transactions/new` keeps
+  its own. A child route without its own inherits Spending's. A link that
+  changes only the search part (`?month=`, `?currency=`) shows none
+  (reasoned from how Next.js keys `loading.tsx`, not yet seen).
 - Errors: `src/app/error.tsx` (below the root layout; "Try again" runs
   `router.refresh()` then `reset()`, so a server render is retried too) and
   `src/app/global-error.tsx` (the root layout itself failing; its own
