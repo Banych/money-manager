@@ -161,7 +161,8 @@ its pre-commit hook, and GitHub secret scanning, and keeps all of them.
   browser check passed on 2026-12-12 (headless Chromium at 390×844,
   signed in with a minted cookie, `next start` on `nonprod`): "now" kept
   its wall-clock time in `Europe/Kyiv` and `America/New_York`, and with
-  25 entries in the month a 3.33 expense moved Home and the report by exactly 3.33.
+  25 entries in the month a 3.33 expense moved Home and the report by
+  exactly 3.33.
 
 **4. Edit traps and error pages (S)**
 

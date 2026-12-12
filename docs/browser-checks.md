@@ -18,8 +18,8 @@ page and in the shop suggestions.
 
 ## Setup
 
-- [ ] Main checkout on an up-to-date `master` (all three PRs are merged), then
-      `yarn install` and `yarn dev`.
+- [ ] Main checkout on an up-to-date `master`, then `yarn install` and
+      `yarn dev`.
 - [ ] Signed in. If `.env` was pointed at another database since the last
       sign-in, sign out and back in first (`CLAUDE.md`, the token trap).
 - [ ] Smoke-test data: two EUR accounts and one USD account, named
@@ -35,9 +35,9 @@ partner's).
 
 Run 2026-12-12 (headless Chromium at 390×844, signed in with a minted
 cookie, `next start` on `nonprod`, the server restarted with
-`ALLOWED_EMAILS` overridden): the third check passed. The first two passed only in part,
-because a headless browser cannot sign in to Google: with the list empty, or
-with a cookie for an unlisted address, the API answered 401 and the pages
+`ALLOWED_EMAILS` overridden): the third check passed. The first two passed
+only in part, because a headless browser cannot sign in to Google: with the
+list empty, or with a cookie for an unlisted address, the API answered 401 and the pages
 showed signed out; `/auth/signin?error=AccessDenied` showed the message; and
 `count-rows.cjs` showed 2 `User` rows before and after. The Google refusal
 itself is still unseen.
