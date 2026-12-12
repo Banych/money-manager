@@ -113,9 +113,11 @@ for (const view of ['rows', 'tiles'] as const) {
       (name) => !onList.has(name.toLowerCase())
     );
     test.skip(!kind, 'every seed kind is on the list already');
+    // Words and one unbroken run, which must wrap too.
     const longNote =
       `${note} the long one from the shop by the station, ` +
-      'the green packet on the bottom shelf, not the red one';
+      'the green packet on the bottom shelf ' +
+      'Brand-Gluten-Free-Wholegrain-Fusilli-Organic-500g-Value-Pack';
     await addItem(request, kind!, longNote);
     for (const name of [...SEED_KINDS, ...MORE_SEED_KINDS]) {
       if (name !== kind) await addItem(request, name, note);
@@ -126,6 +128,15 @@ for (const view of ['rows', 'tiles'] as const) {
     }, view);
     await page.goto('/shopping');
 
+    // Rows keep a delete button on every line; tiles only tick. Waiting on
+    // the view also waits for hydration (the view is read in an effect).
+    const remove = page.getByRole('button', {
+      name: `Delete ${kind}`,
+      exact: true,
+    });
+    if (view === 'rows') await expect(remove).toBeVisible();
+    else await expect(remove).toHaveCount(0);
+
     if (view === 'rows') {
       // A long note wraps instead of being cut off.
       const noteText = page.getByText(longNote, { exact: true });
@@ -135,20 +146,32 @@ for (const view of ['rows', 'tiles'] as const) {
       ).toBe(true);
     }
 
-    await page
-      .getByRole('button', { name: `Tick ${kind}`, exact: true })
-      .click();
+    // The seed may already show the bar (its own tick), so the tick itself
+    // is checked, not the bar.
+    const tick = page.getByRole('button', {
+      name: `Tick ${kind}`,
+      exact: true,
+    });
+    const untick = page.getByRole('button', {
+      name: `Untick ${kind}`,
+      exact: true,
+    });
+    await tick.click();
+    await expect(untick).toHaveAttribute('aria-pressed', 'true');
     const bar = page.getByRole('button', { name: /^Finish trip/ });
     await expect(bar).toBeVisible();
 
-    await page.evaluate(() =>
-      window.scrollTo(0, document.documentElement.scrollHeight)
-    );
+    // Scrolled and measured together, retried until the page has settled
+    // after the tick (it moves the line into your basket).
     const ticks = page.getByRole('button', { name: /^(Tick|Untick) / });
-    const last = ticks.last();
-    await expect(last).toBeInViewport();
-    const lastBox = (await last.boundingBox())!;
-    const barBox = (await bar.boundingBox())!;
-    expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(barBox.y);
+    await expect(async () => {
+      await page.evaluate(() =>
+        window.scrollTo(0, document.documentElement.scrollHeight)
+      );
+      const lastBox = (await ticks.last().boundingBox())!;
+      const barBox = (await bar.boundingBox())!;
+      expect(lastBox.y + lastBox.height).toBeGreaterThan(0);
+      expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(barBox.y);
+    }).toPass();
   });
 }
