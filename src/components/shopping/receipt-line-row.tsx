@@ -40,6 +40,8 @@ interface ReceiptLineRowProps {
   line: ReceiptLineJson;
   currency: string | null;
   saving: boolean;
+  /** Its delete is being sent: the trash waits, so a second tap sends none. */
+  removing: boolean;
   onSave: (data: UpdateLineInput) => void;
   onDelete: () => void;
   /** What saving this row would send (null: nothing; 'invalid'), for Done. */
@@ -55,6 +57,7 @@ export default function ReceiptLineRow({
   line,
   currency,
   saving,
+  removing,
   onSave,
   onDelete,
   onChangesChange,
@@ -112,6 +115,7 @@ export default function ReceiptLineRow({
           size="icon"
           className="h-11 w-11 shrink-0 text-muted-foreground hover:text-destructive"
           aria-label={`Remove ${line.kind.name} from the receipt`}
+          disabled={removing}
           onClick={() => setConfirming(true)}
         >
           <Trash2 className="h-5 w-5" />

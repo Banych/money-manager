@@ -54,7 +54,7 @@ export default function ReceiptPageClient({
     initialReceipt
   );
   const updateLine = useUpdateLine(receipt.id);
-  const { mutate: deleteLine } = useDeleteLine(receipt.id);
+  const deleteLine = useDeleteLine(receipt.id);
   const { mutate: undo, isPending: undoing } = useUndoTrip(receipt.id);
   const [confirm, setConfirm] = useState<
     { kind: 'done'; to: ReceiptExit } | { kind: 'undo' } | null
@@ -161,8 +161,11 @@ export default function ReceiptPageClient({
               updateLine.isPending && updateLine.variables?.lineId === line.id
             }
             onSave={(data) => updateLine.mutate({ lineId: line.id, data })}
+            removing={
+              deleteLine.isPending && deleteLine.variables?.lineId === line.id
+            }
             onDelete={() =>
-              deleteLine({ lineId: line.id, kindName: line.kind.name })
+              deleteLine.mutate({ lineId: line.id, kindName: line.kind.name })
             }
             onChangesChange={(change) => reportChanges(line.id, change)}
           />

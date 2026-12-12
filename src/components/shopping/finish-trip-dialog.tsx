@@ -356,6 +356,7 @@ export default function FinishTripDialog({
           {blockedReason && (
             <p
               id={reasonId}
+              aria-live="polite"
               className="text-center text-sm text-muted-foreground"
             >
               {blockedReason}
