@@ -103,7 +103,7 @@ once scrolled to the end, and that a long note wraps. The date picker test
 (`e2e/date-picker.spec.ts`) moves a three-day-old seed entry an hour earlier
 through the time input, in `Europe/Warsaw` with the `tz` cookie preset (no
 first-visit zone refresh mid-test), and puts the date back after. The accounts test (`e2e/accounts.spec.ts`, read-only, 390 px wide)
-checks that each row's check status stays on one line inside its column,
+checks that each row's check status shows whole on one line under the name,
 and that a never-checked account's status is neutral (skipped when every
 account has a check).
 `getByLabel` matches hidden elements too: on a reload right after a save, a

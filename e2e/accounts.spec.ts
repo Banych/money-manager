@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 // The narrowest common phone width, where the status used to wrap (issue 217).
 test.use({ viewport: { width: 390, height: 844 } });
 
-test('each account row keeps its check status on one line, inside its column', async ({
+test('each account row shows its check status whole, inside its column', async ({
   page,
 }) => {
   await page.goto('/accounts');
@@ -11,21 +11,25 @@ test('each account row keeps its check status on one line, inside its column', a
   await expect(rows.first()).toBeVisible();
 
   for (const row of await rows.all()) {
-    // The second line under the name: last entry and check status.
-    const status = row.locator('span.text-xs');
-    const box = await status.evaluate((el) => {
+    // The line under the name: last entry, then the check status.
+    const label = row.locator('span.text-xs > span').last();
+    const box = await label.evaluate((el) => {
       const column = el.parentElement!.getBoundingClientRect();
-      const label = el.lastElementChild!.getBoundingClientRect();
+      const own = el.getBoundingClientRect();
       return {
-        height: el.getBoundingClientRect().height,
+        text: el.textContent,
+        height: own.height,
         lineHeight: parseFloat(getComputedStyle(el).lineHeight),
-        labelRight: label.right,
+        cut: el.scrollWidth > el.clientWidth,
+        widths: `${el.scrollWidth}/${el.clientWidth}/${own.width}`,
+        right: own.right,
         columnRight: column.right,
       };
     });
-    expect(box.height).toBeLessThan(box.lineHeight * 1.5);
-    // Never over the balance line beside it.
-    expect(box.labelRight).toBeLessThanOrEqual(box.columnRight + 0.5);
+    // One line, not cut short, inside the row.
+    expect(box.height, box.text ?? '').toBeLessThan(box.lineHeight * 1.5);
+    expect(box.cut, `${box.text} ${box.widths}`).toBe(false);
+    expect(box.right).toBeLessThanOrEqual(box.columnRight + 0.5);
   }
 });
 

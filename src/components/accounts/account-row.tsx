@@ -32,35 +32,21 @@ export default function AccountRow({
   return (
     <Link
       href={`/accounts/${id}`}
-      className="flex min-h-16 items-center gap-3 rounded-xl px-2 py-2 hover:bg-muted/60"
+      className="grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-0.5 rounded-xl px-2 py-2 hover:bg-muted/60"
     >
       <span
         aria-hidden
-        className="flex size-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold"
+        className="row-span-2 flex size-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold"
         style={{ background: tile.background, color: tile.foreground }}
       >
         {tile.letter}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="line-clamp-2 font-semibold break-words">{name}</span>
-        <span className="flex min-w-0 gap-1 text-xs text-muted-foreground">
-          <span className="min-w-0 shrink-[3] truncate">{lastEntry} ·</span>
-          <span
-            className={cn(
-              'min-w-0 truncate',
-              check.flagged && 'font-semibold text-rise'
-            )}
-          >
-            {check.label}
-          </span>
-        </span>
-      </span>
+      <span className="line-clamp-2 font-semibold break-words">{name}</span>
       <svg
         aria-hidden
         width={LINE_WIDTH}
         height={LINE_HEIGHT}
         viewBox={`0 0 ${LINE_WIDTH} ${LINE_HEIGHT}`}
-        className="shrink-0"
       >
         <polyline
           points={sparklinePoints(line, LINE_WIDTH, LINE_HEIGHT)}
@@ -72,9 +58,22 @@ export default function AccountRow({
         />
       </svg>
       <span
-        className={`shrink-0 text-right font-bold whitespace-nowrap ${balance < 0 ? 'text-destructive' : ''}`}
+        className={`text-right font-bold whitespace-nowrap ${balance < 0 ? 'text-destructive' : ''}`}
       >
         {formatMoney(balance, currency)}
+      </span>
+      {/* Under the name and across the row, so the status has room; it
+          wraps as a whole onto its own line rather than breaking. */}
+      <span className="col-span-3 col-start-2 flex flex-wrap gap-x-1 text-xs text-muted-foreground">
+        <span className="whitespace-nowrap">{lastEntry} ·</span>
+        <span
+          className={cn(
+            'max-w-full shrink-0 truncate',
+            check.flagged && 'font-semibold text-rise'
+          )}
+        >
+          {check.label}
+        </span>
       </span>
     </Link>
   );
