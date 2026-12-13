@@ -56,6 +56,8 @@ export interface CalendarDate {
   day: number;
 }
 
+const pad = (n: number) => String(n).padStart(2, '0');
+
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
 function formatterFor(zone: string): Intl.DateTimeFormat {
@@ -92,6 +94,40 @@ function wallClockAsUtc(instant: number, zone: string): number {
   );
 }
 
+/**
+ * The instant whose wall clock in `zone` reads `wall` (a time read as UTC).
+ * A wall time the clock skips (Havana's midnight on 2026-03-08, 02:30 on a
+ * spring-forward night) moves forward to the matching time after the jump.
+ */
+function wallToInstant(wall: number, zone: string): number {
+  // The offset at the wall time read as UTC can differ from the offset at the
+  // real instant across a clock change; a second pass settles it.
+  const guess = wall - (wallClockAsUtc(wall, zone) - wall);
+  const offset = wallClockAsUtc(guess, zone) - guess;
+  const instant = wall - offset;
+  // Skipped: `instant` reads earlier than asked; move on by the gap.
+  const shown = wallClockAsUtc(instant, zone);
+  return shown < wall ? instant + (wall - shown) : instant;
+}
+
+/** The instant of `hour`:`minute` on a calendar date in `zone`. */
+export function zonedInstant(
+  { year, month, day }: CalendarDate,
+  hour: number,
+  minute: number,
+  zone: string
+): Date {
+  return new Date(
+    wallToInstant(Date.UTC(year, month, day, hour, minute), zone)
+  );
+}
+
+/** The wall clock in `zone` at `instant`, as `HH:mm` (a time input's value). */
+export function wallTime(instant: Date, zone: string): string {
+  const wall = new Date(wallClockAsUtc(instant.getTime(), zone));
+  return `${pad(wall.getUTCHours())}:${pad(wall.getUTCMinutes())}`;
+}
+
 /** The calendar date in `zone` at `now`. */
 export function calendarDate(now: Date, zone: string): CalendarDate {
   const wall = new Date(wallClockAsUtc(now.getTime(), zone));
@@ -108,19 +144,8 @@ export function calendarDate(now: Date, zone: string): CalendarDate {
  * instant of the jump.
  */
 function startOfDay({ year, month, day }: CalendarDate, zone: string): Date {
-  const wall = Date.UTC(year, month, day);
-  // The offset at the wall time read as UTC can differ from the offset at the
-  // real instant across a clock change; a second pass settles it.
-  const guess = wall - (wallClockAsUtc(wall, zone) - wall);
-  const offset = wallClockAsUtc(guess, zone) - guess;
-  const start = wall - offset;
-  // Midnight did not happen: `start` reads as the evening before; move on
-  // by the gap to the jump.
-  const shown = wallClockAsUtc(start, zone);
-  return new Date(shown < wall ? start + (wall - shown) : start);
+  return new Date(wallToInstant(Date.UTC(year, month, day), zone));
 }
-
-const pad = (n: number) => String(n).padStart(2, '0');
 
 /** The calendar day in `zone` at `instant`, as `YYYY-MM-DD`. */
 export function localDay(instant: Date, zone: string): string {
