@@ -11,9 +11,16 @@ import type { ReactNode } from 'react';
  */
 
 /** A grey block that pulses, still for reduced motion. */
-function Block({ className }: { className?: string }) {
+function Block({
+  className,
+  ...props
+}: {
+  className?: string;
+  'data-shape'?: string;
+}) {
   return (
     <Skeleton
+      {...props}
       className={cn('bg-muted motion-reduce:animate-none', className)}
     />
   );
@@ -105,14 +112,29 @@ export function SpendingSkeleton() {
   );
 }
 
-/** The report (`/reports`): the hero, the categories, the trend. */
+/**
+ * The report (`/reports`): the currency chips, the hero, the categories,
+ * the trend. The page shows its chips only with two currencies; the outline
+ * always does, since the family's months have two (a one-currency month
+ * moves up by a chip row when it lands).
+ */
 export function ReportSkeleton() {
   return (
     <Loading
       frame="container mx-auto max-w-2xl px-4 py-4 md:py-8"
       column="flex flex-col gap-3"
     >
-      <Block className="h-60 rounded-3xl" />
+      <div
+        data-shape="chips"
+        className="flex gap-2"
+      >
+        <Block className="h-11 w-17 rounded-full" />
+        <Block className="h-11 w-17 rounded-full" />
+      </div>
+      <Block
+        data-shape="hero"
+        className="h-60 rounded-3xl"
+      />
       <Rows count={4} />
       <Block className="h-40 rounded-2xl" />
     </Loading>
@@ -141,18 +163,41 @@ export function EntrySkeleton() {
   );
 }
 
-/** A form page (`/transactions/[id]/edit`): the title, then fields. */
-export function FormSkeleton() {
+/**
+ * An entry's edit page (`/transactions/[id]/edit`): the back button and
+ * title, the six fields of `EditTransactionForm` (type, amount, account,
+ * description, category, date; the date holds the day and the time side by
+ * side), then Cancel and Save.
+ */
+export function EntryFormSkeleton() {
   return (
-    <Loading
-      frame="container mx-auto max-w-2xl px-4 py-8"
-      column="flex flex-col gap-4"
-    >
-      <Block className="h-8 w-48" />
-      <Block className="h-11 w-full" />
-      <Block className="h-11 w-full" />
-      <Block className="h-11 w-full" />
-      <Block className="h-11 w-full" />
+    <Loading frame="container mx-auto max-w-2xl px-4 py-8">
+      <div className="mb-4 flex items-center gap-4">
+        <Block className="size-8 shrink-0" />
+        <div className="flex flex-1 flex-col gap-1">
+          <Block className="h-7 w-48" />
+          <Block className="h-6 w-64 max-w-full" />
+        </div>
+      </div>
+      <div className="space-y-4">
+        {ENTRY_FORM_CONTROLS.map((height, index) => (
+          <div
+            key={index}
+            data-shape="field"
+            className="grid gap-2"
+          >
+            <Block className="h-3.5 w-24" />
+            <Block className={cn('w-full', height)} />
+          </div>
+        ))}
+        <div className="flex gap-3 pt-4">
+          <Block className="h-9 flex-1" />
+          <Block className="h-9 flex-1" />
+        </div>
+      </div>
     </Loading>
   );
 }
+
+/** Each field's control height in `EditTransactionForm`, in its order. */
+const ENTRY_FORM_CONTROLS = ['h-9', 'h-9', 'h-9', 'h-9', 'h-9', 'h-11'];

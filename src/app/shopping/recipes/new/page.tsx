@@ -1,9 +1,14 @@
+import type { Metadata } from 'next';
 import RecipeForm from '@/components/recipes/recipe-form';
 import { getAuthSession } from '@/lib/auth';
 import { getProductCategories } from '@/lib/queries/shopping';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import PageHeading from '@/components/ui/page-heading';
+
+export const metadata: Metadata = {
+  title: 'New recipe - Money Manager',
+};
 
 export default async function NewRecipePage() {
   const session = await getAuthSession();

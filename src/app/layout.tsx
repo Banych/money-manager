@@ -15,6 +15,10 @@ const archivo = Archivo({
   variable: '--font-archivo',
   subsets: ['latin', 'latin-ext'],
   axes: ['wdth'],
+  // Before Archivo arrives the text is drawn in "Archivo Fallback", which
+  // is local("Arial"): phones without Arial (Android) then fell through to
+  // the browser's default serif. A generic sans-serif ends the list.
+  fallback: ['system-ui', 'sans-serif'],
 });
 
 export const metadata: Metadata = {
@@ -78,8 +82,13 @@ export default function RootLayout({
   editAccountModal: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={`${archivo.variable} font-sans antialiased`}>
+    // The font variable sits on <html>, where Tailwind's base font-family
+    // reads it too (on <body> it left the root's own font undefined).
+    <html
+      lang="en"
+      className={archivo.variable}
+    >
+      <body className="font-sans antialiased">
         <Providers>
           <Navigation />
           <ShoppingQueueSync />

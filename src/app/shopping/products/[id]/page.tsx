@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import ProductTagsEditor from '@/components/shopping/product-tags-editor';
 import { getAuthSession } from '@/lib/auth';
 import { formatShort } from '@/lib/date';
@@ -8,6 +9,10 @@ import { formatUnitPrice } from '@/lib/shopping/prices';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import PageHeading from '@/components/ui/page-heading';
+
+export const metadata: Metadata = {
+  title: 'Prices - Money Manager',
+};
 
 const productLabel = (p: { brand: string | null; name: string | null }) =>
   [p.brand, p.name].filter(Boolean).join(' · ') || 'No brand';

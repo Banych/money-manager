@@ -1,9 +1,14 @@
+import type { Metadata } from 'next';
 import EditAccountForm from '@/components/accounts/edit-account-form';
 import BackButton from '@/components/back-button';
 import { getAuthSession } from '@/lib/auth';
 import { getAccountForEdit } from '@/lib/queries/accounts';
 import { notFound, redirect } from 'next/navigation';
 import { FC } from 'react';
+
+export const metadata: Metadata = {
+  title: 'Edit account - Money Manager',
+};
 
 type EditAccountPageProps = {
   params: Promise<{
