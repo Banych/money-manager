@@ -1,4 +1,10 @@
-import { DESKTOP_LINKS, MOBILE_TABS, canGoBack, isActivePath } from '@/lib/nav';
+import {
+  DESKTOP_LINKS,
+  MOBILE_TABS,
+  canGoBack,
+  isActivePath,
+  topBarAccount,
+} from '@/lib/nav';
 import { describe, expect, it } from 'vitest';
 
 describe('navigation', () => {
@@ -26,6 +32,23 @@ describe('navigation', () => {
     expect(isActivePath('/transactionsx', '/transactions')).toBe(false);
     expect(isActivePath('/shopping/recipes/1', '/shopping')).toBe(true);
     expect(isActivePath('/accounts', '/transactions')).toBe(false);
+  });
+});
+
+describe('topBarAccount', () => {
+  // "Loading..." in the top bar read as the page loading (issue 220).
+  it('holds the place with a blank while the session loads', () => {
+    expect(topBarAccount('loading', false)).toBe('placeholder');
+    expect(topBarAccount('loading', true)).toBe('placeholder');
+  });
+
+  it('shows the profile menu for a session with a user', () => {
+    expect(topBarAccount('authenticated', true)).toBe('profile');
+  });
+
+  it('offers sign-in otherwise, a revoked session without a user included', () => {
+    expect(topBarAccount('authenticated', false)).toBe('sign-in');
+    expect(topBarAccount('unauthenticated', false)).toBe('sign-in');
   });
 });
 

@@ -3,6 +3,7 @@ import HomeHero from '@/components/home/home-hero';
 import LatestEntries from '@/components/home/latest-entries';
 import RefreshOnChange from '@/components/home/refresh-on-change';
 import ShoppingCard from '@/components/home/shopping-card';
+import { PendingRegion } from '@/components/pending-link';
 import { getAuthSession } from '@/lib/auth';
 import {
   categoryBarSegments,
@@ -75,19 +76,22 @@ export default async function Home({
       <RefreshOnChange />
       <div className="mx-auto flex max-w-4xl flex-col gap-3">
         <h1 className="sr-only">Home</h1>
-        <HomeHero
-          monthLabel={month.label}
-          currency={currency}
-          spent={spent}
-          currencies={currencies}
-          segments={categoryBarSegments(thisMonth?.expenses.categories ?? [])}
-          comparison={heroComparison({
-            thisMonth: spent,
-            lastMonth: lastSpent,
-            lastLabel: lastMonth.label,
-            currency: currency ?? 'EUR',
-          })}
-        />
+        {/* The currency chips change only the hero. */}
+        <PendingRegion>
+          <HomeHero
+            monthLabel={month.label}
+            currency={currency}
+            spent={spent}
+            currencies={currencies}
+            segments={categoryBarSegments(thisMonth?.expenses.categories ?? [])}
+            comparison={heroComparison({
+              thisMonth: spent,
+              lastMonth: lastSpent,
+              lastLabel: lastMonth.label,
+              currency: currency ?? 'EUR',
+            })}
+          />
+        </PendingRegion>
         <CurrencyTiles balances={balances} />
         <ShoppingCard {...summarizeShoppingCard(shoppingRows)} />
         <LatestEntries

@@ -902,7 +902,15 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `src/components/loading/page-skeletons.tsx`; `/transactions/new` keeps
   its own. A child route without its own inherits Spending's. A link that
   changes only the search part (`?month=`, `?currency=`) shows none
-  (reasoned from how Next.js keys `loading.tsx`, not yet seen).
+  (reasoned from how Next.js keys `loading.tsx`; the old page stays on
+  screen while the server renders, seen 2026-12-12 on slow 4G). Those
+  links are `PendingLink` inside a `PendingRegion`
+  (`src/components/pending-link.tsx`, over Next's `useLinkStatus()`): the
+  tapped link pulses and the region (the report page, Home's hero) dims
+  with `aria-busy` until the render lands (`e2e/loading-feedback.spec.ts`
+  holds the render request back to check it). While the session loads,
+  the top bar shows an avatar-sized blank, not "Loading..."
+  (`topBarAccount()` in `src/lib/nav.ts`).
 - Errors: `src/app/error.tsx` (below the root layout; "Try again" runs
   `router.refresh()` then `reset()`, so a server render is retried too) and
   `src/app/global-error.tsx` (the root layout itself failing; its own
