@@ -746,7 +746,10 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   screen): tokens in `src/app/globals.css` (cobalt `primary`, grey
   `background`, plus `shopping`, `income` and `rise`), Archivo through
   `next/font` with its width axis (`font-stretch` works), tabular figures on
-  `body`. Category and aisle colours are `src/constants/colors.ts`, looked up
+  `body`. The font's variable sits on `<html>` and its list ends in
+  `system-ui, sans-serif`: its own fallback face is `local("Arial")`,
+  which Android lacks, so the first paint fell back to a serif face
+  (issue 220). Category and aisle colours are `src/constants/colors.ts`, looked up
   with `categoryColor()` and `aisleColor()` (`src/lib/colors.ts`), with
   `readableTextOn()` for text on them. Dark mode follows the phone: the dark
   tokens sit under `@media (prefers-color-scheme: dark)`, the `dark:`
@@ -919,7 +922,11 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   with `aria-busy` until the render lands (`e2e/loading-feedback.spec.ts`
   holds the render request back to check it). While the session loads,
   the top bar shows an avatar-sized blank, not "Loading..."
-  (`topBarAccount()` in `src/lib/nav.ts`).
+  (`topBarAccount()` in `src/lib/nav.ts`). The report's and the edit
+  form's outlines are checked against their pages by
+  `e2e/loading-shapes.spec.ts`, which catches an outline on a full load
+  with JavaScript off (nothing swaps the streamed page in); a form field
+  added or removed needs `ENTRY_FORM_CONTROLS` changed too.
 - Tab titles: every full page sets a title of the form "Page - Money
   Manager" (`metadata`; `generateMetadata` on `/accounts/[id]`; the auth
   layout for sign-in), entries, recipes and receipts by kind, not by name;
