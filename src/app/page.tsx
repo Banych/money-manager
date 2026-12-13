@@ -72,7 +72,8 @@ export default function Home() {
               Take control of your finances with our comprehensive money
               management tools
             </p>
-            {/* The one way in: the cards below only describe (issue 221). */}
+            {/* The page's one sign-in button: the cards below only describe
+                (issue 221). The top bar has its own. */}
             <Button
               asChild
               size="lg"

@@ -906,9 +906,10 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   its own. A child route without its own inherits Spending's. A link that
   changes only the search part (`?month=`, `?currency=`) shows none
   (reasoned from how Next.js keys `loading.tsx`, not yet seen).
-- Tab titles: every full page exports `metadata` with `title: '<Page> -
-Money Manager'` (entries, recipes and receipts by kind, not by name); the
-  root layout's bare "Money Manager" is the landing page's. The modal slots
+- Tab titles: every full page sets a title of the form "Page - Money
+  Manager" (`metadata`; `generateMetadata` on `/accounts/[id]`; the auth
+  layout for sign-in), entries, recipes and receipts by kind, not by name;
+  the root layout's bare "Money Manager" is the landing page's. The modal slots
   set none. `e2e/pages.spec.ts` checks the tabs' titles.
 - Errors: `src/app/error.tsx` (below the root layout; "Try again" runs
   `router.refresh()` then `reset()`, so a server render is retried too) and

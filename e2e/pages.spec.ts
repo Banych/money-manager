@@ -12,7 +12,14 @@ test.describe('signed out', () => {
     page,
   }) => {
     await page.goto('/');
-    await expect(page.getByRole('link', { name: /sign in/i })).toHaveCount(1);
+    // The top bar has its own Sign In once the session has loaded; wait for
+    // it, so the count below is of a settled page, and leave it out.
+    await expect(
+      page.locator('[data-top-bar]').getByRole('link', { name: /sign in/i })
+    ).toBeVisible();
+    await expect(
+      page.locator('a:not([data-top-bar] a)', { hasText: /sign in/i })
+    ).toHaveCount(1);
     for (const feature of ['Shopping List', 'Recipes', 'Prices']) {
       await expect(page.getByText(feature, { exact: true })).toBeVisible();
     }
