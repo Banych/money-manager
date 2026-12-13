@@ -5,6 +5,14 @@ import { expect, test, type Page } from '@playwright/test';
 // (issue 222).
 test.use({ viewport: { width: 412, height: 500 } });
 
+// The zone cookie preset, so no first-visit refresh re-renders the page
+// while the dialog opens or is measured.
+const ZONE = 'Europe/Warsaw';
+test.use({ timezoneId: ZONE });
+test.beforeEach(async ({ context, baseURL }) => {
+  await context.addCookies([{ name: 'tz', value: ZONE, url: baseURL }]);
+});
+
 async function openAddEntry(page: Page) {
   await page.goto('/dashboard');
   // A tap before the page is hydrated loads the full page, not the dialog.
@@ -42,6 +50,7 @@ test('the close button stays in place while the dialog scrolls', async ({
   const dialog = await openAddEntry(page);
   const close = dialog.getByRole('button', { name: 'Close', exact: true });
   const before = await close.boundingBox();
+  expect(before).not.toBeNull();
 
   // Every part of the dialog that scrolls, scrolled to its end.
   const scrolled = await dialog.evaluate((root) => {
