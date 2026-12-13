@@ -44,10 +44,10 @@ export default function AccountRow({
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="line-clamp-2 font-semibold break-words">{name}</span>
         <span className="flex min-w-0 gap-1 text-xs text-muted-foreground">
-          <span className="truncate">{lastEntry} ·</span>
+          <span className="min-w-0 shrink-[3] truncate">{lastEntry} ·</span>
           <span
             className={cn(
-              'shrink-0 whitespace-nowrap',
+              'min-w-0 truncate',
               check.flagged && 'font-semibold text-rise'
             )}
           >
