@@ -740,7 +740,10 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   screen): tokens in `src/app/globals.css` (cobalt `primary`, grey
   `background`, plus `shopping`, `income` and `rise`), Archivo through
   `next/font` with its width axis (`font-stretch` works), tabular figures on
-  `body`. Category and aisle colours are `src/constants/colors.ts`, looked up
+  `body`. The font's variable sits on `<html>` and its list ends in
+  `system-ui, sans-serif`: its own fallback face is `local("Arial")`,
+  which Android lacks, so the first paint fell back to a serif face
+  (issue 220). Category and aisle colours are `src/constants/colors.ts`, looked up
   with `categoryColor()` and `aisleColor()` (`src/lib/colors.ts`), with
   `readableTextOn()` for text on them. Dark mode follows the phone: the dark
   tokens sit under `@media (prefers-color-scheme: dark)`, the `dark:`
@@ -902,7 +905,11 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `src/components/loading/page-skeletons.tsx`; `/transactions/new` keeps
   its own. A child route without its own inherits Spending's. A link that
   changes only the search part (`?month=`, `?currency=`) shows none
-  (reasoned from how Next.js keys `loading.tsx`, not yet seen).
+  (reasoned from how Next.js keys `loading.tsx`, not yet seen). The
+  report's and the edit form's outlines are checked against their pages
+  by `e2e/loading-shapes.spec.ts`, which catches an outline on a full
+  load with JavaScript off (nothing swaps the streamed page in); a form
+  field added or removed needs `ENTRY_FORM_CONTROLS` changed too.
 - Errors: `src/app/error.tsx` (below the root layout; "Try again" runs
   `router.refresh()` then `reset()`, so a server render is retried too) and
   `src/app/global-error.tsx` (the root layout itself failing; its own
