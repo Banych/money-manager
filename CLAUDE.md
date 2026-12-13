@@ -723,8 +723,11 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   second tap sent a second delete (issue 214, the receipt line). Dialogs
   that stay open while sending (`preventDefault`, `disabled={isPending}`)
   don't need it. `DialogContent` caps its height at the screen
-  (`100dvh` less a margin) and scrolls inside; its close button scrolls
-  with the content.
+  (`100dvh` less a margin) and never scrolls itself: its body
+  (`data-slot="dialog-body"`, laid out by `bodyClassName`; `className`
+  sizes the box) scrolls, so the close button stays put (issue 222). The
+  "+" modal's body is `overflow-hidden` too, its form scrolling inside;
+  `e2e/dialog.spec.ts` checks both on a 500 px tall screen.
 
 **Shell and dashboard**
 
