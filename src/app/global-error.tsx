@@ -11,8 +11,8 @@ type GlobalErrorProps = {
 /**
  * Shown when the root layout itself throws, so it replaces the whole document
  * and cannot use the layout's navigation or providers. It sets the font
- * variable on its own <html>, as the layout does, or the text falls to the
- * browser's default serif.
+ * variable on its own <html>, as the layout does, or the text falls to
+ * Tailwind's default sans stack.
  */
 export default function GlobalError({ error, reset }: GlobalErrorProps) {
   return (
