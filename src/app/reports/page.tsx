@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import CategoryList from '@/components/reports/category-list';
 import ReportHero from '@/components/reports/report-hero';
 import TrendChart from '@/components/reports/trend-chart';
+import { PendingLink, PendingRegion } from '@/components/pending-link';
 import { TransactionType } from '@/generated/prisma';
 import { getAuthSession } from '@/lib/auth';
 import { formatMoney } from '@/lib/format-money';
@@ -83,14 +84,14 @@ export default async function ReportPage({ searchParams }: ReportPageProps) {
   };
 
   return (
-    <div className="container mx-auto flex max-w-2xl flex-col gap-3 px-4 py-4 md:py-8">
+    <PendingRegion className="container mx-auto flex max-w-2xl flex-col gap-3 px-4 py-4 md:py-8">
       {chips.length > 1 && (
         <nav
           aria-label="Currency"
           className="flex flex-wrap gap-2"
         >
           {chips.map((code) => (
-            <Link
+            <PendingLink
               key={code}
               href={reportHref(month.key, code)}
               aria-current={code === currency ? 'true' : undefined}
@@ -102,7 +103,7 @@ export default async function ReportPage({ searchParams }: ReportPageProps) {
               )}
             >
               {code}
-            </Link>
+            </PendingLink>
           ))}
         </nav>
       )}
@@ -195,6 +196,6 @@ export default async function ReportPage({ searchParams }: ReportPageProps) {
           )}
         />
       )}
-    </div>
+    </PendingRegion>
   );
 }

@@ -29,6 +29,22 @@ export function isActivePath(pathname: string, href: string): boolean {
   return href !== '/dashboard' && pathname.startsWith(`${href}/`);
 }
 
+/** What the top bar's right end shows for a session state. */
+export type TopBarAccount = 'placeholder' | 'profile' | 'sign-in';
+
+/**
+ * While the session loads, an avatar-sized blank holds the place: the words
+ * "Loading..." there read as the page loading (issue 220). A session with a
+ * user gets the profile menu; anything else the sign-in link.
+ */
+export function topBarAccount(
+  status: 'loading' | 'authenticated' | 'unauthenticated',
+  hasUser: boolean
+): TopBarAccount {
+  if (status === 'loading') return 'placeholder';
+  return hasUser ? 'profile' : 'sign-in';
+}
+
 /**
  * Whether a back link can return to a page of this app. The Navigation API's
  * `canGoBack` counts only this site's entries, so a tab that came from

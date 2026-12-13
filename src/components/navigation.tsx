@@ -2,7 +2,7 @@
 
 import ProfileDropdown from '@/components/profile/profile-dropdown';
 import { Button } from '@/components/ui/button';
-import { DESKTOP_LINKS, isActivePath } from '@/lib/nav';
+import { DESKTOP_LINKS, isActivePath, topBarAccount } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import {
   ChartPie,
@@ -28,6 +28,7 @@ const ICONS: Record<string, LucideIcon> = {
 export default function Navigation() {
   const pathname = usePathname();
   const { data: session, status } = useSession();
+  const account = topBarAccount(status, Boolean(session?.user));
 
   // Don't show navigation on sign-in page
   if (pathname === '/auth/signin') {
@@ -78,9 +79,14 @@ export default function Navigation() {
           </div>
 
           <div className="flex items-center space-x-4">
-            {status === 'loading' ? (
-              <div className="text-sm text-muted-foreground">Loading...</div>
-            ) : session?.user ? (
+            {account === 'placeholder' ? (
+              // The avatar's size, so nothing moves when the session lands.
+              <div
+                aria-hidden
+                data-account-placeholder
+                className="size-8 rounded-full bg-muted"
+              />
+            ) : account === 'profile' && session?.user ? (
               <ProfileDropdown
                 user={{
                   image: session.user.image || '',

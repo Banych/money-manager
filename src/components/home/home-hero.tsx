@@ -1,6 +1,7 @@
 import type { BarSegment } from '@/lib/home';
 import { formatMoney } from '@/lib/format-money';
 import { cn } from '@/lib/utils';
+import { PendingLink } from '@/components/pending-link';
 import Link from 'next/link';
 
 type HomeHeroProps = {
@@ -37,7 +38,7 @@ export default function HomeHero({
             className="-mt-2 -mr-2 flex flex-wrap justify-end"
           >
             {currencies.map((code) => (
-              <Link
+              <PendingLink
                 key={code}
                 href={`/dashboard?currency=${code}`}
                 aria-current={code === currency ? 'true' : undefined}
@@ -53,7 +54,7 @@ export default function HomeHero({
                 >
                   {code}
                 </span>
-              </Link>
+              </PendingLink>
             ))}
           </nav>
         )}

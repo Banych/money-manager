@@ -911,7 +911,15 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `src/components/loading/page-skeletons.tsx`; `/transactions/new` keeps
   its own. A child route without its own inherits Spending's. A link that
   changes only the search part (`?month=`, `?currency=`) shows none
-  (reasoned from how Next.js keys `loading.tsx`, not yet seen).
+  (reasoned from how Next.js keys `loading.tsx`; the old page stays on
+  screen while the server renders, seen 2026-12-12 on slow 4G). Those
+  links are `PendingLink` inside a `PendingRegion`
+  (`src/components/pending-link.tsx`, over Next's `useLinkStatus()`): the
+  tapped link pulses and the region (the report page, Home's hero) dims
+  with `aria-busy` until the render lands (`e2e/loading-feedback.spec.ts`
+  holds the render request back to check it). While the session loads,
+  the top bar shows an avatar-sized blank, not "Loading..."
+  (`topBarAccount()` in `src/lib/nav.ts`).
 - Tab titles: every full page sets a title of the form "Page - Money
   Manager" (`metadata`; `generateMetadata` on `/accounts/[id]`; the auth
   layout for sign-in), entries, recipes and receipts by kind, not by name;
