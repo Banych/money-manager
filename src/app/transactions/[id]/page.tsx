@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import BackLink from '@/components/back-link';
 import CategoryTile from '@/components/home/category-tile';
 import RefreshOnChange from '@/components/home/refresh-on-change';
@@ -23,6 +24,10 @@ import type { ReactNode } from 'react';
 interface Props {
   params: Promise<{ id: string }>;
 }
+
+export const metadata: Metadata = {
+  title: 'Entry - Money Manager',
+};
 
 const frame = 'bg-background min-h-screen px-4 py-4 sm:px-6 md:py-8 lg:px-8';
 const column = 'mx-auto flex max-w-2xl flex-col gap-4';

@@ -18,6 +18,9 @@ import { toast } from 'sonner';
 import { signOut } from 'next-auth/react';
 import { FC } from 'react';
 
+/** 44 px on phones, like the app's other controls (issue 221). */
+const MENU_ITEM = 'min-h-11 cursor-pointer sm:min-h-0';
+
 type Props = {
   user: Pick<User, 'image' | 'name' | 'email'>;
 };
@@ -54,7 +57,9 @@ const ProfileDropdown: FC<Props> = ({ user }) => {
         />
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent className="max-w-52">
+      {/* Wide enough for "Download transactions (CSV)" on one line; never
+          wider than the phone (issue 221). */}
+      <DropdownMenuContent className="w-64 max-w-[calc(100vw-1rem)]">
         <DropdownMenuLabel className="flex flex-col items-start gap-1">
           {user.name && (
             <span className="text-lg font-medium">{user.name}</span>
@@ -73,7 +78,7 @@ const ProfileDropdown: FC<Props> = ({ user }) => {
           <a
             href="/api/export/accounts"
             download
-            className="cursor-pointer"
+            className={MENU_ITEM}
           >
             Download accounts (CSV)
           </a>
@@ -82,7 +87,7 @@ const ProfileDropdown: FC<Props> = ({ user }) => {
           <a
             href="/api/export/transactions"
             download
-            className="cursor-pointer"
+            className={MENU_ITEM}
           >
             Download transactions (CSV)
           </a>
@@ -91,7 +96,7 @@ const ProfileDropdown: FC<Props> = ({ user }) => {
           <a
             href="/api/export/purchases"
             download
-            className="cursor-pointer"
+            className={MENU_ITEM}
           >
             Download purchases (CSV)
           </a>
@@ -108,7 +113,7 @@ const ProfileDropdown: FC<Props> = ({ user }) => {
                 : '/auth/signin';
             void signOutHere(callbackUrl);
           }}
-          className="cursor-pointer text-destructive hover:text-destructive focus:text-destructive"
+          className={`${MENU_ITEM} text-destructive hover:text-destructive focus:text-destructive`}
         >
           Sign Out
         </DropdownMenuItem>

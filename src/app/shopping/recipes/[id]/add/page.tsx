@@ -1,9 +1,14 @@
+import type { Metadata } from 'next';
 import AddToListClient from '@/components/recipes/add-to-list-client';
 import { getAuthSession } from '@/lib/auth';
 import { getRecipe } from '@/lib/queries/recipes';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import PageHeading from '@/components/ui/page-heading';
+
+export const metadata: Metadata = {
+  title: 'Add to list - Money Manager',
+};
 
 /** Puts a recipe's ingredients on the shopping list (recipes spec, flow 2). */
 export default async function AddRecipeToListPage({

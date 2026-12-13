@@ -35,6 +35,7 @@ import {
   categoryForType,
   parseEditAmountInput,
 } from '@/lib/transaction-entry';
+import { useRouter } from 'next/navigation';
 import { FC, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { TransactionJson } from '@/lib/money';
@@ -55,6 +56,7 @@ const EditTransactionForm: FC<EditTransactionFormProps> = ({
   const { mutate: updateTransaction, isPending: isUpdateTransactionPending } =
     useUpdateTransaction();
   const modal = useInterceptedModal();
+  const router = useRouter();
   const { data: accounts, isLoading: accountsLoading } = useAccounts();
 
   // A move keeps the amount, so it is offered only between accounts of the
@@ -91,7 +93,11 @@ const EditTransactionForm: FC<EditTransactionFormProps> = ({
   const onSubmit = (data: EditTransactionData) => {
     updateTransaction(data, {
       onSuccess: () => {
-        modal?.onClose();
+        // The modal goes back to the page under it; the full page goes on to
+        // the entry's own page instead of staying on the form (issue 221).
+        // Replace, so Back from there skips the form.
+        if (modal) modal.onClose();
+        else router.replace(`/transactions/${initialTransaction.id}`);
       },
     });
   };

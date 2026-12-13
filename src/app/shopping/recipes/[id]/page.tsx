@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import DeleteRecipeButton from '@/components/recipes/delete-recipe-button';
 import { Button } from '@/components/ui/button';
 import { getAuthSession } from '@/lib/auth';
@@ -7,6 +8,10 @@ import { Pencil, ShoppingCart } from 'lucide-react';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import PageHeading from '@/components/ui/page-heading';
+
+export const metadata: Metadata = {
+  title: 'Recipe - Money Manager',
+};
 
 /** One recipe: servings, ingredients in order and the method. */
 export default async function RecipePage({

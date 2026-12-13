@@ -1,9 +1,14 @@
+import type { Metadata } from 'next';
 import ShoppingPageClient from '@/components/shopping/shopping-page-client';
 import { getAuthSession } from '@/lib/auth';
 import { authorName } from '@/lib/author';
 import { getProductCategories, getShoppingList } from '@/lib/queries/shopping';
 import { getPendingTrips } from '@/lib/queries/shopping-trips';
 import { redirect } from 'next/navigation';
+
+export const metadata: Metadata = {
+  title: 'Shopping list - Money Manager',
+};
 
 export default async function ShoppingPage() {
   const session = await getAuthSession();
