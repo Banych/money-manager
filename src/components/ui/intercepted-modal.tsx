@@ -121,8 +121,12 @@ export default function InterceptedModal({
         onOpenChange={handleOpenChange}
       >
         {/* DialogContent caps its height at the screen; the form scrolls
-            inside it while the header stays. */}
-        <DialogContent className="grid-rows-[auto_minmax(0,1fr)]">
+            inside it while the header stays. The body itself is clipped, and
+            the scrolling div is `relative`: Radix Select's hidden native
+            select is absolute, and with the box as its containing block it
+            stuck out a few pixels on short screens, so the whole form could
+            jiggle (issue 222). */}
+        <DialogContent bodyClassName="grid-rows-[auto_minmax(0,1fr)] overflow-hidden">
           <DialogHeader className="pb-4 text-left">
             <DialogTitle className="text-lg sm:text-xl">
               {resolvedTitle}
@@ -132,7 +136,7 @@ export default function InterceptedModal({
             </DialogDescription>
           </DialogHeader>
           <InterceptedModalContext.Provider value={{ onClose: handleClose }}>
-            <div className="overflow-y-auto">{children}</div>
+            <div className="relative overflow-y-auto">{children}</div>
           </InterceptedModalContext.Provider>
         </DialogContent>
       </Dialog>

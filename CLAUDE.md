@@ -102,7 +102,10 @@ and in tiles, and check that the last line sits above the Finish trip bar
 once scrolled to the end, and that a long note wraps. The date picker test
 (`e2e/date-picker.spec.ts`) moves a three-day-old seed entry an hour earlier
 through the time input, in `Europe/Warsaw` with the `tz` cookie preset (no
-first-visit zone refresh mid-test), and puts the date back after.
+first-visit zone refresh mid-test), and puts the date back after. The accounts test (`e2e/accounts.spec.ts`, read-only, 390 px wide)
+checks that each row's check status shows whole on one line under the name,
+and that a never-checked account's status is neutral (skipped when every
+account has a check).
 `getByLabel` matches hidden elements too: on a reload right after a save, a
 second copy of the form sat in a hidden `<div id="S:…">` for under 100 ms
 (which refresh streamed it is not confirmed), and a strict locator fails at
@@ -720,8 +723,11 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   second tap sent a second delete (issue 214, the receipt line). Dialogs
   that stay open while sending (`preventDefault`, `disabled={isPending}`)
   don't need it. `DialogContent` caps its height at the screen
-  (`100dvh` less a margin) and scrolls inside; its close button scrolls
-  with the content.
+  (`100dvh` less a margin) and never scrolls itself: its body
+  (`data-slot="dialog-body"`, laid out by `bodyClassName`; `className`
+  sizes the box) scrolls, so the close button stays put (issue 222). The
+  "+" modal's body is `overflow-hidden` too, its form scrolling inside;
+  `e2e/dialog.spec.ts` checks both on a 500 px tall screen.
 
 **Shell and dashboard**
 

@@ -210,7 +210,7 @@ export default function BalanceCheck({
         </form>
       ) : (
         <Button
-          variant={status.flagged ? 'default' : 'outline'}
+          variant={status.flagged || !checks[0] ? 'default' : 'outline'}
           className="min-h-11 w-full"
           onClick={() => {
             setOpen(true);
