@@ -31,8 +31,9 @@ export function daysSince(date: Date | string, now: Date, zone: string) {
 /**
  * The account's check status from its newest check: "Matched 2 days ago",
  * "Off by €3.20 (3 Dec)", "Not checked for 9 days" or "Not checked yet".
- * Flagged when the newest check is a mismatch, a match is more than
- * STALE_DAYS days old, or there is none. A match before a mismatch changes
+ * Flagged when the newest check is a mismatch or a match is more than
+ * STALE_DAYS days old. An account never checked is not flagged: nothing
+ * has gone wrong yet, so it reads neutral, not as an alarm. A match before a mismatch changes
  * nothing, so only the newest check is read.
  */
 export function checkStatus(
@@ -40,7 +41,7 @@ export function checkStatus(
   now: Date,
   zone: string
 ): { label: string; flagged: boolean } {
-  if (!latest) return { label: 'Not checked yet', flagged: true };
+  if (!latest) return { label: 'Not checked yet', flagged: false };
   if (latest.difference !== 0) {
     return {
       label: `Off by ${formatMoney(Math.abs(latest.difference), latest.currency)} (${entryWhen(latest.checkedAt, now, zone)})`,

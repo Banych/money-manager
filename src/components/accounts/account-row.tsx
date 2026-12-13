@@ -1,5 +1,6 @@
 import { formatMoney } from '@/lib/format-money';
 import { accountTile, sparklinePoints } from '@/lib/accounts-view';
+import { cn } from '@/lib/utils';
 import Link from 'next/link';
 
 const LINE_WIDTH = 52;
@@ -42,10 +43,13 @@ export default function AccountRow({
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="line-clamp-2 font-semibold break-words">{name}</span>
-        <span className="text-xs text-muted-foreground">
-          {lastEntry} ·{' '}
+        <span className="flex min-w-0 gap-1 text-xs text-muted-foreground">
+          <span className="truncate">{lastEntry} ·</span>
           <span
-            className={check.flagged ? 'font-semibold text-rise' : undefined}
+            className={cn(
+              'shrink-0 whitespace-nowrap',
+              check.flagged && 'font-semibold text-rise'
+            )}
           >
             {check.label}
           </span>
