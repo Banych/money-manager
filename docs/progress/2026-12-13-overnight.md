@@ -102,3 +102,6 @@ PR 229 and PR 230 both close parts of issue 220; only PR 230 carries
   `fix/date-picker-time`, `docs/date-picker-phone-checks` and
   `docs/issue-214-screenshots`; the worktree
   `.claude/worktrees/balance-check-spec`.
+
+Published as a private artifact:
+https://claude.ai/artifact/5JPY3wvQVZYXgf8az76TLn
