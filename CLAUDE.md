@@ -745,7 +745,8 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `docs/superpowers/specs/2026-12-05-ui-redesign-design.md`, one PR per
   screen): tokens in `src/app/globals.css` (cobalt `primary`, grey
   `background`, plus `shopping`, `income` and `rise`), Archivo through
-  `next/font` with its width axis (`font-stretch` works), tabular figures on
+  `next/font` with its width axis (`font-stretch` works; defined once in
+  `src/lib/fonts.ts`), tabular figures on
   `body`. The font's variable sits on `<html>` and its list ends in
   `system-ui, sans-serif`: its own fallback face is `local("Arial")`,
   which Android lacks, so the first paint fell back to a serif face
@@ -935,7 +936,9 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
 - Errors: `src/app/error.tsx` (below the root layout; "Try again" runs
   `router.refresh()` then `reset()`, so a server render is retried too) and
   `src/app/global-error.tsx` (the root layout itself failing; its own
-  `<html>`). Both show only the error's digest, never its message.
+  `<html>`, which carries the font variable too, or it renders in Tailwind's
+  default stack; a 500 checked 2026-12-13 by making the layout throw on a
+  cookie, on a dynamic page: `/` is prerendered). Both show only the error's digest, never its message.
 - Money is shown with one formatter, `formatMoney(amount, currency)`
   (`src/lib/format-money.ts`): the symbol from `currencySymbols`
   (`src/constants/accounts.ts`, else the code), thousands separators, always

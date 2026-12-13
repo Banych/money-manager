@@ -6,20 +6,10 @@ import ShoppingQueueSync from '@/components/shopping/shopping-queue-sync';
 import EntryQueueSync from '@/components/transactions/entry-queue-sync';
 import TimeZoneSync from '@/components/time-zone-sync';
 import { APP_ICON_BACKGROUND } from '@/lib/app-icon';
+import { archivo } from '@/lib/fonts';
 import type { Metadata, Viewport } from 'next';
-import { Archivo } from 'next/font/google';
 import { Toaster } from 'sonner';
 import './globals.css';
-
-const archivo = Archivo({
-  variable: '--font-archivo',
-  subsets: ['latin', 'latin-ext'],
-  axes: ['wdth'],
-  // Before Archivo arrives the text is drawn in "Archivo Fallback", which
-  // is local("Arial"): phones without Arial (Android) then fell through to
-  // the browser's default serif. A generic sans-serif ends the list.
-  fallback: ['system-ui', 'sans-serif'],
-});
 
 export const metadata: Metadata = {
   // The public production domain (previews sit behind Vercel's login).
