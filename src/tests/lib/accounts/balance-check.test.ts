@@ -22,10 +22,10 @@ const check = (over: Partial<CheckSummary> = {}): CheckSummary => ({
 });
 
 describe('checkStatus', () => {
-  it('flags an account never checked', () => {
+  it('does not flag an account never checked', () => {
     expect(checkStatus(null, now, zone)).toEqual({
       label: 'Not checked yet',
-      flagged: true,
+      flagged: false,
     });
   });
 

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import CategoryList from '@/components/reports/category-list';
 import ReportHero from '@/components/reports/report-hero';
 import TrendChart from '@/components/reports/trend-chart';
@@ -25,6 +26,10 @@ import { redirect } from 'next/navigation';
 interface ReportPageProps {
   searchParams: Promise<{ month?: string; currency?: string }>;
 }
+
+export const metadata: Metadata = {
+  title: 'Report - Money Manager',
+};
 
 /**
  * The month at a glance in one currency (never summed across currencies):

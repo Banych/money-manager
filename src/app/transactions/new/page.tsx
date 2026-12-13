@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import BackButton from '@/components/back-button';
 import TransactionForm from '@/components/transactions/create-transaction-form';
 import { getRequestTimeZone } from '@/lib/time-zone-server';
@@ -6,6 +7,10 @@ import {
   getTransactionPageDescription,
   getTransactionPageTitle,
 } from '@/lib/utils';
+
+export const metadata: Metadata = {
+  title: 'Add entry - Money Manager',
+};
 
 type NewTransactionPageProps = {
   searchParams?: Promise<{
