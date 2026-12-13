@@ -66,6 +66,9 @@ test("the time is set with the phone's own time input", async ({
   await time.fill(target);
   await page.getByRole('button', { name: 'Save Changes' }).click();
   await expect.poll(() => entryDate(request)).not.toBe(original);
+  // After a save the full edit page goes on to the entry's page (issue 221).
+  await expect(page).toHaveURL(new RegExp(`/transactions/${ENTRY}$`));
+  await expect(page).toHaveTitle('Entry - Money Manager');
 
   await page.goto(`/transactions/${ENTRY}/edit`);
   await expect(time).toHaveValue(target);

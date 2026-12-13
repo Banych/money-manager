@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import RecipeListClient from '@/components/recipes/recipe-list-client';
 import ShoppingTabs from '@/components/shopping/shopping-tabs';
 import { Button } from '@/components/ui/button';
@@ -9,6 +10,10 @@ import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import PageHeading from '@/components/ui/page-heading';
+
+export const metadata: Metadata = {
+  title: 'Recipes - Money Manager',
+};
 
 /** The household's recipes, by name, with a name filter (recipes spec, flow 1). */
 export default async function RecipesPage() {

@@ -7,22 +7,34 @@ test.describe('signed out', () => {
     await page.goto('/accounts');
     await expect(page).toHaveURL(/\/auth\/signin/);
   });
+
+  test('the landing page has one way in and lists every feature', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await expect(page.getByRole('link', { name: /sign in/i })).toHaveCount(1);
+    for (const feature of ['Shopping List', 'Recipes', 'Prices']) {
+      await expect(page.getByText(feature, { exact: true })).toBeVisible();
+    }
+  });
 });
 
 test.describe('signed in', () => {
-  for (const path of [
-    '/dashboard',
-    '/transactions',
-    '/accounts',
-    '/reports',
-    '/shopping',
-    '/shopping/recipes',
-    '/shopping/prices',
+  for (const [path, title] of [
+    ['/dashboard', 'Home'],
+    ['/transactions', 'Spending'],
+    ['/accounts', 'Accounts'],
+    ['/reports', 'Report'],
+    ['/shopping', 'Shopping list'],
+    ['/shopping/recipes', 'Recipes'],
+    ['/shopping/prices', 'Prices'],
   ]) {
     test(`${path} renders`, async ({ page }) => {
       const response = await page.goto(path);
       expect(response?.status()).toBe(200);
       await expect(page).toHaveURL(new RegExp(`${path}$`));
+      // Each tab names its page, not only the app (issue 221).
+      await expect(page).toHaveTitle(`${title} - Money Manager`);
       // The bottom bar shows only to a signed-in session.
       await expect(
         page.getByRole('link', { name: 'Shopping', exact: true })
@@ -30,4 +42,21 @@ test.describe('signed in', () => {
       await expect(page.getByText('Something went wrong')).toHaveCount(0);
     });
   }
+
+  test('the profile menu has thumb-sized items on one line', async ({
+    page,
+  }) => {
+    await page.goto('/dashboard');
+    await page
+      .locator('[data-top-bar] [data-slot="dropdown-menu-trigger"]')
+      .click();
+    const items = page.getByRole('menuitem');
+    await expect(items).toHaveCount(4);
+    for (const item of await items.all()) {
+      const box = await item.boundingBox();
+      // 44 px on phones; a second line of text would make it 52 or more.
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+      expect(box?.height).toBeLessThan(50);
+    }
+  });
 });

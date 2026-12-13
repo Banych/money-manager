@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import AisleHeading from '@/components/shopping/aisle-heading';
 import ShoppingTabs from '@/components/shopping/shopping-tabs';
 import { getAuthSession } from '@/lib/auth';
@@ -9,6 +10,10 @@ import { formatUnitPrice } from '@/lib/shopping/prices';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import PageHeading from '@/components/ui/page-heading';
+
+export const metadata: Metadata = {
+  title: 'Prices - Money Manager',
+};
 
 /**
  * Every kind of the household by category, with where it is cheapest now

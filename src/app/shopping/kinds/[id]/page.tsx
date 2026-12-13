@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import KindCategoryPicker from '@/components/shopping/kind-category-picker';
 import { getAuthSession } from '@/lib/auth';
 import { formatShort } from '@/lib/date';
@@ -11,6 +12,10 @@ import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import PageHeading from '@/components/ui/page-heading';
+
+export const metadata: Metadata = {
+  title: 'Prices - Money Manager',
+};
 
 const productLabel = (p: { brand: string | null; name: string | null }) =>
   [p.brand, p.name].filter(Boolean).join(' · ') || 'No brand';

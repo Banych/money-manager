@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import BackButton from '@/components/back-button';
 import EditTransactionForm from '@/components/transactions/edit-transaction-form';
 import { getAuthSession } from '@/lib/auth';
@@ -7,6 +8,10 @@ import { getRequestTimeZone } from '@/lib/time-zone-server';
 import { transferIdOf } from '@/lib/transfers/view';
 import { notFound, redirect } from 'next/navigation';
 import { FC } from 'react';
+
+export const metadata: Metadata = {
+  title: 'Edit entry - Money Manager',
+};
 
 type EditTransactionPageProps = {
   params: Promise<{

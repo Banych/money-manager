@@ -2,15 +2,61 @@ import AuthRedirect from '@/components/auth-redirect';
 import { Button } from '@/components/ui/button';
 import {
   Card,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { ChartPie, Receipt, ShoppingCart, Wallet } from 'lucide-react';
+import {
+  ChartPie,
+  ChefHat,
+  Receipt,
+  ShoppingCart,
+  Tags,
+  Wallet,
+} from 'lucide-react';
 import Link from 'next/link';
 
 export const dynamic = 'force-static';
+
+/** Only what exists: add a feature here when it ships, not before. */
+const FEATURES = [
+  {
+    icon: Wallet,
+    iconClass: 'text-link',
+    title: 'Financial Accounts',
+    description: 'Manage your wallets, bank accounts, and cards',
+  },
+  {
+    icon: Receipt,
+    iconClass: 'text-income',
+    title: 'Expenses & Income',
+    description: 'Track your spending and income',
+  },
+  {
+    icon: ChartPie,
+    iconClass: 'text-link',
+    title: 'Monthly Report',
+    description: 'Spending and income by category, month by month',
+  },
+  {
+    icon: ShoppingCart,
+    iconClass: 'text-link',
+    title: 'Shopping List',
+    description: 'One list for the household, ticked off together in the shop',
+  },
+  {
+    icon: ChefHat,
+    iconClass: 'text-link',
+    title: 'Recipes',
+    description: 'Put a dish on the list in one go, scaled to the servings',
+  },
+  {
+    icon: Tags,
+    iconClass: 'text-link',
+    title: 'Prices',
+    description: 'Prices from your receipts show where things are cheaper',
+  },
+];
 
 export default function Home() {
   return (
@@ -26,6 +72,7 @@ export default function Home() {
               Take control of your finances with our comprehensive money
               management tools
             </p>
+            {/* The one way in: the cards below only describe (issue 221). */}
             <Button
               asChild
               size="lg"
@@ -36,90 +83,17 @@ export default function Home() {
           </div>
 
           <div className="mb-8 grid gap-6 md:grid-cols-2">
-            <Card className="transition-shadow hover:shadow-lg">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Wallet className="h-5 w-5 text-link" />
-                  Financial Accounts
-                </CardTitle>
-                <CardDescription>
-                  Manage your wallets, bank accounts, and cards
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button
-                  asChild
-                  className="w-full"
-                  variant="outline"
-                >
-                  <Link href="/auth/signin">Sign In to Access</Link>
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card className="transition-shadow hover:shadow-lg">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Receipt className="h-5 w-5 text-income" />
-                  Expenses & Income
-                </CardTitle>
-                <CardDescription>
-                  Track your spending and income
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button
-                  asChild
-                  className="w-full"
-                  variant="outline"
-                >
-                  <Link href="/auth/signin">Sign In to Access</Link>
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card className="transition-shadow hover:shadow-lg">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <ChartPie className="h-5 w-5 text-link" />
-                  Monthly Report
-                </CardTitle>
-                <CardDescription>
-                  Spending and income by category, month by month
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button
-                  asChild
-                  className="w-full"
-                  variant="outline"
-                >
-                  <Link href="/auth/signin">Sign In to Access</Link>
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card className="transition-shadow hover:shadow-lg">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <ShoppingCart className="h-5 w-5 text-link" />
-                  Shopping List
-                </CardTitle>
-                <CardDescription>
-                  One list for the household; prices from your receipts show
-                  where things are cheaper
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button
-                  asChild
-                  className="w-full"
-                  variant="outline"
-                >
-                  <Link href="/auth/signin">Sign In to Access</Link>
-                </Button>
-              </CardContent>
-            </Card>
+            {FEATURES.map(({ icon: Icon, iconClass, title, description }) => (
+              <Card key={title}>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Icon className={`h-5 w-5 ${iconClass}`} />
+                    {title}
+                  </CardTitle>
+                  <CardDescription>{description}</CardDescription>
+                </CardHeader>
+              </Card>
+            ))}
           </div>
         </div>
       </div>
