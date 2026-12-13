@@ -102,7 +102,10 @@ and in tiles, and check that the last line sits above the Finish trip bar
 once scrolled to the end, and that a long note wraps. The date picker test
 (`e2e/date-picker.spec.ts`) moves a three-day-old seed entry an hour earlier
 through the time input, in `Europe/Warsaw` with the `tz` cookie preset (no
-first-visit zone refresh mid-test), and puts the date back after.
+first-visit zone refresh mid-test), and puts the date back after. The accounts test (`e2e/accounts.spec.ts`, read-only, 390 px wide)
+checks that each row's check status shows whole on one line under the name,
+and that a never-checked account's status is neutral (skipped when every
+account has a check).
 `getByLabel` matches hidden elements too: on a reload right after a save, a
 second copy of the form sat in a hidden `<div id="S:…">` for under 100 ms
 (which refresh streamed it is not confirmed), and a strict locator fails at
@@ -720,8 +723,11 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   second tap sent a second delete (issue 214, the receipt line). Dialogs
   that stay open while sending (`preventDefault`, `disabled={isPending}`)
   don't need it. `DialogContent` caps its height at the screen
-  (`100dvh` less a margin) and scrolls inside; its close button scrolls
-  with the content.
+  (`100dvh` less a margin) and never scrolls itself: its body
+  (`data-slot="dialog-body"`, laid out by `bodyClassName`; `className`
+  sizes the box) scrolls, so the close button stays put (issue 222). The
+  "+" modal's body is `overflow-hidden` too, its form scrolling inside;
+  `e2e/dialog.spec.ts` checks both on a 500 px tall screen.
 
 **Shell and dashboard**
 
@@ -763,7 +769,9 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   controls and list-row menus are 44px tall on phones. The edit form
   (`edit-transaction-form.tsx`) shares that amount input through
   `parseEditAmountInput()`, which refuses an empty field: the edit
-  validator reads a missing amount as "keep it". The success toast after an
+  validator reads a missing amount as "keep it". After Save the full edit
+  page replaces itself with the entry's page (`router.replace`); the modal
+  goes back to the page under it. The success toast after an
   add is the form's (`transactionAddedMessage()`, the account's currency),
   handed to `useCreateTransaction({ saved })` so it shows even after the
   modal closed mid-send; the hook itself toasts no success.
@@ -822,7 +830,8 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `RefreshOnChange` re-renders Home after a saved change and on refocus:
   a change saved in the "+" modal needs a refresh on returning, since
   `router.back()` restores the Home rendered before it (seen 2026-12-06).
-  The landing page (`src/app/page.tsx`) and the
+  The landing page (`src/app/page.tsx`, one sign-in button, a card per
+  feature in `FEATURES`) and the
   sign-in page list only features that exist. Add a feature to them when it
   ships, not before.
 - Spending is `/transactions` (the redesign's Spending PRs):
@@ -905,11 +914,24 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `src/components/loading/page-skeletons.tsx`; `/transactions/new` keeps
   its own. A child route without its own inherits Spending's. A link that
   changes only the search part (`?month=`, `?currency=`) shows none
-  (reasoned from how Next.js keys `loading.tsx`, not yet seen). The
-  report's and the edit form's outlines are checked against their pages
-  by `e2e/loading-shapes.spec.ts`, which catches an outline on a full
-  load with JavaScript off (nothing swaps the streamed page in); a form
-  field added or removed needs `ENTRY_FORM_CONTROLS` changed too.
+  (reasoned from how Next.js keys `loading.tsx`; the old page stays on
+  screen while the server renders, seen 2026-12-12 on slow 4G). Those
+  links are `PendingLink` inside a `PendingRegion`
+  (`src/components/pending-link.tsx`, over Next's `useLinkStatus()`): the
+  tapped link pulses and the region (the report page, Home's hero) dims
+  with `aria-busy` until the render lands (`e2e/loading-feedback.spec.ts`
+  holds the render request back to check it). While the session loads,
+  the top bar shows an avatar-sized blank, not "Loading..."
+  (`topBarAccount()` in `src/lib/nav.ts`). The report's and the edit
+  form's outlines are checked against their pages by
+  `e2e/loading-shapes.spec.ts`, which catches an outline on a full load
+  with JavaScript off (nothing swaps the streamed page in); a form field
+  added or removed needs `ENTRY_FORM_CONTROLS` changed too.
+- Tab titles: every full page sets a title of the form "Page - Money
+  Manager" (`metadata`; `generateMetadata` on `/accounts/[id]`; the auth
+  layout for sign-in), entries, recipes and receipts by kind, not by name;
+  the root layout's bare "Money Manager" is the landing page's. The modal slots
+  set none. `e2e/pages.spec.ts` checks the tabs' titles.
 - Errors: `src/app/error.tsx` (below the root layout; "Try again" runs
   `router.refresh()` then `reset()`, so a server render is retried too) and
   `src/app/global-error.tsx` (the root layout itself failing; its own

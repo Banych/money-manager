@@ -215,3 +215,12 @@ every screen rule is.
   status, since the whole row is a link to that page.
 - No CSV export of checks for now.
 - The success test prints each account's last check.
+
+## Amended 2026-12-13: a never-checked account is not flagged
+
+Issue 217: on the Accounts list every row read a red "Not checked yet",
+which reads as an alarm before anything has gone wrong. An account with no
+check now shows "Not checked yet" in the neutral colour; the flag (red)
+stays for a mismatch and for a match more than 7 days old. The account
+page still offers the first check as its primary button. The flag rules
+above that name "never checked" are superseded by this note.

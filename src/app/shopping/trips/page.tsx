@@ -1,9 +1,14 @@
+import type { Metadata } from 'next';
 import ReceiptsPageClient from '@/components/shopping/receipts-page-client';
 import { getAuthSession } from '@/lib/auth';
 import { getShoppingList } from '@/lib/queries/shopping';
 import { getPendingTrips } from '@/lib/queries/shopping-trips';
 import { redirect } from 'next/navigation';
 import PageHeading from '@/components/ui/page-heading';
+
+export const metadata: Metadata = {
+  title: 'Receipts - Money Manager',
+};
 
 /** The Receipts tab: finished trips still waiting for their prices. */
 export default async function ReceiptsPage() {

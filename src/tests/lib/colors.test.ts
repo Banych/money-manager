@@ -49,10 +49,15 @@ describe('categoryTile', () => {
       background: '#FF8A5B',
       foreground: '#000000',
     });
-    expect(categoryTile(null, 'EXPENSE').letter).toBe('?');
-    expect(categoryTile('  ', 'EXPENSE').letter).toBe('?');
     expect(categoryTile('salary', 'INCOME').background).toBe('#1A8A4A');
     expect(categoryTile('salary', 'INCOME').letter).toBe('S');
+  });
+
+  it('gives an entry with no category a dash, not a question mark', () => {
+    // A "?" read as an error (issue 221).
+    expect(categoryTile(null, 'EXPENSE').letter).toBe('–');
+    expect(categoryTile('  ', 'EXPENSE').letter).toBe('–');
+    expect(categoryTile(undefined, 'INCOME').letter).toBe('–');
   });
 });
 

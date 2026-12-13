@@ -6,6 +6,9 @@ import {
 } from '@/constants/colors';
 import type { TransactionType } from '@/generated/prisma';
 
+/** The tile of an entry with no category. */
+export const NO_CATEGORY_LETTER = '–';
+
 /** A transaction category's colour; income is always the income green. */
 export function categoryColor(
   category: string | null | undefined,
@@ -15,14 +18,17 @@ export function categoryColor(
   return (category && EXPENSE_CATEGORY_COLORS[category]) || FALLBACK_COLOR;
 }
 
-/** A category tile: the category's letter on its colour, in readable text. */
+/**
+ * A category tile: the category's letter on its colour, in readable text. An
+ * entry with no category gets a dash: a "?" read as an error (issue 221).
+ */
 export function categoryTile(
   category: string | null | undefined,
   type: TransactionType
 ): { letter: string; background: string; foreground: '#000000' | '#FFFFFF' } {
   const background = categoryColor(category, type);
   return {
-    letter: category?.trim().charAt(0).toUpperCase() || '?',
+    letter: category?.trim().charAt(0).toUpperCase() || NO_CATEGORY_LETTER,
     background,
     foreground: readableTextOn(background),
   };

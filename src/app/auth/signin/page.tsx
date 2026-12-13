@@ -172,7 +172,7 @@ function SignInContent() {
           <div className="flex items-center space-x-3 text-muted-foreground">
             <ShoppingCart className="h-5 w-5 text-link" />
             <span className="text-sm">
-              Shared shopping list, with prices from your receipts
+              Shared shopping list and recipes, with prices from your receipts
             </span>
           </div>
         </div>

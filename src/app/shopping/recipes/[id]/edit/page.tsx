@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import RecipeForm from '@/components/recipes/recipe-form';
 import { getAuthSession } from '@/lib/auth';
 import { getRecipe } from '@/lib/queries/recipes';
@@ -5,6 +6,10 @@ import { getProductCategories } from '@/lib/queries/shopping';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import PageHeading from '@/components/ui/page-heading';
+
+export const metadata: Metadata = {
+  title: 'Edit recipe - Money Manager',
+};
 
 export default async function EditRecipePage({
   params,
