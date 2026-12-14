@@ -300,7 +300,7 @@ const EditTransactionForm: FC<EditTransactionFormProps> = ({
             className="flex-1"
             disabled={isUpdateTransactionPending}
           >
-            {isUpdateTransactionPending ? 'Saving...' : 'Save Changes'}
+            {isUpdateTransactionPending ? 'Saving...' : 'Save changes'}
           </Button>
         </div>
       </form>

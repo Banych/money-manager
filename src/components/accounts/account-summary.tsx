@@ -27,16 +27,14 @@ export default function AccountSummary({
           {tile.letter}
         </span>
         <div className="min-w-0">
-          <h1 className="text-2xl font-extrabold break-words [font-stretch:75%]">
-            {account.name}
-          </h1>
+          <h1 className="text-2xl font-display break-words">{account.name}</h1>
           <p className="text-sm text-muted-foreground">
             {accountTypeLabels[account.type]} · {account.currency}
           </p>
         </div>
       </div>
       <p
-        className={`text-5xl font-extrabold [font-stretch:75%] ${account.balance < 0 ? 'text-destructive' : ''}`}
+        className={`text-5xl font-display ${account.balance < 0 ? 'text-destructive' : ''}`}
       >
         {formatMoney(account.balance, account.currency)}
       </p>

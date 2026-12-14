@@ -2,6 +2,7 @@ import dayjs, { Dayjs } from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import timezone from 'dayjs/plugin/timezone';
 import utc from 'dayjs/plugin/utc';
+import { SHORT_MONTHS } from '@/lib/time-zone';
 
 dayjs.extend(relativeTime);
 dayjs.extend(utc);
@@ -35,8 +36,10 @@ export function formatRelative(date: Date | string | number): string {
   return dayjs(date).fromNow();
 }
 
+/** A day for lists: "4 Dec". In the process's zone, as before. */
 export function formatShort(date: Date | string | number): string {
-  return dayjs(date).format('DD MMM');
+  const d = dayjs(date);
+  return `${d.date()} ${SHORT_MONTHS[d.month()]}`;
 }
 
 export function daysAgo(date: Date | string | number): number {

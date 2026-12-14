@@ -57,7 +57,7 @@ function ModalErrorBoundary({ children, fallback }: ModalErrorBoundaryProps) {
             <p className="mb-2 text-destructive">
               Something went wrong with the modal.
             </p>
-            <BackButton label="Go Back" />
+            <BackButton label="Go back" />
           </div>
         </div>
       )

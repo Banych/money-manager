@@ -39,7 +39,7 @@ export default function CategoryList({
         </h2>
         <p className="text-xs text-muted-foreground">{caption}</p>
       </div>
-      <ul className="divide-y rounded-2xl border bg-card">
+      <ul className="divide-y rounded-2xl bg-card">
         {rows.map((row) => {
           const body = (
             <>

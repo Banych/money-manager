@@ -222,7 +222,7 @@ const EditAccountForm: FC<EditAccountFormProps> = ({
             className="flex-1"
             disabled={isUpdateAccountPending}
           >
-            {isUpdateAccountPending ? 'Saving...' : 'Save Changes'}
+            {isUpdateAccountPending ? 'Saving...' : 'Save changes'}
           </Button>
         </div>
       </form>

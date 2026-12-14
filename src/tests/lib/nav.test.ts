@@ -5,6 +5,8 @@ import {
   isActivePath,
   topBarAccount,
   accountMenuLabel,
+  backLinkLabel,
+  backLinkPlace,
   scrollBehavior,
 } from '@/lib/nav';
 import { describe, expect, it } from 'vitest';
@@ -91,5 +93,27 @@ describe('scrollBehavior', () => {
   it('jumps at once when the phone asks for less motion', () => {
     expect(scrollBehavior(true)).toBe('auto');
     expect(scrollBehavior(false)).toBe('smooth');
+  });
+});
+
+describe('backLinkLabel', () => {
+  it('names the place it falls back to when there is no page to go back to', () => {
+    expect(backLinkLabel('/transactions', false)).toBe('Spending');
+    expect(backLinkLabel('/accounts', false)).toBe('Accounts');
+  });
+
+  it('says Back when it will return to the previous page', () => {
+    expect(backLinkLabel('/transactions', true)).toBe('Back');
+  });
+});
+
+describe('backLinkPlace', () => {
+  it('reads the names from the top bar', () => {
+    expect(backLinkPlace('/dashboard')).toBe('Home');
+    expect(backLinkPlace('/reports')).toBe('Report');
+  });
+
+  it('says Back for a place the top bar does not name', () => {
+    expect(backLinkPlace('/shopping/prices')).toBe('Back');
   });
 });

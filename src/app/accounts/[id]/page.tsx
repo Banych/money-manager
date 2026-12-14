@@ -101,10 +101,7 @@ export default async function AccountPage({ params }: AccountPageProps) {
     <div className="min-h-screen bg-background px-4 py-4 sm:px-6 md:py-8 lg:px-8">
       <RefreshOnChange page={`/accounts/${account.id}`} />
       <div className="mx-auto flex max-w-2xl flex-col gap-4">
-        <BackLink
-          label="Accounts"
-          href="/accounts"
-        />
+        <BackLink href="/accounts" />
 
         <AccountSummary
           account={account}

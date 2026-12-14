@@ -102,7 +102,7 @@ export default async function KindPricesPage({
             key={`${group.currency}-${group.per}`}
             className="mb-6"
           >
-            <h2 className="mb-2 text-sm font-semibold tracking-wide text-muted-foreground uppercase">
+            <h2 className="mb-2 text-sm font-bold">
               {group.currency} · per {group.per}
             </h2>
             <ol className="divide-y rounded-lg border bg-card">
@@ -141,7 +141,7 @@ export default async function KindPricesPage({
       >
         <h2
           id="kind-products"
-          className="mb-2 text-sm font-semibold tracking-wide text-muted-foreground uppercase"
+          className="mb-2 text-sm font-bold"
         >
           Products
         </h2>
@@ -173,7 +173,7 @@ export default async function KindPricesPage({
       <section aria-labelledby="kind-category">
         <h2
           id="kind-category"
-          className="mb-2 text-sm font-semibold tracking-wide text-muted-foreground uppercase"
+          className="mb-2 text-sm font-bold"
         >
           Category on the list
         </h2>

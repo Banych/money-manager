@@ -41,7 +41,13 @@ import {
   shoppingProgress,
   shopSections,
 } from '@/lib/shopping/shop-view';
-import { ChevronDown, LayoutGrid, List, ShoppingCart } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronRight,
+  LayoutGrid,
+  List,
+  ShoppingCart,
+} from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 interface ShoppingPageClientProps {
@@ -141,7 +147,7 @@ export default function ShoppingPageClient({
         ))}
       </ul>
     ) : (
-      <ul className="divide-y rounded-2xl border bg-card">
+      <ul className="divide-y rounded-2xl bg-card">
         {sectionLines.map((line) => (
           <ShoppingListLine
             key={line.key}
@@ -411,8 +417,12 @@ export default function ShoppingPageClient({
             onClick={() => setFinishing(true)}
           >
             <span>Finish trip</span>
-            <span>
-              {progress.mine} {progress.mine === 1 ? 'item' : 'items'} →
+            <span className="flex items-center gap-1">
+              {progress.mine} {progress.mine === 1 ? 'item' : 'items'}
+              <ChevronRight
+                aria-hidden
+                className="size-5"
+              />
             </span>
           </Button>
         </div>

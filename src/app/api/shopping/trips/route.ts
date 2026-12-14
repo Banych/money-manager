@@ -11,7 +11,7 @@ import { finishTrip } from '@/lib/shopping/trips';
 import { finishTripValidator } from '@/lib/validators/shopping.validator';
 import { NextResponse } from 'next/server';
 
-/** Trips still waiting for their receipt ("Receipts to enter"). */
+/** Trips still waiting for their receipt ("Prices to add"). */
 export async function GET() {
   try {
     const session = await getAuthSession();

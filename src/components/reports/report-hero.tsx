@@ -67,7 +67,7 @@ export default function ReportHero({
       </div>
 
       {currency && hasEntries ? (
-        <p className="mt-1 text-5xl leading-tight font-extrabold [font-stretch:75%]">
+        <p className="mt-1 text-5xl leading-tight font-display">
           {formatMoney(spent, currency)}
         </p>
       ) : (

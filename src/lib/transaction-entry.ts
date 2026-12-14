@@ -56,6 +56,10 @@ export const transactionAddedMessage = (
     : `${label} added.`;
 };
 
+/** The "+" form's submit button: what it saves. Transfers say "Move money". */
+export const entrySubmitLabel = (type: TransactionType): string =>
+  type === TransactionType.INCOME ? 'Save income' : 'Save expense';
+
 /** The toast after an entry was queued with no signal (money entry queue spec). */
 export const entryQueuedMessage = (type: TransactionType): string =>
   `No signal: the ${type === TransactionType.INCOME ? 'income' : 'expense'} is kept on this phone and sent when the signal is back.`;

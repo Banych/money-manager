@@ -152,7 +152,7 @@ export default function WeekStrip({
             className={cn(
               empty
                 ? 'text-lg font-semibold'
-                : 'text-4xl leading-tight font-extrabold [font-stretch:75%]',
+                : 'text-4xl leading-tight font-display',
               isLoadingWeek && 'opacity-60'
             )}
           >

@@ -17,7 +17,7 @@ export default function TrendChart({
   return (
     <section
       aria-labelledby="report-trend"
-      className="rounded-2xl border bg-card px-3 pt-3 pb-2"
+      className="rounded-2xl bg-card px-3 pt-3 pb-2"
     >
       <h2
         id="report-trend"
