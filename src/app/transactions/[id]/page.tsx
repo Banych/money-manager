@@ -186,7 +186,8 @@ export default async function TransactionPage({ params }: Props) {
           {author && <Fact label="Logged by">{author}</Fact>}
         </dl>
 
-        <div className="flex flex-col gap-3 pt-2">
+        {/* Edit is the page's one strong action; delete sits apart, quiet. */}
+        <div className="flex flex-col gap-6 pt-2">
           <Button
             asChild
             className="min-h-11 w-full"
@@ -195,7 +196,10 @@ export default async function TransactionPage({ params }: Props) {
           </Button>
           <DeleteTransactionButton
             transactionId={transaction.id}
-            className="min-h-11 w-full"
+            amount={moneyToNumber(transaction.amount)}
+            currency={transaction.account.currency}
+            type={transaction.type}
+            accountName={transaction.account.name}
           />
         </div>
       </div>

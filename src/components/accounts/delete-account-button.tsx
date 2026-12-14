@@ -18,6 +18,7 @@ import {
   deleteAccountWarning,
   needsTypedName,
 } from '@/lib/account-delete';
+import { QUIET_DELETE_BUTTON } from '@/lib/quiet-delete';
 import { cn } from '@/lib/utils';
 import { ClassValue } from 'clsx';
 import { Trash2 } from 'lucide-react';
@@ -73,13 +74,16 @@ export function DeleteAccountButton({
 
   const trigger = (
     <Button
-      variant={variant === 'button' ? 'destructive' : 'ghost'}
-      size={variant === 'button' ? 'sm' : 'sm'}
-      className={cn('justify-start', className)}
+      variant="ghost"
+      size="sm"
+      className={cn(
+        variant === 'button' ? QUIET_DELETE_BUTTON : 'justify-start',
+        className
+      )}
       disabled={isPending}
     >
       <Trash2 className="mr-2 h-4 w-4" />
-      {isPending ? 'Deleting...' : 'Delete Account'}
+      {isPending ? 'Deleting...' : 'Delete account'}
     </Button>
   );
 
@@ -125,7 +129,7 @@ export function DeleteAccountButton({
           )}
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={isPending}>Keep</AlertDialogCancel>
           <AlertDialogAction
             onClick={(event) => {
               // Stay open: a refusal (a balance that is not zero) shows here.
