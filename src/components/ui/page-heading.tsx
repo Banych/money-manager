@@ -2,7 +2,7 @@ import { cn } from '@/lib/utils';
 
 /**
  * A page's title in the redesign's condensed heading: every shopping page
- * and the Accounts list. Callers add margins (and `sr-only`) through
+ * page, the Accounts list and Spending. Callers add margins (and `sr-only`) through
  * `className`; long titles wrap rather than widen the page.
  */
 export default function PageHeading({
@@ -15,7 +15,7 @@ export default function PageHeading({
   return (
     <h1
       className={cn(
-        'text-3xl font-extrabold break-words text-foreground [font-stretch:75%]',
+        'text-3xl font-display break-words text-foreground',
         className
       )}
     >

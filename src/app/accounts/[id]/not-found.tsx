@@ -9,9 +9,7 @@ export default function AccountNotFound() {
           href="/accounts"
         />
         <div className="rounded-2xl bg-card p-6 text-card-foreground">
-          <h1 className="text-2xl font-extrabold [font-stretch:75%]">
-            Account not found
-          </h1>
+          <h1 className="text-2xl font-display">Account not found</h1>
           <p className="mt-2 text-muted-foreground">
             It may have been deleted, or it belongs to another household.
           </p>

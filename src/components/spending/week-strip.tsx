@@ -139,7 +139,7 @@ export default function WeekStrip({
         <div className="flex items-end justify-between gap-3 px-3">
           <p
             className={cn(
-              'text-4xl leading-tight font-extrabold [font-stretch:75%]',
+              'text-4xl leading-tight font-display',
               isLoadingWeek && 'opacity-60'
             )}
           >

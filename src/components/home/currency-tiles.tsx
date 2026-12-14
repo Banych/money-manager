@@ -39,7 +39,7 @@ export default function CurrencyTiles({
                 {currency} · {count} {count === 1 ? 'account' : 'accounts'}
               </span>
               <span
-                className={`${currencyTileAmountClass(amount)} font-extrabold whitespace-nowrap [font-stretch:75%]`}
+                className={`${currencyTileAmountClass(amount)} font-display whitespace-nowrap`}
               >
                 {amount}
               </span>

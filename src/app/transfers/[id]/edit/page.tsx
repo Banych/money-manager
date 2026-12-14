@@ -40,9 +40,7 @@ export default async function EditTransferPage({
           back
         />
         <div>
-          <h1 className="text-3xl font-extrabold [font-stretch:75%]">
-            Edit transfer
-          </h1>
+          <h1 className="text-3xl font-display">Edit transfer</h1>
           <p className="text-sm text-muted-foreground">
             From {from} to {to}. The accounts stay as they are.
           </p>

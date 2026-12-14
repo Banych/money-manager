@@ -34,6 +34,7 @@ import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { browserPrefersReducedMotion, scrollBehavior } from '@/lib/nav';
+import PageHeading from '@/components/ui/page-heading';
 
 /**
  * The Spending screen: the week strip, then entries by day in the phone's
@@ -199,7 +200,7 @@ export default function SpendingPageClient({
 
   return (
     <div className="container mx-auto max-w-2xl space-y-4 px-4 py-6">
-      <h1 className="text-3xl font-bold">Spending</h1>
+      <PageHeading>Spending</PageHeading>
 
       <WeekStrip
         totals={weekTotals.data}

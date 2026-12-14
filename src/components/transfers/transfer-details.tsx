@@ -81,11 +81,11 @@ export default function TransferDetails({
           <TransferTile />
           <span className="text-sm text-muted-foreground">Transfer</span>
         </div>
-        <h1 className="text-2xl font-extrabold break-words [font-stretch:75%]">
+        <h1 className="text-2xl font-display break-words">
           {transfer.description || 'Transfer'}
         </h1>
         {shown && (
-          <p className="text-5xl font-extrabold [font-stretch:75%]">
+          <p className="text-5xl font-display">
             {formatMoney(shown.amount, shown.currency)}
           </p>
         )}

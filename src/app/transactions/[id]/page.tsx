@@ -99,9 +99,7 @@ export default async function TransactionPage({ params }: Props) {
             back
           />
           <div className={card}>
-            <h1 className="text-2xl font-extrabold [font-stretch:75%]">
-              Entry not found
-            </h1>
+            <h1 className="text-2xl font-display">Entry not found</h1>
             <p className="mt-2 text-muted-foreground">
               It may have been deleted, or it belongs to another household.
             </p>
@@ -141,13 +139,13 @@ export default async function TransactionPage({ params }: Props) {
               {transaction.category || 'No category'}
             </span>
           </div>
-          <h1 className="text-2xl font-extrabold break-words [font-stretch:75%]">
+          <h1 className="text-2xl font-display break-words">
             {entryTitle(transaction)}
           </h1>
           <p className="flex items-baseline gap-2">
             <span
               className={cn(
-                'text-5xl font-extrabold [font-stretch:75%]',
+                'text-5xl font-display',
                 income ? 'text-income' : 'text-foreground'
               )}
             >
