@@ -265,6 +265,20 @@ Slow 4G), cold-load each page:
 - [ ] Airplane mode, add an item on the list, then open Recipes: the List
       count already includes it.
 
+## Sign-in page accessibility (overnight, 2026-12-14)
+
+No sign-in needed, but it is a browser check owed with the others.
+
+- [ ] Sign-in page accessibility (branch `claude/night2-signin-a11y`, spec
+      `docs/superpowers/specs/2026-12-14-signin-a11y-design.md`): with
+      `yarn run build` and `yarn run start -- -p 3100`, take an
+      accessibility snapshot of `http://localhost:3100/auth/signin` on
+      `master` and on the branch. On `master` the "Continue with Google"
+      button holds an unnamed `img` (the Google logo); on the branch it
+      holds none. While the session loads, "Loading..." is a `status`. Not
+      run on 2026-12-14: the Playwright MCP tools were absent in the cloud
+      night.
+
 ## Cleanup
 
 - [ ] Delete the `Smoke` transactions, then set each `Smoke` account's
