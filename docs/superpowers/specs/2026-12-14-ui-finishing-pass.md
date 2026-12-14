@@ -31,7 +31,9 @@ before-and-after mockups: https://claude.ai/artifact/LeZce9FfovGc4nHpc9Khxh
   `ui/input.tsx:11`); `BackButton` is always announced "Close modal" and is
   32 px (`back-button.tsx:24,27`); `formatShort` prints "04 Dec"
   (`src/lib/date.ts:39`); every list line says "added by …", the viewer's
-  own included, on an unticked one-row line already sent (`shopping-list-line.tsx:59-65`; a line of several rows says "N entries" instead).
+  own included, on an unticked one-row line already sent
+  (`shopping-list-line.tsx:59-65`; a line of several rows says "N entries"
+  instead).
 - Contrast ratios below are the accessibility reviewer's, computed from the
   tokens in `src/app/globals.css`; not re-measured.
 
@@ -133,7 +135,8 @@ buttons by name; update their locators, not their checks.
 - Receipts: heading "Prices to add" in sentence case (no uppercase
   tracking; the same for the kind and recipe pages' headings);
   `formatShort` → `D MMM` ("4 Dec"; five callers, all shopping);
-  "Payment deleted" muted; amounts semibold; "Show all 10" (today "Show all (10)", `pending-trips.tsx:77`) as a link.
+  "Payment deleted" muted; amounts semibold; "Show all 10" (today "Show
+  all (10)", `pending-trips.tsx:77`) as a link.
 - Buttons in sentence case: the submit button "Save expense" / "Save
   income" (`create-transaction-form.tsx:518-519`), the edit form's "Save
   changes". The page titles themselves (`getTransactionPageTitle()` in
@@ -187,13 +190,15 @@ Expectations to rewrite with the change, never to drop:
 - PR 1: `src/tests/lib/home.test.ts:57,65` (`'€126.00 under'`,
   `'€0.10 over'`) and `src/tests/lib/report.test.ts:100` (`'Over by
 €61.20'`, the no-income case PR 1 changes).
-- PR 2: `e2e/date-picker.spec.ts:44` finds the day button by an ISO date
-  and presses "Save Changes" (line 67); `e2e/loading-shapes.spec.ts` checks
+- PR 2: `e2e/date-picker.spec.ts:44` finds the day button by an ISO date;
+  `e2e/loading-shapes.spec.ts` checks
   the edit form's outline against the page, so
   `src/components/loading/page-skeletons.tsx` changes with the form; the
   amount keeps its "Amount" label (`loading-shapes.spec.ts:79`,
   `dialog.spec.ts:22`).
-- PR 5: the report's outline in `page-skeletons.tsx` follows its cards
+- PR 5: "Save changes" still matches `date-picker.spec.ts:67`'s
+  "Save Changes" (`getByRole` names match without case by default; not
+  run). The report's outline in `page-skeletons.tsx` follows its cards
   losing their border (`loading-shapes.spec.ts`).
 - PR 6: `e2e/accounts.spec.ts:15-31` reads the line under the account name
   and checks it fits on one line; moving the 30-day line there changes what
@@ -202,4 +207,5 @@ Expectations to rewrite with the change, never to drop:
 ## Not proposed
 
 New features (the reviews were told not to). Anything that changes data,
-routes or the API.
+routes or the API; the one server read, PR 2's account preselect, is a
+"your call" and would be designed before it is built.
