@@ -215,7 +215,7 @@ export default function AddAccountForm() {
             className="flex-1"
             disabled={isLoading}
           >
-            {isLoading ? 'Creating...' : 'Create Account'}
+            {isLoading ? 'Creating...' : 'Create account'}
           </Button>
         </div>
       </form>

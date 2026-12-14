@@ -44,6 +44,7 @@ import {
   ENTRY_NOT_KEPT_MESSAGE,
   entryClientId,
   entryQueuedMessage,
+  entrySubmitLabel,
   isRepeatTap,
   type EntryKind,
   parseAmountInput,
@@ -403,7 +404,7 @@ const TransactionForm = ({
               asChild
               className="mt-4"
             >
-              <Link href="/accounts/new">Create Account</Link>
+              <Link href="/accounts/new">Create account</Link>
             </Button>
           </div>
         ) : (
@@ -525,7 +526,7 @@ const TransactionForm = ({
         />
 
         {/* Form Actions: in the modal they stay at the bottom of its scroll
-            area, so "Add" is reachable on a short phone screen without
+            area, so "Save" is reachable on a short phone screen without
             scrolling (on the page, the phone's bottom bar would cover them). */}
         <div
           className={cn(
@@ -543,9 +544,7 @@ const TransactionForm = ({
             className="h-11 flex-1"
           >
             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {selectedType === TransactionType.INCOME
-              ? 'Add Income'
-              : 'Add Expense'}
+            {entrySubmitLabel(selectedType)}
           </Button>
         </div>
       </form>
