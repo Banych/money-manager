@@ -47,8 +47,7 @@ export default async function EditTransactionPage({
 
   return (
     <InterceptedModal
-      title="Edit Transaction"
-      description="Edit the details of your transaction below"
+      title="Edit entry"
       maxWidth="md"
     >
       <EditTransactionForm

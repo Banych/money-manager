@@ -9,7 +9,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { withDay, withTime } from '@/lib/date-time-pick';
-import { localDay, wallTime } from '@/lib/time-zone';
+import { dayLabel, wallTime } from '@/lib/time-zone';
 import { cn } from '@/lib/utils';
 import { CalendarIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -113,7 +113,7 @@ export function DateTimePicker({
             )}
           >
             <CalendarIcon className="mr-2 h-4 w-4" />
-            {value ? localDay(value, zone) : <span>{placeholder}</span>}
+            {value ? dayLabel(value, zone) : <span>{placeholder}</span>}
           </Button>
         </PopoverTrigger>
         <PopoverContent

@@ -41,7 +41,9 @@ test("the time is set with the phone's own time input", async ({
   // of the form into a hidden div for a moment (seen after a save).
   const time = page.getByLabel('Time').filter({ visible: true });
   await expect(time).toHaveAttribute('type', 'time');
-  const day = page.getByRole('button', { name: /^\d{4}-\d{2}-\d{2}$/ });
+  const day = page.getByRole('button', {
+    name: /^\d{1,2} [A-Z][a-z]{2} \d{4}$/,
+  });
   const dayText = await day.textContent();
 
   // Both controls, and the calendar's days, are thumb-sized (44 px). The

@@ -7,10 +7,7 @@ export const dynamic = 'force-static';
 
 export default function InterceptedAddAccountPage() {
   return (
-    <InterceptedModal
-      title="Add Financial Account"
-      description="Create a new account to track your finances."
-    >
+    <InterceptedModal title="New account">
       <AddAccountForm />
     </InterceptedModal>
   );

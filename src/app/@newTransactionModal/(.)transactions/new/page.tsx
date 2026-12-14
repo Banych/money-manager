@@ -1,9 +1,6 @@
 import TransactionForm from '@/components/transactions/create-transaction-form';
 import InterceptedModal from '@/components/ui/intercepted-modal';
-import {
-  getTransactionPageDescription,
-  getTransactionPageTitle,
-} from '@/lib/utils';
+import { getTransactionPageTitle } from '@/lib/utils';
 import { getRequestTimeZone } from '@/lib/time-zone-server';
 import { parseAmountParam, parseEntryKind } from '@/lib/transaction-entry';
 
@@ -25,8 +22,8 @@ export default async function InterceptedNewTransactionPage({
 
   return (
     <InterceptedModal
-      title={getTransactionPageTitle(kind)}
-      description={getTransactionPageDescription(kind)}
+      // The form starts on Expense when no type is asked for.
+      title={getTransactionPageTitle(kind ?? 'EXPENSE')}
       maxWidth="md"
     >
       <TransactionForm
