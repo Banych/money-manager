@@ -160,7 +160,9 @@ export default function WeekStrip({
               ? 'Not loaded'
               : empty
                 ? emptyWeekText(week, currentWeek, income, isLoadingWeek)
-                : formatMoney(total, currency!)}
+                : currency
+                  ? formatMoney(total, currency)
+                  : 'Loading…'}
           </p>
           {currencies.length > 1 && (
             <nav
