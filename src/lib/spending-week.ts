@@ -121,6 +121,9 @@ export interface StripBar {
   isToday: boolean;
   /** A day still to come: drawn empty. */
   isFuture: boolean;
+  /** A day gone by with nothing in it: a thin baseline, so "nothing" reads
+   *  apart from "not yet". */
+  isEmptyPast: boolean;
   total: number;
   /** Bottom up, the categories in the same order on every bar. */
   segments: StripSegment[];
@@ -161,6 +164,7 @@ export function weekBars(
       }`,
       isToday: day === today,
       isFuture: day > today,
+      isEmptyPast: day <= today && total <= 0,
       total,
       segments: order.flatMap((category) => {
         const amount = rows
@@ -213,4 +217,24 @@ export function jumpStep(
   const oldest = loadedDays.at(-1);
   if (hasNextPage && (oldest === undefined || oldest > target)) return 'load';
   return 'missing';
+}
+
+/**
+ * Whether the strip shrinks to its header: a loaded week with nothing in the
+ * strip's currency (no bars to look at, and the list starts higher up).
+ */
+export function weekIsEmpty(total: number, currency: string | null): boolean {
+  return currency === null || total <= 0;
+}
+
+/** The empty strip's line: "Nothing yet this week" until the week is over. */
+export function emptyWeekText(
+  week: string,
+  currentWeek: string,
+  income: boolean
+): string {
+  if (week === currentWeek) {
+    return income ? 'No income yet this week' : 'Nothing yet this week';
+  }
+  return income ? 'No income' : 'Nothing spent';
 }

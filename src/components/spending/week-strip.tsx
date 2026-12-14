@@ -3,11 +3,13 @@
 import { formatMoney } from '@/lib/format-money';
 import type { WeekTotals } from '@/lib/queries/transactions';
 import {
+  emptyWeekText,
   hasNextWeek,
   stripCurrency,
   swipeDirection,
   weekBars,
   weekCurrencies,
+  weekIsEmpty,
   weekLabel,
 } from '@/lib/spending-week';
 import { addDays } from '@/lib/time-zone';
@@ -70,6 +72,8 @@ export default function WeekStrip({
     : { total: 0, bars: [] };
   const income = totals?.type === 'INCOME';
   const label = weekLabel(week, now, timeZone);
+  // Nothing this week: just the header, so the list starts higher up.
+  const empty = Boolean(totals) && !isError && weekIsEmpty(total, currency);
 
   return (
     <section
@@ -103,7 +107,12 @@ export default function WeekStrip({
         }
       }}
     >
-      <div className="bg-primary px-2 pt-2 pb-4 text-primary-foreground">
+      <div
+        className={cn(
+          'bg-primary px-2 pt-2 text-primary-foreground',
+          empty ? 'pb-3' : 'pb-4'
+        )}
+      >
         <div className="flex items-center justify-between">
           <button
             type="button"
@@ -139,17 +148,17 @@ export default function WeekStrip({
         <div className="flex items-end justify-between gap-3 px-3">
           <p
             className={cn(
-              'text-4xl leading-tight font-extrabold [font-stretch:75%]',
+              empty
+                ? 'text-lg font-semibold'
+                : 'text-4xl leading-tight font-extrabold [font-stretch:75%]',
               isLoadingWeek && 'opacity-60'
             )}
           >
             {isError && !totals
               ? 'Not loaded'
-              : currency
-                ? formatMoney(total, currency)
-                : income
-                  ? 'No income'
-                  : 'Nothing spent'}
+              : empty
+                ? emptyWeekText(week, currentWeek, income)
+                : formatMoney(total, currency!)}
           </p>
           {currencies.length > 1 && (
             <nav
@@ -179,7 +188,7 @@ export default function WeekStrip({
         </div>
       </div>
 
-      {bars.length > 0 && (
+      {bars.length > 0 && !empty && (
         <ol
           className={cn(
             'grid grid-cols-7 gap-1.5 px-3 pt-3 pb-1',
@@ -205,6 +214,8 @@ export default function WeekStrip({
                   aria-hidden
                   className={cn(
                     'flex h-20 w-full flex-col-reverse overflow-hidden rounded-lg bg-muted',
+                    // Nothing that day: a baseline, unlike a day still to come.
+                    bar.isEmptyPast && 'border-b-2 border-muted-foreground/40',
                     bar.isFuture && 'opacity-50',
                     pendingDay === bar.day && 'animate-pulse'
                   )}

@@ -886,7 +886,11 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   category, else expenses: `weekStripType()`) via
   `GET /api/transactions/week?week=YYYY-MM-DD` (any day, read as its
   Monday) and `useWeekTotals()`. Its rules (label, bars, currency pick,
-  swipe, the jump) are `src/lib/spending-week.ts`. The week sits in
+  swipe, the jump, the empty week) are `src/lib/spending-week.ts`. A week with
+  nothing in the strip's currency shrinks to its header ("Nothing yet this
+  week", or "Nothing spent" for a past one: `weekIsEmpty()`,
+  `emptyWeekText()`), and a past day with nothing gets a baseline
+  (`isEmptyPast`), unlike a day still to come. The week sits in
   `?week=` next to the filters, left out for this week. A swipe changes
   only the strip; tapping a day fetches list pages until its group
   (`id="day-YYYY-MM-DD"`) is loaded, then scrolls to it. Pointer-event

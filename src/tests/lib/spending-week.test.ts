@@ -13,6 +13,8 @@ import {
   weekFromParam,
   weekLabel,
   weekParam,
+  emptyWeekText,
+  weekIsEmpty,
 } from '@/lib/spending-week';
 import { EXPENSE_CATEGORY_COLORS, INCOME_COLOR } from '@/constants/colors';
 
@@ -218,5 +220,44 @@ describe('followCurrentWeek', () => {
     expect(followCurrentWeek('2026-11-23', '2026-11-30', '2026-12-07')).toBe(
       '2026-11-23'
     );
+  });
+});
+
+describe('empty days and weeks', () => {
+  it('marks past days with nothing, not today with something or days to come', () => {
+    const { bars } = weekBars(
+      week([t('2026-12-01', 10, 'Transportation'), t('2026-12-06', 5, null)]),
+      'EUR',
+      now,
+      zone
+    );
+    expect(bars.map((b) => b.isEmptyPast)).toEqual([
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  it('shrinks the strip only when the week has nothing in its currency', () => {
+    expect(weekIsEmpty(0, null)).toBe(true);
+    expect(weekIsEmpty(0, 'EUR')).toBe(true);
+    expect(weekIsEmpty(12.5, 'EUR')).toBe(false);
+  });
+
+  it('says "yet" while the week is still going', () => {
+    expect(emptyWeekText('2026-12-14', '2026-12-14', false)).toBe(
+      'Nothing yet this week'
+    );
+    expect(emptyWeekText('2026-12-07', '2026-12-14', false)).toBe(
+      'Nothing spent'
+    );
+    expect(emptyWeekText('2026-12-14', '2026-12-14', true)).toBe(
+      'No income yet this week'
+    );
+    expect(emptyWeekText('2026-12-07', '2026-12-14', true)).toBe('No income');
   });
 });
