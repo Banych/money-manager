@@ -106,7 +106,7 @@ export default function TransferDetails({
         <Fact label="Recorded by">{transfer.by}</Fact>
       </dl>
 
-      <div className="flex flex-col gap-3 pt-2">
+      <div className="flex flex-col gap-6 pt-2">
         <Button
           asChild
           className="min-h-11 w-full"

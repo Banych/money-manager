@@ -157,10 +157,10 @@ export default async function AccountPage({ params }: AccountPageProps) {
           now={now.toISOString()}
         />
 
+        {/* Move money is the page's one strong action; delete sits apart. */}
         <div className="flex flex-col gap-3 pt-2">
           <Button
             asChild
-            variant="outline"
             className="min-h-11 w-full"
           >
             <Link href={`/transactions/new?type=TRANSFER&from=${account.id}`}>
@@ -170,6 +170,7 @@ export default async function AccountPage({ params }: AccountPageProps) {
           </Button>
           <Button
             asChild
+            variant="outline"
             className="min-h-11 w-full"
           >
             <Link href={`/accounts/${account.id}/edit`}>Edit account</Link>
@@ -178,7 +179,7 @@ export default async function AccountPage({ params }: AccountPageProps) {
             accountId={account.id}
             accountName={account.name}
             entryCount={entryCount}
-            className="min-h-11 w-full justify-center"
+            className="mt-3"
           />
         </div>
       </div>
