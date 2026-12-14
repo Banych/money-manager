@@ -123,3 +123,7 @@ Cloud PRs from this night. Each body ends in the server-added
 
 `overnight/memory-20261214-100021-69293faf.diff` is empty: `diff -ruN`
 exited 0, so there are no memory changes.
+
+## Report page
+
+https://claude.ai/artifact/Dx1fFFeUrrWxJ5CKBEGJDx (private artifact)
