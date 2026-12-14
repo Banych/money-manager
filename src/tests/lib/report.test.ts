@@ -97,6 +97,7 @@ describe('heroFooter', () => {
       income: 'Income €2,400.00',
       left: 'Left €1,115.50',
     });
+    expect(heroFooter(100, 0, 'EUR').left).toBe('Left €0.00');
     expect(heroFooter(100, -61.2, 'EUR').left).toBe(
       'Spent €61.20 more than came in'
     );
