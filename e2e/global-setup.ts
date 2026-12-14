@@ -48,7 +48,9 @@ export default async function globalSetup() {
     });
     if (!user) {
       throw new Error(
-        `No user ${setup.userEmail} in the database: sign in once with Google first`
+        localDatabaseMode(process.env)
+          ? `No user ${setup.userEmail} in the local database: run yarn e2e:local-db`
+          : `No user ${setup.userEmail} in the database: sign in once with Google first`
       );
     }
     const token = await encode({

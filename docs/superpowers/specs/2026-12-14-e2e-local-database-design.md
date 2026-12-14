@@ -151,7 +151,8 @@ if [ -d money-manager ]; then (cd money-manager && yarn e2e:local-db); fi
   the remote machine's own loopback still reports `127.0.0.1`, which the
   port check narrows and nothing closes.
 - **The file's mode.** `.env.e2e-local` is written `600` and refused when
-  group or other bits are set.
+  group or other bits are set or another user owns it (root reads any
+  file, so the mode alone would not do).
 - **Identifiers.** The role and database go into SQL only as lowercase
   identifiers (not `postgres`), the password only as 16 or more letters
   and digits; the SQL goes to `psql` on stdin, so the password is never in

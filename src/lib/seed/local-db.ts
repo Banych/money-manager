@@ -165,3 +165,15 @@ export async function assertLocalServer(client: {
 export function isOwnerOnlyMode(mode: number): boolean {
   return (mode & 0o077) === 0;
 }
+
+/**
+ * Whether the file is this user's alone: owner-only mode and owned by the
+ * user running the script. Root reads any file, so the mode alone would
+ * accept a `600` file another user wrote.
+ */
+export function isPrivateTo(
+  stat: { mode: number; uid: number },
+  uid: number
+): boolean {
+  return isOwnerOnlyMode(stat.mode) && stat.uid === uid;
+}

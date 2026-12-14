@@ -76,9 +76,9 @@ async function main() {
     );
     console.log(`Wrote ${local.LOCAL_ENV_FILE} (random password and secret)`);
   }
-  if (!local.isOwnerOnlyMode(fs.statSync(envPath).mode)) {
+  if (!local.isPrivateTo(fs.statSync(envPath), process.getuid())) {
     throw new Error(
-      `${local.LOCAL_ENV_FILE} is readable by others: chmod 600 it, or delete it to have a new one written`
+      `${local.LOCAL_ENV_FILE} is readable by others or owned by another user: chmod 600 it as its owner, or delete it to have a new one written`
     );
   }
   const envText = fs.readFileSync(envPath, 'utf8');
@@ -122,6 +122,10 @@ async function main() {
   const probe = new PrismaClient({ datasourceUrl });
   try {
     await local.assertLocalServer(probe);
+  } catch (error) {
+    // Without root nothing created the role or database: say how.
+    if (!isRoot) console.error(local.manualSetupText(target));
+    throw error;
   } finally {
     await probe.$disconnect();
   }

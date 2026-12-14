@@ -123,7 +123,7 @@ drops the database first), `yarn build`, then `yarn test:e2e:local`
 script writes the git-ignored `.env.e2e-local` once (random role password
 and `NEXTAUTH_SECRET`, `ALLOWED_EMAILS=smoke@example.invalid,partner@example.invalid`,
 Google placeholders, `E2E_LOCAL_DB_PORT=5432`), mode 600 (refused when
-looser), and never overwrites it; as root it runs `service postgresql
+looser or owned by another user), and never overwrites it; as root it runs `service postgresql
 start`, waits up to 30 s for the cluster to answer, and creates role
 `mm_e2e` and
 database `money_manager_e2e` through the local socket as `postgres`

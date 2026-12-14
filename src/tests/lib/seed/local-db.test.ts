@@ -3,6 +3,7 @@ import {
   assertLocalServer,
   isLoopbackServerAddress,
   isOwnerOnlyMode,
+  isPrivateTo,
   LOCAL_USERS,
   localDbTarget,
   localEnvFileText,
@@ -161,5 +162,19 @@ describe('isOwnerOnlyMode', () => {
     expect(isOwnerOnlyMode(0o100640)).toBe(false);
     expect(isOwnerOnlyMode(0o100644)).toBe(false);
     expect(isOwnerOnlyMode(0o100604)).toBe(false);
+  });
+});
+
+describe('isPrivateTo', () => {
+  it('accepts an owner-only file of this user', () => {
+    expect(isPrivateTo({ mode: 0o100600, uid: 0 }, 0)).toBe(true);
+  });
+
+  it("refuses another user's file, even at 600", () => {
+    expect(isPrivateTo({ mode: 0o100600, uid: 1000 }, 0)).toBe(false);
+  });
+
+  it("refuses this user's file when others can read it", () => {
+    expect(isPrivateTo({ mode: 0o100644, uid: 0 }, 0)).toBe(false);
   });
 });
