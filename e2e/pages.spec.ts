@@ -70,6 +70,15 @@ test.describe('signed in', () => {
       .click();
     const items = page.getByRole('menuitem');
     await expect(items).toHaveCount(4);
+    // The menu opens with a zoom from 95%: measured mid-animation, a 44 px
+    // item reads about 42 px (failed once in a full run, 2026-12-14).
+    await page
+      .getByRole('menu')
+      .evaluate((menu) =>
+        Promise.all(
+          menu.getAnimations({ subtree: true }).map((a) => a.finished)
+        ).then(() => undefined)
+      );
     for (const item of await items.all()) {
       const box = await item.boundingBox();
       // 44 px on phones; a second line of text would make it 52 or more.
