@@ -20,7 +20,7 @@ import {
 
 interface InterceptedModalProps {
   title: string | (() => string);
-  /** Read aloud with the title; none shown when not given (the redesign drops subtitles). */
+  /** Shown and read under the title; most modals have none (the redesign drops subtitles). */
   description?: string | (() => string);
   children: ReactNode; // Previously used a render prop (function as children), but due to RSC limitations (functions can't cross the server/client boundary), a context-based pattern is now used.
   className?: string;
@@ -131,19 +131,20 @@ export default function InterceptedModal({
             select is absolute, and with the box as its containing block it
             stuck out a few pixels on short screens, so the whole form could
             jiggle (issue 222). */}
-        <DialogContent bodyClassName="grid-rows-[auto_minmax(0,1fr)] overflow-hidden">
+        <DialogContent
+          bodyClassName="grid-rows-[auto_minmax(0,1fr)] overflow-hidden"
+          // No description: tell Radix so, rather than read the title twice.
+          {...(resolvedDescription ? {} : { 'aria-describedby': undefined })}
+        >
           <DialogHeader className="pb-4 text-left">
             <DialogTitle className="text-lg sm:text-xl">
               {resolvedTitle}
             </DialogTitle>
-            {/* Radix wants a description; without one, the title is read. */}
-            <DialogDescription
-              className={
-                resolvedDescription ? 'text-sm sm:text-base' : 'sr-only'
-              }
-            >
-              {resolvedDescription ?? resolvedTitle}
-            </DialogDescription>
+            {resolvedDescription && (
+              <DialogDescription className="text-sm sm:text-base">
+                {resolvedDescription}
+              </DialogDescription>
+            )}
           </DialogHeader>
           <InterceptedModalContext.Provider
             value={{ onClose: handleClose, setTitle }}

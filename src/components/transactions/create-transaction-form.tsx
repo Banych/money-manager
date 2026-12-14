@@ -4,6 +4,7 @@ import BackButton from '@/components/back-button';
 import FormPageHeader from '@/components/form-page-header';
 import {
   AMOUNT_HERO_INPUT,
+  AmountCurrencyName,
   AmountSymbol,
 } from '@/components/transactions/amount-hero';
 import CreateTransferForm from '@/components/transfers/create-transfer-form';
@@ -354,7 +355,10 @@ const TransactionForm = ({
           name="amount"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Amount</FormLabel>
+              <FormLabel>
+                Amount
+                <AmountCurrencyName currency={amountCurrency} />
+              </FormLabel>
               {/* The form's hero: the figure large and condensed, the
                   account's currency before it, a line under it for focus. */}
               <div className="flex items-baseline gap-1">

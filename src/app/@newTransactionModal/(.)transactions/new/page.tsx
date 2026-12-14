@@ -22,7 +22,8 @@ export default async function InterceptedNewTransactionPage({
 
   return (
     <InterceptedModal
-      title={getTransactionPageTitle(kind)}
+      // The form starts on Expense when no type is asked for.
+      title={getTransactionPageTitle(kind ?? 'EXPENSE')}
       maxWidth="md"
     >
       <TransactionForm
