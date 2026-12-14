@@ -76,7 +76,6 @@ export default async function TransactionPage({ params }: Props) {
         <RefreshOnChange page={`/transactions/${id}`} />
         <div className={column}>
           <BackLink
-            label="Back"
             href="/transactions"
             back
           />
@@ -94,7 +93,6 @@ export default async function TransactionPage({ params }: Props) {
       <div className={frame}>
         <div className={column}>
           <BackLink
-            label="Back"
             href="/transactions"
             back
           />
@@ -124,7 +122,6 @@ export default async function TransactionPage({ params }: Props) {
       <RefreshOnChange page={`/transactions/${transaction.id}`} />
       <div className={column}>
         <BackLink
-          label="Back"
           href="/transactions"
           back
         />
