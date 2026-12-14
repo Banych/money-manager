@@ -724,8 +724,8 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   that stay open while sending (`preventDefault`, `disabled={isPending}`)
   don't need it. A delete on a details page (entry, transfer, account) is
   the quiet `QUIET_DELETE_BUTTON` (`src/lib/quiet-delete.ts`: red text, no
-  fill) below a gap; the red fill is the dialog's Delete, its cancel reads
-  Keep, and an entry's question is `deleteEntryQuestion()`
+  fill) below a gap; the red fill is the dialog's own action (Delete; the account's
+  Confirm after its typed name), its cancel reads Keep, and an entry's question is `deleteEntryQuestion()`
   (`src/lib/transaction-view.ts`). `useInterceptedModal()` also hands out `setTitle`: the
   "+" form sets the dialog's title from its Expense / Income / Transfer
   toggle (`getTransactionPageTitle()`), and draws it itself as

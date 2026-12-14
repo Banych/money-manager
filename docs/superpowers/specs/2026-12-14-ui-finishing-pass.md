@@ -119,6 +119,9 @@ buttons by name; update their locators, not their checks.
   transfer".
 - Confirm dialog for an entry: "Delete this €23.40 expense?" / "It comes off
   Cash's balance. This can't be undone." / "Keep" · "Delete".
+  (Built 2026-12-14 with an accurate second line instead: "Cash's balance
+  goes back up by €23.40" for an expense, "goes down" for income; deleting
+  an expense gives the money back, so "comes off" was wrong.)
 - **Your call:** Edit stays the primary button on the entry page (UX
   reviewer) or becomes outline so no page has two loud buttons (visual
   reviewer). On the account page "Move money" stays the one strong action.
