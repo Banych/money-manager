@@ -67,3 +67,29 @@ export function browserCanGoBack(): boolean {
     historyLength: window.history.length,
   });
 }
+
+/**
+ * The profile menu button's name: the avatar alone says nothing to a screen
+ * reader (the photo's alt is only the name). Falls back to the email, then to
+ * "Account menu" alone.
+ */
+export function accountMenuLabel(user: {
+  name?: string | null;
+  email?: string | null;
+}): string {
+  const who = user.name?.trim() || user.email?.trim();
+  return who ? `Account menu, ${who}` : 'Account menu';
+}
+
+/**
+ * How a jump on the page scrolls: at once when the phone asks for less
+ * motion (WCAG 2.3.3), smoothly otherwise.
+ */
+export function scrollBehavior(reducedMotion: boolean): ScrollBehavior {
+  return reducedMotion ? 'auto' : 'smooth';
+}
+
+/** Whether this browser asks for less motion; call it in an effect or handler. */
+export function browserPrefersReducedMotion(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}

@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import UserAvatar from '@/components/user-avatar';
 import { User } from '@/generated/prisma';
+import { accountMenuLabel } from '@/lib/nav';
 import { queueStore } from '@/lib/shopping/queue-store';
 import {
   clearEntryQueues,
@@ -47,7 +48,12 @@ function signOutHere(callbackUrl: string) {
 const ProfileDropdown: FC<Props> = ({ user }) => {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger>
+      {/* 44 px to tap, the 32 px avatar inside; the negative margin keeps
+          the top bar its height. */}
+      <DropdownMenuTrigger
+        aria-label={accountMenuLabel(user)}
+        className="-my-1.5 flex size-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
         <UserAvatar
           user={{
             image: user.image,

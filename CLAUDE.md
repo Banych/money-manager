@@ -766,6 +766,13 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   new code; a colour that comes from data (a category, an aisle, an
   account) is an inline style with `readableTextOn()` for its text. To
   check a screen in dark, give Playwright's context `colorScheme: 'dark'`.
+  Keyboard focus is a full-strength `ring-ring` (or `outline-ring`) with a
+  2 px offset, never `ring-ring/50` (too faint: 2.56:1 light, 1.82:1
+  dark); a borderless field that draws its own focus sets
+  `focus-visible:ring-0 focus-visible:ring-offset-0`. `globals.css` cuts
+  animations and transitions to an instant under
+  `prefers-reduced-motion`, and a scripted scroll asks
+  `scrollBehavior(browserPrefersReducedMotion())` (`src/lib/nav.ts`).
 - The add-transaction form (`create-transaction-form.tsx`) is tuned for
   phones: the amount is a text input with `inputMode="decimal"` that starts
   empty (`parseAmountInput()` takes a comma too), type is a three-button

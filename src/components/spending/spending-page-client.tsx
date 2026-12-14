@@ -33,6 +33,7 @@ import { useDebouncedValue, useIntersection } from '@mantine/hooks';
 import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { browserPrefersReducedMotion, scrollBehavior } from '@/lib/nav';
 
 /**
  * The Spending screen: the week strip, then entries by day in the phone's
@@ -164,9 +165,10 @@ export default function SpendingPageClient({
       Boolean(hasNextPage) && !isError
     );
     if (step === 'scroll') {
-      document
-        .getElementById(dayAnchorId(jumpTo))
-        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById(dayAnchorId(jumpTo))?.scrollIntoView({
+        behavior: scrollBehavior(browserPrefersReducedMotion()),
+        block: 'start',
+      });
       setJumpTo(null);
     } else if (step === 'missing') {
       setJumpTo(null);
