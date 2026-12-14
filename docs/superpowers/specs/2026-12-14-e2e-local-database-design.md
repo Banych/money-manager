@@ -1,6 +1,6 @@
 # End-to-end suite on a local database
 
-2026-12-14. Status: draft, waiting for Vlad's review before code.
+2026-12-14. Status: approved with three changes (see the last section).
 
 ## Why
 
@@ -133,3 +133,31 @@ if [ -d money-manager ]; then (cd money-manager && yarn e2e:local-db); fi
 
 - Running the suite in CI (the parking lot's end-to-end row stays).
 - Changing what `yarn seed:nonprod` accepts.
+
+## Changes after review (2026-12-14)
+
+- **Port.** The env file may set `E2E_LOCAL_DB_PORT` (the script writes
+  `5432`; unset means 5432). `localDatabaseUrl()` refuses a string whose
+  port differs (a string without a port counts as 5432): a local port is
+  how a tunnel brings a remote database here.
+- **Starting the server.** As root, `yarn e2e:local-db` always runs
+  `service postgresql start` itself, then waits up to 30 s for the cluster
+  to answer `SELECT 1` as the postgres user before going on. The cloud
+  environment's setup script stays as it is.
+- **The server's own address.** After connecting, the script and the
+  suite's sign-in (local mode only) ask `inet_server_addr()` and refuse
+  anything but `127.0.0.1`, `::1` or `::ffff:127.0.0.1`. That catches a
+  proxy or tunnel reaching the server over the network; a tunnel ending on
+  the remote machine's own loopback still reports `127.0.0.1`, which the
+  port check narrows and nothing closes.
+- **The file's mode.** `.env.e2e-local` is written `600` and refused when
+  group or other bits are set.
+- **Identifiers.** The role and database go into SQL only as lowercase
+  identifiers (not `postgres`), the password only as 16 or more letters
+  and digits; the SQL goes to `psql` on stdin, so the password is never in
+  the process list.
+- **Chromium.** The cloud image ships Chromium revision 1243 under
+  `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers`; Playwright 1.64 pins 1248,
+  so the config takes `E2E_CHROMIUM_PATH` (process environment) as the
+  executable: `E2E_CHROMIUM_PATH=/opt/pw-browsers/chromium yarn
+test:e2e:local`.

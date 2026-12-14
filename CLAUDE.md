@@ -114,6 +114,45 @@ hidden elements already; seen 2026-12-12). First run
 against `nonprod` on 2026-12-10, from the phone's main checkout: 9 passed in
 30 s. Not in CI (no throwaway database yet: the parking lot's end-to-end row).
 
+Local-database mode (spec
+`docs/superpowers/specs/2026-12-14-e2e-local-database-design.md`), for a
+cloud session with no `.env` and no `nonprod`: `yarn e2e:local-db`
+(`scripts/e2e-local-db.cjs` over `src/lib/seed/local-db.ts`; `--reset`
+drops the database first), `yarn build`, then `yarn test:e2e:local`
+(`E2E_LOCAL_DB=1 E2E_ENV_FILE=.env.e2e-local playwright test`). The
+script writes the git-ignored `.env.e2e-local` once (random role password
+and `NEXTAUTH_SECRET`, `ALLOWED_EMAILS=smoke@example.invalid,partner@example.invalid`,
+Google placeholders, `E2E_LOCAL_DB_PORT=5432`), mode 600 (refused when
+looser), and never overwrites it; as root it runs `service postgresql
+start`, waits up to 30 s for the cluster to answer, and creates role
+`mm_e2e` and
+database `money_manager_e2e` through the local socket as `postgres`
+(elsewhere it expects them and prints the SQL, password left out; never
+`sudo`), runs `prisma migrate deploy`, adds the two users to the `Home`
+household the migrations create (smoke first: the seed's author and the
+signed-in user; partner second) and runs the same seed as
+`yarn seed:nonprod`. `E2E_LOCAL_DB` is read from the process environment
+only (a file cannot opt itself in) and must be `1` or unset; with it,
+`localDatabaseUrl()` (`src/lib/seed/guard.ts`) accepts only a
+`postgres://` string whose host is exactly `localhost`, `127.0.0.1` or
+`[::1]`, with no `host`/`hostaddr` parameter, on the file's
+`E2E_LOCAL_DB_PORT` (5432 when unset; a port-less string counts as 5432),
+and refuses a `nonprod` string; without it a loopback string fails the
+fingerprint check. After connecting, the script and the suite's sign-in
+refuse a server whose `inet_server_addr()` is not loopback (a proxy or a
+tunnel over the network; one ending on the far machine's own loopback
+still passes, which the port check narrows). The
+production refusal (`VERCEL`, `NODE_ENV=production`) and the exported
+`DATABASE_URL`/`DIRECT_URL` refusal hold in both modes; `yarn
+seed:nonprod` is unchanged. The `overnight-money-manager` cloud image
+carries `postgresql-16` 16.15 (Ubuntu 24.04) with cluster `16/main` down
+at start, listening on loopback only once started, and Chromium revision
+1243 under `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers` while Playwright
+1.64 pins 1248: there run `E2E_CHROMIUM_PATH=/opt/pw-browsers/chromium
+yarn test:e2e:local` (the config's `launchOptions`; 2026-12-14). The
+script's `E2E_LOCAL_DB=1 …` prefix needs a POSIX shell (not Windows
+`cmd`).
+
 Worktrees live inside the main checkout (`.claude/worktrees/`), so tools that
 search parent folders find the main checkout's files. The pre-commit hook's
 `lint-staged` commands start with `yarn` for this reason: without it,

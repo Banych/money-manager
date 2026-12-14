@@ -9,8 +9,18 @@
  * for a user the file's `ALLOWED_EMAILS` lists. That secret is the one
  * previews and local runs share, never the live site's, so a minted cookie
  * opens nothing the live site trusts.
+ *
+ * With `E2E_LOCAL_DB=1` in the process environment (never read from the
+ * env file: a file must not opt itself in), the database must instead be
+ * on this machine (`localDatabaseUrl()`), and a `nonprod` string is
+ * refused; the env file is then `.env.e2e-local`, written by
+ * `yarn e2e:local-db` with a secret of its own.
  */
-import { nonprodUrl, readEnvValue } from '../../src/lib/seed/guard';
+import {
+  localDatabaseUrl,
+  nonprodUrl,
+  readEnvValue,
+} from '../../src/lib/seed/guard';
 
 /** next-auth's session cookie name on plain http (no `__Secure-` prefix). */
 export const SESSION_COOKIE = 'next-auth.session-token';
@@ -57,6 +67,20 @@ function assertLocalHttp(baseURL: string): void {
   }
 }
 
+/**
+ * Whether the suite runs on a local database: `E2E_LOCAL_DB` is `1`.
+ * Unset or empty is the `nonprod` mode; any other value is refused, so
+ * `true` or `0` never pick a mode by guess.
+ */
+export function localDatabaseMode(
+  env: Record<string, string | undefined>
+): boolean {
+  const flag = env.E2E_LOCAL_DB;
+  if (flag === undefined || flag === '') return false;
+  if (flag === '1') return true;
+  throw new Error(`E2E_LOCAL_DB must be 1 or unset, not "${flag}"`);
+}
+
 export interface E2eSetup {
   /** The shared test database, with the slow-network timeouts. */
   databaseUrl: string;
@@ -70,9 +94,10 @@ export interface E2eSetup {
 /**
  * Checks the target before anything runs and answers what the suite needs.
  * Throws with the reason on: no env file, a database that is not a known
- * test one (or another one exported), a server address that is not local
- * http, no `NEXTAUTH_SECRET`, an empty allowlist, or an `E2E_USER_EMAIL`
- * the allowlist does not hold.
+ * test one, or not on this machine with `E2E_LOCAL_DB=1` (or another one
+ * exported), an `E2E_LOCAL_DB` other than `1` or unset, a server address
+ * that is not local http, no `NEXTAUTH_SECRET`, an empty allowlist, or an
+ * `E2E_USER_EMAIL` the allowlist does not hold.
  */
 export function e2eSetup({
   envText,
@@ -88,7 +113,9 @@ export function e2eSetup({
   assertLocalHttp(baseURL);
   let databaseUrl: string;
   try {
-    databaseUrl = nonprodUrl({ envText, env, fingerprints });
+    databaseUrl = localDatabaseMode(env)
+      ? localDatabaseUrl({ envText, env })
+      : nonprodUrl({ envText, env, fingerprints });
   } catch (error) {
     // The guard is the seed's; its messages speak of the seed.
     throw new Error(
