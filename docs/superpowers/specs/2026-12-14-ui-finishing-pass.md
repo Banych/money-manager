@@ -31,7 +31,7 @@ before-and-after mockups: https://claude.ai/artifact/LeZce9FfovGc4nHpc9Khxh
   `ui/input.tsx:11`); `BackButton` is always announced "Close modal" and is
   32 px (`back-button.tsx:24,27`); `formatShort` prints "04 Dec"
   (`src/lib/date.ts:39`); every list line says "added by …", the viewer's
-  own included (`shopping-list-line.tsx:65`).
+  own included, on an unticked one-row line already sent (`shopping-list-line.tsx:59-65`; a line of several rows says "N entries" instead).
 - Contrast ratios below are the accessibility reviewer's, computed from the
   tokens in `src/app/globals.css`; not re-measured.
 
@@ -74,12 +74,16 @@ The most used screen still looks like the app before the redesign
   muted suffix, not "(Optional)" in the label. Placeholder for the note:
   "What was it? e.g. Lidl".
 - The date button shows "14 Dec 2026", as the entry page does, not ISO.
+  This is the shared `DateTimePicker` (`date-time-picker.tsx:116`), so
+  every date field changes with it: Spending's From/To and both transfer
+  forms too.
 - Same treatment for "Edit Transaction", "Add Account", "Edit Account".
 - `BackButton`: `aria-label` only when it has no visible text, and "Back"
   rather than "Close modal"; 44 px when it is icon-only.
 - **Your call:** with no remembered account on a device, preselect the
-  household's most recently used account (needs a server hint) instead of
-  "Select an account".
+  household's most recently used account instead of "Select an account".
+  The one proposal here that touches the server (a read for that hint);
+  how to build it is not worked out.
 
 Risk: `e2e/date-picker.spec.ts` and the dialog test find fields and
 buttons by name; update their locators, not their checks.
@@ -129,9 +133,11 @@ buttons by name; update their locators, not their checks.
 - Receipts: heading "Prices to add" in sentence case (no uppercase
   tracking; the same for the kind and recipe pages' headings);
   `formatShort` → `D MMM` ("4 Dec"; five callers, all shopping);
-  "Payment deleted" muted; amounts semibold; "Show all 10" as a link.
-- Titles and buttons in sentence case: "Add expense", "Save expense",
-  "New entry" (`src/lib/utils.ts`).
+  "Payment deleted" muted; amounts semibold; "Show all 10" (today "Show all (10)", `pending-trips.tsx:77`) as a link.
+- Buttons in sentence case: the submit button "Save expense" / "Save
+  income" (`create-transaction-form.tsx:518-519`), the edit form's "Save
+  changes". The page titles themselves (`getTransactionPageTitle()` in
+  `src/lib/utils.ts`) change in PR 2.
 - Shopping lines: "added by …" only when it is the partner; "2 entries" →
   "added 2 times" (and its delete question "Remove Bananas from the list
   (added 2 times)?"); the Finish trip bar's "→" → a chevron icon; the
@@ -163,7 +169,9 @@ buttons by name; update their locators, not their checks.
   odd gaps in running text ("€17 4.28", and gaps after "t" that may be the
   headless capture's font rendering). Look on the Pixel first.
 - **Shopping hero inset** (`rounded-3xl` with the page gutter, like Home):
-  consistent, but the thin bar measures the hero for its scroll jump.
+  consistent, but the inset moves where the block passes under the top
+  bar, which the thin bar's IntersectionObserver watches
+  (`shopping-hero.tsx:41-46`); check entering and leaving shop mode.
 - **Category colours on the dark hero** (1.45–2.0:1): a dark track behind
   the bar and ringed legend dots; and whether the legend should carry
   screen-reader amounts.
@@ -171,6 +179,25 @@ buttons by name; update their locators, not their checks.
   months.
 - **The "+" on Shopping** sits under the Finish trip bar; the UX review
   suggests keeping the list's own add obvious and lifting the bar 8 px.
+
+## Tests these proposals change
+
+Expectations to rewrite with the change, never to drop:
+
+- PR 1: `src/tests/lib/home.test.ts:57,65` (`'€126.00 under'`,
+  `'€0.10 over'`) and `src/tests/lib/report.test.ts:100` (`'Over by
+€61.20'`, the no-income case PR 1 changes).
+- PR 2: `e2e/date-picker.spec.ts:44` finds the day button by an ISO date
+  and presses "Save Changes" (line 67); `e2e/loading-shapes.spec.ts` checks
+  the edit form's outline against the page, so
+  `src/components/loading/page-skeletons.tsx` changes with the form; the
+  amount keeps its "Amount" label (`loading-shapes.spec.ts:79`,
+  `dialog.spec.ts:22`).
+- PR 5: the report's outline in `page-skeletons.tsx` follows its cards
+  losing their border (`loading-shapes.spec.ts`).
+- PR 6: `e2e/accounts.spec.ts:15-31` reads the line under the account name
+  and checks it fits on one line; moving the 30-day line there changes what
+  it reads.
 
 ## Not proposed
 
