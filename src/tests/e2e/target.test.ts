@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fingerprint } from '@/lib/seed/guard';
 import {
   e2eSetup,
+  localDatabaseMode,
   parseEnvFile,
   SESSION_COOKIE,
   sessionCookie,
@@ -109,6 +110,106 @@ describe('e2eSetup', () => {
     expect(() =>
       setup({ envText: envText.replace(/ALLOWED_EMAILS=.*\n/, '') })
     ).toThrow(/ALLOWED_EMAILS/);
+  });
+});
+
+describe('localDatabaseMode', () => {
+  it('is off when E2E_LOCAL_DB is unset or empty, on for 1', () => {
+    expect(localDatabaseMode({})).toBe(false);
+    expect(localDatabaseMode({ E2E_LOCAL_DB: '' })).toBe(false);
+    expect(localDatabaseMode({ E2E_LOCAL_DB: '1' })).toBe(true);
+  });
+
+  it.each(['true', '0', 'yes', ' 1'])('refuses E2E_LOCAL_DB=%s', (flag) => {
+    expect(() => localDatabaseMode({ E2E_LOCAL_DB: flag })).toThrow(
+      /must be 1 or unset/
+    );
+  });
+});
+
+describe('e2eSetup on a local database', () => {
+  const LOCAL = 'postgresql://mm_e2e:pw@127.0.0.1:5432/money_manager_e2e';
+  const localText = envText.replaceAll(URL_A, LOCAL);
+  const ON = { E2E_LOCAL_DB: '1' };
+  const setup = (over: Partial<Parameters<typeof e2eSetup>[0]> = {}) =>
+    e2eSetup({
+      envText: localText,
+      env: ON,
+      baseURL: base,
+      fingerprints: KNOWN,
+      ...over,
+    });
+
+  it('accepts a loopback database with the flag on', () => {
+    const result = setup();
+    expect(result.databaseUrl.startsWith(LOCAL)).toBe(true);
+    expect(result.serverEnv.DATABASE_URL).toBe(result.databaseUrl);
+    expect(result.userEmail).toBe('first@example.test');
+  });
+
+  it('refuses a remote database with the flag on, a known nonprod one too', () => {
+    expect(() => setup({ envText })).toThrow(
+      /e2e suite refuses this target: A local database must be on localhost/
+    );
+  });
+
+  it('refuses a loopback database with the flag off', () => {
+    expect(() => setup({ env: {} })).toThrow(/not a known nonprod string/);
+  });
+
+  it('ignores the flag when only the env file sets it', () => {
+    expect(() =>
+      setup({ envText: `${localText}\nE2E_LOCAL_DB=1\n`, env: {} })
+    ).toThrow(/not a known nonprod string/);
+  });
+
+  it('refuses a flag other than 1', () => {
+    expect(() => setup({ env: { E2E_LOCAL_DB: 'true' } })).toThrow(
+      /must be 1 or unset/
+    );
+  });
+
+  it.each([
+    ['on', ON],
+    ['off', {}],
+  ])('refuses a production environment with the flag %s', (_, flag) => {
+    for (const prod of [{ VERCEL: '1' }, { NODE_ENV: 'production' }]) {
+      expect(() => setup({ env: { ...flag, ...prod } })).toThrow(
+        /production environment/
+      );
+      expect(() => setup({ envText, env: { ...flag, ...prod } })).toThrow(
+        /production environment/
+      );
+    }
+  });
+
+  it.each([
+    ['empty', ''],
+    ['unparsable', 'not a url'],
+  ])('refuses an %s DATABASE_URL with the flag on', (_, url) => {
+    expect(() => setup({ envText: envText.replaceAll(URL_A, url) })).toThrow(
+      /e2e suite refuses this target/
+    );
+  });
+
+  it('refuses a loopback database on another port with the flag on', () => {
+    expect(() =>
+      setup({ envText: localText.replaceAll(':5432/', ':6543/') })
+    ).toThrow(
+      /e2e suite refuses this target: .*must be on port 5432.*not 6543/
+    );
+  });
+
+  it('refuses another database exported in the environment', () => {
+    expect(() => setup({ env: { ...ON, DATABASE_URL: URL_A } })).toThrow(
+      /set in the environment/
+    );
+  });
+
+  it('still refuses a server address that is not local http', () => {
+    expect(() => setup({ baseURL: 'http://example.test:3100' })).toThrow(
+      /local http address/
+    );
   });
 });
 

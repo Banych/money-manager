@@ -2,10 +2,12 @@ import { encode } from 'next-auth/jwt';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { PrismaClient } from '../src/generated/prisma';
+import { assertLocalServer } from '../src/lib/seed/local-db';
 import { escapeLikePattern } from '../src/lib/shopping/names';
 import { BASE_URL, ENV_FILE, STORAGE_STATE } from '../playwright.config';
 import {
   e2eSetup,
+  localDatabaseMode,
   SESSION_MAX_AGE_SECONDS,
   sessionCookie,
   sessionToken,
@@ -24,6 +26,8 @@ export default async function globalSetup() {
   });
   const client = new PrismaClient({ datasourceUrl: setup.databaseUrl });
   try {
+    // A loopback string can still reach another machine through a tunnel.
+    if (localDatabaseMode(process.env)) await assertLocalServer(client);
     const user = await client.user.findFirst({
       // Prisma sends an insensitive equals to ILIKE unescaped: `_` and `%`
       // in an address would act as wildcards (CLAUDE.md, Shopping).
@@ -44,7 +48,9 @@ export default async function globalSetup() {
     });
     if (!user) {
       throw new Error(
-        `No user ${setup.userEmail} in the database: sign in once with Google first`
+        localDatabaseMode(process.env)
+          ? `No user ${setup.userEmail} in the local database: run yarn e2e:local-db`
+          : `No user ${setup.userEmail} in the database: sign in once with Google first`
       );
     }
     const token = await encode({

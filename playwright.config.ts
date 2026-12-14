@@ -11,6 +11,8 @@ import { e2eSetup } from './e2e/support/target';
  *
  * The env file is `.env` in this checkout, or the path in `E2E_ENV_FILE`
  * (a worktree has none of its own: point it at the main checkout's).
+ * On a local database instead: `yarn e2e:local-db`, then
+ * `yarn test:e2e:local` (`E2E_LOCAL_DB=1`, `.env.e2e-local`).
  */
 const PORT = 3100;
 export const BASE_URL = `http://localhost:${PORT}`;
@@ -39,6 +41,11 @@ export default defineConfig({
     baseURL: BASE_URL,
     storageState: STORAGE_STATE,
     trace: 'retain-on-failure',
+    // A chromium other than the build this Playwright pins: a Claude Code
+    // cloud image carries its own at /opt/pw-browsers/chromium.
+    launchOptions: process.env.E2E_CHROMIUM_PATH
+      ? { executablePath: process.env.E2E_CHROMIUM_PATH }
+      : {},
   },
   projects: [{ name: 'phone', use: { ...devices['Pixel 7'] } }],
   webServer: {
