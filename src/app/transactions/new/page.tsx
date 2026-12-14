@@ -1,12 +1,7 @@
 import type { Metadata } from 'next';
-import BackButton from '@/components/back-button';
 import TransactionForm from '@/components/transactions/create-transaction-form';
 import { getRequestTimeZone } from '@/lib/time-zone-server';
 import { parseAmountParam, parseEntryKind } from '@/lib/transaction-entry';
-import {
-  getTransactionPageDescription,
-  getTransactionPageTitle,
-} from '@/lib/utils';
 
 export const metadata: Metadata = {
   title: 'Add entry - Money Manager',
@@ -22,6 +17,7 @@ type NewTransactionPageProps = {
   }>;
 };
 
+/** The "+" form on its own page; the form draws its title, which follows its toggle. */
 export default async function NewTransactionPage({
   searchParams,
 }: NewTransactionPageProps) {
@@ -30,18 +26,6 @@ export default async function NewTransactionPage({
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-8">
-      <div className="mb-4 flex items-center gap-4">
-        <BackButton />
-        <div>
-          <h1 className="text-2xl font-bold">
-            {getTransactionPageTitle(kind)}
-          </h1>
-          <p className="text-muted-foreground">
-            {getTransactionPageDescription(kind)}
-          </p>
-        </div>
-      </div>
-
       <TransactionForm
         defaultType={kind}
         defaultAccountId={accountId ?? from}

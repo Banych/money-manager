@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import EditAccountForm from '@/components/accounts/edit-account-form';
-import BackButton from '@/components/back-button';
+import FormPageHeader from '@/components/form-page-header';
 import { getAuthSession } from '@/lib/auth';
 import { getAccountForEdit } from '@/lib/queries/accounts';
 import { notFound, redirect } from 'next/navigation';
@@ -33,15 +33,7 @@ const EditAccountPage: FC<EditAccountPageProps> = async ({ params }) => {
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-8">
-      <div className="mb-4 flex items-center gap-4">
-        <BackButton />
-        <div>
-          <h1 className="text-2xl font-bold">Edit Account</h1>
-          <p className="text-muted-foreground">
-            Edit the details of your account below.
-          </p>
-        </div>
-      </div>
+      <FormPageHeader title="Edit account" />
       <EditAccountForm
         initialAccount={found.account}
         hasEntries={found.hasEntries}

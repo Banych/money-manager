@@ -21,10 +21,11 @@ const BackButton = ({
   return (
     <Button
       {...props}
-      aria-label="Close modal"
+      // Only an arrow needs a name; a visible label ("Cancel") is its own.
+      aria-label={label ? undefined : 'Back'}
       variant={variant || 'ghost'}
       className={cn(
-        'flex size-8 items-center justify-center gap-2 rounded-md p-0',
+        'flex size-11 items-center justify-center gap-2 rounded-md p-0',
         label && 'w-auto',
         className
       )}

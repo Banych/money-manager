@@ -722,7 +722,11 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   the dialog closes and `isPending` arrives a render late, so a quick
   second tap sent a second delete (issue 214, the receipt line). Dialogs
   that stay open while sending (`preventDefault`, `disabled={isPending}`)
-  don't need it. `DialogContent` caps its height at the screen
+  don't need it. `useInterceptedModal()` also hands out `setTitle`: the
+  "+" form sets the dialog's title from its Expense / Income / Transfer
+  toggle (`getTransactionPageTitle()`), and draws it itself as
+  `FormPageHeader` on the full page. A modal's `description` is optional
+  (without one the title is read aloud as the description). `DialogContent` caps its height at the screen
   (`100dvh` less a margin) and never scrolls itself: its body
   (`data-slot="dialog-body"`, laid out by `bodyClassName`; `className`
   sizes the box) scrolls, so the close button stays put (issue 222). The
@@ -779,7 +783,7 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
 - Every date field (the entry and transfer forms, new and edit, and
   Spending's From/To) is `DateTimePicker`
   (`src/components/ui/date-time-picker.tsx`): the day from a calendar
-  popover, the time from the phone's own `<input type="time">` beside it
+  popover (its button reads "14 Dec 2026", `dayLabel()`), the time from the phone's own `<input type="time">` beside it
   (issue 218: the old hour strip ran 23 to 0 with 36 px buttons). Both are
   shown and set in the `timeZone` prop, so server and browser render the
   same value; the rules are `src/lib/date-time-pick.ts` over `wallTime()`

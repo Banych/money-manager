@@ -147,6 +147,28 @@ function startOfDay({ year, month, day }: CalendarDate, zone: string): Date {
   return new Date(wallToInstant(Date.UTC(year, month, day), zone));
 }
 
+/** Three-letter month names (en-GB's short September is "Sept"). */
+export const SHORT_MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/** The calendar day in `zone` at `instant` for people: "14 Dec 2026". */
+export function dayLabel(instant: Date, zone: string): string {
+  const { year, month, day } = calendarDate(instant, zone);
+  return `${day} ${SHORT_MONTHS[month]} ${year}`;
+}
+
 /** The calendar day in `zone` at `instant`, as `YYYY-MM-DD`. */
 export function localDay(instant: Date, zone: string): string {
   const { year, month, day } = calendarDate(instant, zone);

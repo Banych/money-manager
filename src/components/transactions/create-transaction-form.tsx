@@ -1,6 +1,11 @@
 'use client';
 
 import BackButton from '@/components/back-button';
+import FormPageHeader from '@/components/form-page-header';
+import {
+  AMOUNT_HERO_INPUT,
+  AmountSymbol,
+} from '@/components/transactions/amount-hero';
 import CreateTransferForm from '@/components/transfers/create-transfer-form';
 import { Button } from '@/components/ui/button';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
@@ -13,6 +18,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import OptionalMark from '@/components/ui/optional-mark';
 import { useInterceptedModal } from '@/components/ui/intercepted-modal';
 import {
   Select,
@@ -45,7 +51,7 @@ import {
   rememberEntry,
   transactionAddedMessage,
 } from '@/lib/transaction-entry';
-import { cn } from '@/lib/utils';
+import { cn, getTransactionPageTitle } from '@/lib/utils';
 import {
   CreateTransactionData,
   createTransactionValidator,
@@ -163,6 +169,19 @@ const TransactionForm = ({
   });
 
   const selectedType = form.watch('type');
+  const selectedAccountId = form.watch('accountId');
+  const amountCurrency = accounts?.find(
+    (account) => account.id === selectedAccountId
+  )?.currency;
+
+  // The title follows the toggle: drawn here on the full page, handed to
+  // the dialog's header in the modal.
+  const title = getTransactionPageTitle(isTransfer ? 'TRANSFER' : selectedType);
+  const setModalTitle = modal?.setTitle;
+  useEffect(() => {
+    setModalTitle?.(title);
+  }, [setModalTitle, title]);
+  const heading = modal ? null : <FormPageHeader title={title} />;
 
   // Defaults remembered on this device: the last account, and the last
   // category of the starting type. Read after mount (localStorage is not
@@ -261,16 +280,11 @@ const TransactionForm = ({
   };
 
   const kindToggle = (
-    <div className="space-y-2">
-      <p
-        id="entry-kind"
-        className="text-sm leading-none font-medium"
-      >
-        Transaction Type
-      </p>
+    <div>
+      {/* The buttons say what they are; the group is named for screen readers. */}
       <div
         role="group"
-        aria-labelledby="entry-kind"
+        aria-label="Type"
         className="grid grid-cols-3 gap-2"
       >
         {KINDS.map(({ kind, label }) => {
@@ -298,6 +312,7 @@ const TransactionForm = ({
   if (isTransfer) {
     return (
       <div className="space-y-6">
+        {heading}
         {kindToggle}
         {accountsLoading || !accounts ? (
           <div className="py-4 text-center">
@@ -330,6 +345,7 @@ const TransactionForm = ({
         onSubmit={form.handleSubmit(onSubmit)}
         className="space-y-6"
       >
+        {heading}
         {kindToggle}
 
         {/* Amount */}
@@ -339,26 +355,31 @@ const TransactionForm = ({
           render={({ field }) => (
             <FormItem>
               <FormLabel>Amount</FormLabel>
-              <FormControl>
-                {/* text + inputMode: a decimal keypad on both phones; type
-                    "number" gives iOS no decimal key and drops a comma. */}
-                <Input
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  autoFocus
-                  placeholder="0.00"
-                  className="h-11 text-lg"
-                  name={field.name}
-                  ref={field.ref}
-                  onBlur={field.onBlur}
-                  value={amountText}
-                  onChange={(e) => {
-                    setAmountText(e.target.value);
-                    field.onChange(parseAmountInput(e.target.value));
-                  }}
-                />
-              </FormControl>
+              {/* The form's hero: the figure large and condensed, the
+                  account's currency before it, a line under it for focus. */}
+              <div className="flex items-baseline gap-1">
+                <AmountSymbol currency={amountCurrency} />
+                <FormControl>
+                  {/* text + inputMode: a decimal keypad on both phones; type
+                      "number" gives iOS no decimal key and drops a comma. */}
+                  <Input
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    autoFocus
+                    placeholder="0.00"
+                    className={AMOUNT_HERO_INPUT}
+                    name={field.name}
+                    ref={field.ref}
+                    onBlur={field.onBlur}
+                    value={amountText}
+                    onChange={(e) => {
+                      setAmountText(e.target.value);
+                      field.onChange(parseAmountInput(e.target.value));
+                    }}
+                  />
+                </FormControl>
+              </div>
               <FormMessage />
             </FormItem>
           )}
@@ -421,10 +442,12 @@ const TransactionForm = ({
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Description (Optional)</FormLabel>
+              <FormLabel>
+                Note <OptionalMark />
+              </FormLabel>
               <FormControl>
                 <Input
-                  placeholder="Enter transaction description"
+                  placeholder="What was it? e.g. Lidl"
                   className="h-11"
                   {...field}
                 />
@@ -440,7 +463,9 @@ const TransactionForm = ({
           name="category"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Category (Optional)</FormLabel>
+              <FormLabel>
+                Category <OptionalMark />
+              </FormLabel>
               <Select
                 onValueChange={(value) =>
                   field.onChange(value === NO_CATEGORY ? '' : value)

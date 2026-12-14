@@ -1,6 +1,11 @@
 'use client';
 
 import BackButton from '@/components/back-button';
+import {
+  AMOUNT_HERO_INPUT,
+  AmountSymbol,
+} from '@/components/transactions/amount-hero';
+import OptionalMark from '@/components/ui/optional-mark';
 import { Button } from '@/components/ui/button';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { Input } from '@/components/ui/input';
@@ -120,21 +125,22 @@ export default function CreateTransferForm({
       }}
     >
       <div className="space-y-2">
-        <Label htmlFor="transfer-amount">
-          Amount{from ? ` (${from.currency})` : ''}
-        </Label>
-        <Input
-          id="transfer-amount"
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
-          autoFocus
-          placeholder="0.00"
-          className="h-11 text-lg"
-          aria-invalid={amountInvalid || undefined}
-          value={amountText}
-          onChange={(event) => edited(onAmountText)(event.target.value)}
-        />
+        <Label htmlFor="transfer-amount">Amount</Label>
+        <div className="flex items-baseline gap-1">
+          <AmountSymbol currency={from?.currency} />
+          <Input
+            id="transfer-amount"
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            autoFocus
+            placeholder="0.00"
+            className={AMOUNT_HERO_INPUT}
+            aria-invalid={amountInvalid || undefined}
+            value={amountText}
+            onChange={(event) => edited(onAmountText)(event.target.value)}
+          />
+        </div>
       </div>
 
       <div className="space-y-2">
@@ -197,7 +203,9 @@ export default function CreateTransferForm({
       )}
 
       <div className="space-y-2">
-        <Label htmlFor="transfer-note">Note (Optional)</Label>
+        <Label htmlFor="transfer-note">
+          Note <OptionalMark />
+        </Label>
         <Input
           id="transfer-note"
           placeholder="What it is for"
