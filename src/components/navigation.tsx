@@ -80,7 +80,7 @@ export default function Navigation() {
 
           <div className="flex items-center space-x-4">
             {account === 'placeholder' ? (
-              // The avatar's size, so nothing moves when the session lands.
+              // The profile button's box, so nothing moves when the session lands.
               <div
                 aria-hidden
                 data-account-placeholder
