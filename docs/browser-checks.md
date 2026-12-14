@@ -190,7 +190,7 @@ elsewhere) and the server render were checked on `nonprod` from the phone
 - [ ] "Not on the list" adds a line.
 - [ ] "Undo trip" (only before any price): items back on the list,
       unticked; the toast says the expense stays.
-- [ ] "Receipts to enter" on the list links each pending trip.
+- [ ] "Prices to add" on the list links each pending trip.
 - [ ] Landing page and sign-in page list the shopping list.
 
 ## Shopping prices (PR #122, merged 2026-12-04)
@@ -242,8 +242,14 @@ two signed-in phones:
 - [ ] Prices lists kinds by category, including kinds with "No prices yet".
       A kind's page changes its category, and the list moves the item to
       the new section within 15 s.
-- [ ] With six or more trips waiting for prices, "Receipts to enter" shows
-      five and "Show all (N)".
+- [ ] With six or more trips waiting for prices, "Prices to add" shows
+      five and "Show all N" (a link-coloured toggle).
+- [ ] An entry's page opened from Spending (and from Home): the back link
+      reads "Spending" for about a frame, then "Back"; opened by its URL in
+      a new tab it stays "Spending" and goes to Spending.
+- [ ] A shopping line added twice reads "added 2 times"; "added by …" shows
+      only on lines the partner added; its delete asks "Remove … from the
+      list (added 2 times)?" with Keep and a red Remove.
 - [ ] Edit a trip's expense to Income: refused with "This expense pays for
       a shopping trip".
 

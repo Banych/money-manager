@@ -557,7 +557,7 @@ Paths are relative to the repository root.
   and the user the queue is applied for until the session loads), so the
   counts are in the first paint (since 2026-12-09; the redesign finish
   plan's "no props but `current`" no longer holds). Every shopping page's
-  title, and the Accounts list's, is `PageHeading`
+  title, and the Accounts list's and Spending's, is `PageHeading`
   (`src/components/ui/page-heading.tsx`); section headings with the aisle
   dot are `AisleHeading` (list and Prices). The block
   scrolls away and a fixed thin bar replaces it below the top bar, whose
@@ -578,7 +578,12 @@ Paths are relative to the repository root.
   line's whole text is its tick button (`lineTickTarget()`), named "Tick
   Milk" / "Untick Milk" (or "Milk, ticked by Anna", disabled, for the
   partner's) by `lineTickLabel()` with the text as its
-  description; the end-to-end shopping test finds it by that name. A
+  description; the end-to-end shopping test finds it by that name. Its
+  small text is `lineMeta()` (`list-view.ts`): "added by Anna" only when
+  the row's author (`addedById` on `ShoppingListItemJson`) is not you,
+  "added 2 times" for a line of several rows; the line delete question is
+  `deleteLineQuestion()` (`line-actions.ts`, "Remove Bananas from the list
+  (added 2 times)?", Keep / a red Remove). A
   line tick or delete sends the list's own request once per row
   (`sendLineTicks()`, `deleteLineRows()` in
   `src/lib/shopping/line-actions.ts`, hooks `useSetLineChecked()`, scoped
@@ -758,7 +763,10 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `body`. The font's variable sits on `<html>` and its list ends in
   `system-ui, sans-serif`: its own fallback face is `local("Arial")`,
   which Android lacks, so the first paint fell back to a serif face
-  (issue 220). Category and aisle colours are `src/constants/colors.ts`, looked up
+  (issue 220). The condensed display face is the `font-display` utility
+  (`globals.css`: `font-stretch: 75%`, weight 800), never a hand-written
+  `[font-stretch:75%]`; tailwind-merge reads it as a font family, so a
+  `font-*` weight passed beside it stays. Category and aisle colours are `src/constants/colors.ts`, looked up
   with `categoryColor()` and `aisleColor()` (`src/lib/colors.ts`), with
   `readableTextOn()` for text on them. Dark mode follows the phone: the dark
   tokens sit under `@media (prefers-color-scheme: dark)`, the `dark:`
@@ -995,7 +1003,12 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   (`src/components/back-link.tsx`); with `back` it goes back only when
   `browserCanGoBack()` (`src/lib/nav.ts`: the Navigation API's
   `canGoBack`, which counts only this site's entries, else
-  `history.length > 1`), else to its `href`. The count of saved changes is
+  `history.length > 1`), else to its `href`. It takes no label: the
+  server render and hydration name the place its `href` goes to
+  (`backLinkPlace()`: "Spending", "Accounts"…, the top bar's names), and
+  the browser switches it to "Back" right after when there is a page to go
+  back to (`backLinkLabel()` through `useSyncExternalStore`; a reload or a
+  tap from Home shows the place for about a frame). The count of saved changes is
   `src/lib/change-count.ts`: `ChangeCounter` (root layout) adds every
   successful React Query mutation, on any page, and `flushShoppingQueue()`
   every change the offline queue sent (plain `fetch`es the mutation cache
