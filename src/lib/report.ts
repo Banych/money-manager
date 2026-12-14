@@ -80,19 +80,25 @@ export function categoryRows(
   }));
 }
 
-/** The hero's line under the bar: income, and what is left or overspent. */
+/**
+ * The hero's line under the bar: income, and what is left or how much more
+ * went out than came in. With no income in this currency nothing is said on
+ * the right: the household may be paid in another one, so spending past an
+ * empty income is not an overspend.
+ */
 export function heroFooter(
   income: number,
   net: number,
   currency: string
-): { income: string; left: string } {
-  return {
-    income: `Income ${formatMoney(income, currency)}`,
-    left:
+): { income: string; left: string | null } {
+  let left: string | null = null;
+  if (income > 0) {
+    left =
       net < 0
-        ? `Over by ${formatMoney(Math.abs(net), currency)}`
-        : `Left ${formatMoney(net, currency)}`,
-  };
+        ? `Spent ${formatMoney(Math.abs(net), currency)} more than came in`
+        : `Left ${formatMoney(net, currency)}`;
+  }
+  return { income: `Income ${formatMoney(income, currency)}`, left };
 }
 
 export interface TrendMonth {

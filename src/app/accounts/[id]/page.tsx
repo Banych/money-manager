@@ -19,6 +19,7 @@ import { getAccountChecks } from '@/lib/queries/account-checks';
 import { getAllTransactions } from '@/lib/queries/transactions';
 import { zonedMonth } from '@/lib/time-zone';
 import { getRequestTimeZone } from '@/lib/time-zone-server';
+import { cn } from '@/lib/utils';
 import { Metadata } from 'next';
 import { ArrowLeftRight } from 'lucide-react';
 import Link from 'next/link';
@@ -131,7 +132,12 @@ export default async function AccountPage({ params }: AccountPageProps) {
           <dl className="mt-2 grid grid-cols-2 gap-3">
             <div>
               <dt className="text-xs text-muted-foreground">Money in</dt>
-              <dd className="text-xl font-bold text-income">
+              <dd
+                className={cn(
+                  'text-xl font-bold',
+                  totals.income > 0 && 'text-income'
+                )}
+              >
                 {formatSignedMoney(totals.income, account.currency, 'in')}
               </dd>
             </div>
