@@ -84,8 +84,10 @@ export default function Navigation() {
               <div
                 aria-hidden
                 data-account-placeholder
-                className="size-8 rounded-full bg-muted"
-              />
+                className="-my-1.5 flex size-11 items-center justify-center"
+              >
+                <div className="size-8 rounded-full bg-muted" />
+              </div>
             ) : account === 'profile' && session?.user ? (
               <ProfileDropdown
                 user={{

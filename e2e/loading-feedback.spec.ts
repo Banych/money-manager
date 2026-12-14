@@ -55,13 +55,17 @@ test('the top bar holds a blank while the session loads', async ({ page }) => {
   const placeholder = page.locator('[data-account-placeholder]');
   await expect(placeholder).toBeVisible();
   await expect(page.getByText('Loading...')).toHaveCount(0);
-  // The avatar's size, so the bar does not move when the session lands.
+  // The profile button's box, so nothing moves when the session lands.
   const box = await placeholder.boundingBox();
-  expect(box?.width).toBe(32);
-  expect(box?.height).toBe(32);
+  expect(box?.width).toBe(44);
+  expect(box?.height).toBe(44);
 
   release();
   await expect(placeholder).toHaveCount(0);
-  // The profile menu's avatar takes its place.
+  // The profile menu's avatar takes its place, in the same box.
   await expect(page.locator('[data-slot="avatar"]').first()).toBeVisible();
+  const trigger = await page
+    .locator('[data-top-bar] [data-slot="dropdown-menu-trigger"]')
+    .boundingBox();
+  expect(trigger).toEqual(box);
 });
