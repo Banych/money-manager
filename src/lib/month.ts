@@ -21,7 +21,10 @@ export interface Month {
   current: boolean;
   /** Whether `previous` is a month `parseMonth()` accepts (from 1970). */
   hasPrevious: boolean;
-  /** Whether `next` is one too (a four-digit year). */
+  /**
+   * Whether to offer `next`: only before the month `now` falls in, as a
+   * month still to come has no entries to show.
+   */
   hasNext: boolean;
 }
 
@@ -92,7 +95,7 @@ function monthAt(
     shortLabel: SHORT_NAMES[m],
     current: y === today.year && m === today.month,
     hasPrevious: y > FIRST_YEAR || m > 0,
-    hasNext: y < 9999 || m < 11,
+    hasNext: y < today.year || (y === today.year && m < today.month),
   };
 }
 

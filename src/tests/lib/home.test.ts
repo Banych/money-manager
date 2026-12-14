@@ -54,7 +54,7 @@ describe('heroComparison', () => {
         lastLabel: 'November',
         currency: 'EUR',
       })
-    ).toEqual({ left: 'November by today: €1,410.50', right: '€126.00 under' });
+    ).toEqual({ left: 'November by today: €1,410.50', right: '€126.00 less' });
     expect(
       heroComparison({
         thisMonth: 100.1,
@@ -62,7 +62,7 @@ describe('heroComparison', () => {
         lastLabel: 'November',
         currency: 'EUR',
       })
-    ).toEqual({ left: 'November by today: €100.00', right: '€0.10 over' });
+    ).toEqual({ left: 'November by today: €100.00', right: '€0.10 more' });
     expect(
       heroComparison({
         thisMonth: 50,

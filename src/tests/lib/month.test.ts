@@ -87,7 +87,22 @@ describe('hasPrevious', () => {
     expect(parseMonth('1970-01', now, 'UTC').hasPrevious).toBe(false);
     expect(parseMonth('1970-02', now, 'UTC').hasPrevious).toBe(true);
     expect(parseMonth('9999-12', now, 'UTC').hasNext).toBe(false);
-    expect(parseMonth('9999-11', now, 'UTC').hasNext).toBe(true);
+  });
+});
+
+describe('hasNext', () => {
+  it('offers the next month only before the month in progress', () => {
+    expect(parseMonth('2026-11', now, 'UTC').hasNext).toBe(true);
+    expect(parseMonth('2025-12', now, 'UTC').hasNext).toBe(true);
+    expect(parseMonth('2026-12', now, 'UTC').hasNext).toBe(false);
+    expect(parseMonth('2027-03', now, 'UTC').hasNext).toBe(false);
+  });
+
+  it("takes the month in progress from the phone's zone", () => {
+    // 23:30 UTC on 30 November is already 1 December in Berlin.
+    const late = new Date('2026-11-30T23:30:00.000Z');
+    expect(parseMonth('2026-11', late, 'UTC').hasNext).toBe(false);
+    expect(parseMonth('2026-11', late, 'Europe/Berlin').hasNext).toBe(true);
   });
 });
 
