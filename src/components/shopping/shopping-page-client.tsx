@@ -302,8 +302,13 @@ export default function ShoppingPageClient({
             <Button
               key={value}
               type="button"
-              variant={view === value ? 'secondary' : 'ghost'}
-              className="h-11 gap-1.5"
+              variant="ghost"
+              className={cn(
+                'h-11 gap-1.5',
+                // The app's other "selected" look (the filter chips).
+                view === value &&
+                  'bg-foreground text-background hover:bg-foreground/90 hover:text-background dark:hover:bg-foreground/90'
+              )}
               aria-pressed={view === value}
               onClick={() => setView(value)}
             >

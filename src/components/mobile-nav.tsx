@@ -60,12 +60,23 @@ export default function MobileNav() {
                 href={href}
                 aria-current={isActive(href) ? 'page' : undefined}
                 className={cn(
-                  'flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium',
+                  'flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs',
                   FOCUS,
-                  isActive(href) ? 'text-link' : 'text-muted-foreground'
+                  isActive(href)
+                    ? 'font-semibold text-link'
+                    : 'font-medium text-muted-foreground'
                 )}
               >
-                <Icon className="h-5 w-5" />
+                {/* The current tab's pill: its colour alone was too close to
+                    the others' (1.56:1 light, 1.02:1 dark). */}
+                <span
+                  className={cn(
+                    'flex h-7 w-12 items-center justify-center rounded-full',
+                    isActive(href) && 'bg-primary/12 dark:bg-link/20'
+                  )}
+                >
+                  <Icon className="h-5 w-5" />
+                </span>
                 <span className="w-full truncate px-0.5 text-center">
                   {label}
                 </span>

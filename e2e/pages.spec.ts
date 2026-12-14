@@ -50,6 +50,17 @@ test.describe('signed in', () => {
     });
   }
 
+  test('the profile menu button is named and thumb-sized', async ({ page }) => {
+    await page.goto('/dashboard');
+    const trigger = page.locator(
+      '[data-top-bar] [data-slot="dropdown-menu-trigger"]'
+    );
+    await expect(trigger).toHaveAccessibleName(/^Account menu, \S/);
+    const box = await trigger.boundingBox();
+    expect(box?.width).toBeGreaterThanOrEqual(44);
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+  });
+
   test('the profile menu has thumb-sized items on one line', async ({
     page,
   }) => {
