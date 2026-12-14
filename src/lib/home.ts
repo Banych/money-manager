@@ -171,3 +171,8 @@ export function pageIsStale(
 ): boolean {
   return seen !== undefined && seen < changes;
 }
+
+/** Home's balance tiles sit two to a row; an odd last one takes the row. */
+export function tileSpansRow(index: number, count: number): boolean {
+  return count % 2 === 1 && index === count - 1;
+}
