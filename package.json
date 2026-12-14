@@ -14,6 +14,8 @@
     "type-check": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:e2e:local": "E2E_LOCAL_DB=1 E2E_ENV_FILE=.env.e2e-local playwright test",
+    "e2e:local-db": "node scripts/e2e-local-db.cjs",
     "seed:nonprod": "node scripts/seed-nonprod.cjs",
     "validate": "yarn lint && yarn format:check && yarn type-check",
     "postinstall": "prisma generate",

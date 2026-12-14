@@ -8,6 +8,7 @@ import {
   refreshOnArrival,
   pickHeroCurrency,
   spendingCurrencies,
+  tileSpansRow,
 } from '@/lib/home';
 import { onlyQueued } from '@/lib/shopping/offline-queue';
 import { describe, expect, it } from 'vitest';
@@ -253,5 +254,17 @@ describe('pageIsStale', () => {
 
   it('is fresh on the first visit', () => {
     expect(pageIsStale(undefined, 4)).toBe(false);
+  });
+});
+
+describe('tileSpansRow', () => {
+  it('gives an odd last tile the whole row', () => {
+    expect([0, 1, 2].map((i) => tileSpansRow(i, 3))).toEqual([
+      false,
+      false,
+      true,
+    ]);
+    expect([0, 1].map((i) => tileSpansRow(i, 2))).toEqual([false, false]);
+    expect(tileSpansRow(0, 1)).toBe(true);
   });
 });
