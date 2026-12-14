@@ -10,13 +10,18 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { useDeleteListLine, useSetLineChecked } from '@/hooks/useShoppingList';
 import type { ShoppingListItemJson } from '@/lib/queries/shopping';
 import { confirmOnce } from '@/lib/confirm-once';
-import { lineTickLabel, lineTickTarget } from '@/lib/shopping/line-actions';
+import {
+  deleteLineQuestion,
+  lineTickLabel,
+  lineTickTarget,
+} from '@/lib/shopping/line-actions';
 import {
   lineEntries,
+  lineMeta,
   type ShoppingListLine as Line,
 } from '@/lib/shopping/list-view';
 import { cn } from '@/lib/utils';
@@ -55,14 +60,8 @@ export default function ShoppingListLine({
   const locked = target.disabled;
   const tickedBy = mine ? 'you' : line.checkedBy;
   const [only] = line.items;
-  const waiting = line.items.every((item) => item.id.startsWith('local:'));
-  const meta = line.checked
-    ? null
-    : many
-      ? `${line.items.length} entries`
-      : waiting
-        ? 'waiting to send'
-        : only.addedBy && `added by ${only.addedBy}`;
+  const meta = lineMeta(line, userId);
+  const question = deleteLineQuestion(line);
 
   return (
     <li className="px-2 py-1.5">
@@ -254,22 +253,21 @@ export default function ShoppingListLine({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              Delete all {line.items.length} {name} entries?
-            </AlertDialogTitle>
+            <AlertDialogTitle>{question.title}</AlertDialogTitle>
             <AlertDialogDescription>
-              {line.dishes
-                ? `They are on the list for ${line.dishes}.`
-                : 'Each entry was added separately.'}
+              {question.description}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="h-11">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="h-11">Keep</AlertDialogCancel>
             <AlertDialogAction
-              className="h-11"
+              className={buttonVariants({
+                variant: 'destructive',
+                className: 'h-11',
+              })}
               onClick={() => deleteConfirm.run(() => deleteLine(line))}
             >
-              Delete {line.items.length}
+              {question.action}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

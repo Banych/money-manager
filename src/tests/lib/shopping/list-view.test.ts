@@ -7,6 +7,7 @@ import {
   groupShoppingList,
   kindAisle,
   lineEntries,
+  lineMeta,
   listCategoryOf,
   parseQuantityInput,
   previewCategory,
@@ -29,6 +30,7 @@ const item = (
   note: null,
   recipe: null,
   addedBy: 'Vlad',
+  addedById: 'u-vlad',
   checkedAt: null,
   checkedBy: null,
   checkedById: null,
@@ -215,6 +217,36 @@ describe('formatTotal', () => {
       ])
     ).toBe('1 L + 3 pcs');
     expect(formatTotal([])).toBeNull();
+  });
+});
+
+describe('lineMeta', () => {
+  it('names who added a row only when it is the partner', () => {
+    const [mine] = linesOf([onion('a', { addedBy: 'Vlad', addedById: 'me' })]);
+    const [theirs] = linesOf([
+      onion('a', { addedBy: 'Anna', addedById: 'partner' }),
+    ]);
+    expect(lineMeta(mine, 'me')).toBeNull();
+    expect(lineMeta(theirs, 'me')).toBe('added by Anna');
+  });
+
+  it('counts the times a kind was added', () => {
+    const [line] = linesOf([onion('a'), onion('b')]);
+    expect(lineMeta(line, 'me')).toBe('added 2 times');
+  });
+
+  it('says a queued add waits to send', () => {
+    const [line] = linesOf([
+      onion('local:c1', { clientId: 'c1', addedBy: null, addedById: 'me' }),
+    ]);
+    expect(lineMeta(line, 'me')).toBe('waiting to send');
+  });
+
+  it('shows nothing on a ticked line, whose chip names who ticked it', () => {
+    const [line] = linesOf([
+      onion('a', { checkedAt: 'x', checkedById: 'me', checkedBy: 'Vlad' }),
+    ]);
+    expect(lineMeta(line, 'me')).toBeNull();
   });
 });
 

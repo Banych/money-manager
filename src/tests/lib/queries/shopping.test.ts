@@ -129,6 +129,12 @@ describe('getShoppingList', () => {
 });
 
 describe('toShoppingListItemJson', () => {
+  it('sends who added the row by id, so the list can tell you from the partner', () => {
+    expect(toShoppingListItemJson(row({ addedById: 'user-2' })).addedById).toBe(
+      'user-2'
+    );
+  });
+
   it('sends the dish a row was added for', () => {
     expect(
       toShoppingListItemJson(
@@ -178,6 +184,7 @@ describe('toShoppingListItemJson', () => {
       note: null,
       recipe: null,
       addedBy: 'Vlad',
+      addedById: 'user-1',
       checkedAt: '2026-12-04T12:30:00.000Z',
       checkedBy: 'partner',
       checkedById: 'user-2',

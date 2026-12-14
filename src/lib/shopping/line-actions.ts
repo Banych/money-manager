@@ -144,3 +144,18 @@ export function lineTickTarget(
     checked: !line.checked,
   };
 }
+
+/** The question before a line of two or more rows goes from the list. */
+export function deleteLineQuestion(line: ShoppingListLine): {
+  title: string;
+  description: string;
+  action: string;
+} {
+  return {
+    title: `Remove ${line.kind.name} from the list (added ${line.items.length} times)?`,
+    description: line.dishes
+      ? `They are on the list for ${line.dishes}.`
+      : 'Each was added separately.',
+    action: 'Remove',
+  };
+}

@@ -30,6 +30,7 @@ const item = (
   note: null,
   recipe: null,
   addedBy: 'Vlad',
+  addedById: 'u-vlad',
   checkedAt: tickedBy ? '2026-12-06T10:00:00.000Z' : null,
   checkedBy: tickedBy === HER ? 'Olena' : tickedBy === ME ? 'Vlad' : null,
   checkedById: tickedBy,

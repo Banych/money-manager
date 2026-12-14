@@ -36,6 +36,8 @@ export interface ShoppingListItemJson {
   recipe: { id: string; name: string } | null;
   /** Who added it, as `authorName()` shows them. */
   addedBy: string | null;
+  /** Who added it, by id: the list names only the partner. */
+  addedById: string;
   checkedAt: string | null;
   checkedBy: string | null;
   checkedById: string | null;
@@ -72,6 +74,7 @@ export function toShoppingListItemJson(
     note: row.note,
     recipe: row.recipe ? { id: row.recipe.id, name: row.recipe.name } : null,
     addedBy: authorName(row.addedBy),
+    addedById: row.addedById,
     checkedAt: row.checkedAt?.toISOString() ?? null,
     checkedBy: authorName(row.checkedBy),
     checkedById: row.checkedById,
