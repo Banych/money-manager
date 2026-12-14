@@ -72,8 +72,10 @@ export default function WeekStrip({
     : { total: 0, bars: [] };
   const income = totals?.type === 'INCOME';
   const label = weekLabel(week, now, timeZone);
-  // Nothing this week: just the header, so the list starts higher up.
-  const empty = Boolean(totals) && !isError && weekIsEmpty(total, currency);
+  // Nothing this week: just the header, so the list starts higher up. Kept
+  // on a failed refresh (the stale answer still holds), so `currency` is
+  // set whenever this is false and there are totals.
+  const empty = Boolean(totals) && weekIsEmpty(total, currency);
 
   return (
     <section
@@ -157,7 +159,7 @@ export default function WeekStrip({
             {isError && !totals
               ? 'Not loaded'
               : empty
-                ? emptyWeekText(week, currentWeek, income)
+                ? emptyWeekText(week, currentWeek, income, isLoadingWeek)
                 : formatMoney(total, currency!)}
           </p>
           {currencies.length > 1 && (

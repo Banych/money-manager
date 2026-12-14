@@ -227,12 +227,18 @@ export function weekIsEmpty(total: number, currency: string | null): boolean {
   return currency === null || total <= 0;
 }
 
-/** The empty strip's line: "Nothing yet this week" until the week is over. */
+/**
+ * The empty strip's line: "Nothing yet this week" until the week is over.
+ * While another week loads the strip still holds this one's empty answer, so
+ * it says so rather than state a fact about the week on its way.
+ */
 export function emptyWeekText(
   week: string,
   currentWeek: string,
-  income: boolean
+  income: boolean,
+  loading = false
 ): string {
+  if (loading) return 'Loading…';
   if (week === currentWeek) {
     return income ? 'No income yet this week' : 'Nothing yet this week';
   }

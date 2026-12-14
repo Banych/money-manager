@@ -260,4 +260,29 @@ describe('empty days and weeks', () => {
     );
     expect(emptyWeekText('2026-12-07', '2026-12-14', true)).toBe('No income');
   });
+
+  it('says it is loading while another week is on its way', () => {
+    expect(emptyWeekText('2026-12-07', '2026-12-14', false, true)).toBe(
+      'Loading…'
+    );
+  });
+
+  it('marks today with nothing, never a day still to come', () => {
+    const wednesday = new Date('2026-12-02T11:00:00.000Z');
+    const { bars } = weekBars(
+      week([t('2026-11-30', 10, 'Transportation')]),
+      'EUR',
+      wednesday,
+      zone
+    );
+    expect(bars.map((b) => b.isEmptyPast)).toEqual([
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
 });
