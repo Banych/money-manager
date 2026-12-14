@@ -236,7 +236,7 @@ async function lastUnitPricesElsewhere(
   return result;
 }
 
-/** A trip still waiting for its receipt ("Receipts to enter"). */
+/** A trip still waiting for its receipt ("Prices to add"). */
 export interface PendingTripJson {
   id: string;
   createdAt: string;

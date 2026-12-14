@@ -85,7 +85,7 @@ export interface ReceiptExitPlan {
   /**
    * Whether to ask before leaving with items that do not add up: only when
    * nothing is left to save and every line has a price (a receipt left
-   * half-entered stays under "Receipts to enter" instead).
+   * half-entered stays under "Prices to add" instead).
    */
   confirmDifference: boolean;
 }
@@ -128,3 +128,7 @@ export const lineRemovedMessage = (kindName: string) => ({
   message: `Removed ${kindName} from the receipt.`,
   description: 'Anything from your list in it is back on the list.',
 });
+
+/** The waiting-receipts list's toggle: "Show all 10", then "Show fewer". */
+export const pendingTripsToggle = (showAll: boolean, count: number): string =>
+  showAll ? 'Show fewer' : `Show all ${count}`;
