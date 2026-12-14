@@ -164,20 +164,17 @@ export function EntrySkeleton() {
 }
 
 /**
- * An entry's edit page (`/transactions/[id]/edit`): the back button and
- * title, the six fields of `EditTransactionForm` (type, amount, account,
+ * An entry's edit page (`/transactions/[id]/edit`): the back arrow and the
+ * condensed title (`FormPageHeader`), the six fields of `EditTransactionForm` (type, amount, account,
  * description, category, date; the date holds the day and the time side by
  * side), then Cancel and Save.
  */
 export function EntryFormSkeleton() {
   return (
     <Loading frame="container mx-auto max-w-2xl px-4 py-8">
-      <div className="mb-4 flex items-center gap-4">
-        <Block className="size-8 shrink-0" />
-        <div className="flex flex-1 flex-col gap-1">
-          <Block className="h-7 w-48" />
-          <Block className="h-6 w-64 max-w-full" />
-        </div>
+      <div className="mb-4 flex items-center gap-2">
+        <Block className="size-11 shrink-0" />
+        <Block className="h-9 w-40" />
       </div>
       <div className="space-y-4">
         {ENTRY_FORM_CONTROLS.map((height, index) => (

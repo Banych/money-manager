@@ -20,7 +20,8 @@ import {
 
 interface InterceptedModalProps {
   title: string | (() => string);
-  description: string | (() => string);
+  /** Shown and read under the title; most modals have none (the redesign drops subtitles). */
+  description?: string | (() => string);
   children: ReactNode; // Previously used a render prop (function as children), but due to RSC limitations (functions can't cross the server/client boundary), a context-based pattern is now used.
   className?: string;
   onClose?: () => void;
@@ -66,9 +67,11 @@ function ModalErrorBoundary({ children, fallback }: ModalErrorBoundaryProps) {
   return <>{children}</>;
 }
 
-const InterceptedModalContext = createContext<{ onClose: () => void } | null>(
-  null
-);
+const InterceptedModalContext = createContext<{
+  onClose: () => void;
+  /** Replaces the dialog's title, as the "+" form's toggle does. */
+  setTitle: (title: string) => void;
+} | null>(null);
 
 export function useInterceptedModal() {
   return useContext(InterceptedModalContext);
@@ -83,6 +86,7 @@ export default function InterceptedModal({
   const router = useRouter();
   const [isMounted, setIsMounted] = useState(false);
   const [open, setOpen] = useState(true);
+  const [titleFromForm, setTitle] = useState<string | null>(null);
 
   useEffect(() => {
     setIsMounted(true);
@@ -108,7 +112,8 @@ export default function InterceptedModal({
     handleOpenChange(false);
   }, [handleOpenChange]);
 
-  const resolvedTitle = typeof title === 'function' ? title() : title;
+  const resolvedTitle =
+    titleFromForm ?? (typeof title === 'function' ? title() : title);
   const resolvedDescription =
     typeof description === 'function' ? description() : description;
 
@@ -126,16 +131,24 @@ export default function InterceptedModal({
             select is absolute, and with the box as its containing block it
             stuck out a few pixels on short screens, so the whole form could
             jiggle (issue 222). */}
-        <DialogContent bodyClassName="grid-rows-[auto_minmax(0,1fr)] overflow-hidden">
+        <DialogContent
+          bodyClassName="grid-rows-[auto_minmax(0,1fr)] overflow-hidden"
+          // No description: tell Radix so, rather than read the title twice.
+          {...(resolvedDescription ? {} : { 'aria-describedby': undefined })}
+        >
           <DialogHeader className="pb-4 text-left">
             <DialogTitle className="text-lg sm:text-xl">
               {resolvedTitle}
             </DialogTitle>
-            <DialogDescription className="text-sm sm:text-base">
-              {resolvedDescription}
-            </DialogDescription>
+            {resolvedDescription && (
+              <DialogDescription className="text-sm sm:text-base">
+                {resolvedDescription}
+              </DialogDescription>
+            )}
           </DialogHeader>
-          <InterceptedModalContext.Provider value={{ onClose: handleClose }}>
+          <InterceptedModalContext.Provider
+            value={{ onClose: handleClose, setTitle }}
+          >
             <div className="relative overflow-y-auto">{children}</div>
           </InterceptedModalContext.Provider>
         </DialogContent>
