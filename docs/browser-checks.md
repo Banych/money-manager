@@ -280,6 +280,30 @@ Slow 4G), cold-load each page:
 - [ ] Airplane mode, add an item on the list, then open Recipes: the List
       count already includes it.
 
+## Sign-in page accessibility (overnight, 2026-12-14)
+
+No sign-in needed, but it is a browser check owed with the others.
+
+- [x] Sign-in page accessibility (spec
+      `docs/superpowers/specs/2026-12-14-signin-a11y-design.md`): with
+      `yarn run build` and `yarn run start -- -p 3100`, take an
+      accessibility snapshot of `http://localhost:3100/auth/signin` on
+      `master` and on the branch. On `master` the "Continue with Google"
+      button is expected to hold an unnamed `img` (the Google logo, an svg
+      without `aria-hidden`); on the branch it holds none. In the prerendered page
+      (`page.request.get('/auth/signin')`, or a snapshot with JavaScript
+      off), "Loading..." is a `status`. Not run on 2026-12-14: the
+      Playwright MCP tools were absent in the cloud night.
+      Run 2026-12-18 (cloud, Playwright 1.64, `next start` with CI's
+      placeholder variables, branch `fix/signin-a11y` against master
+      `a14afb9`): master's button held `- img` and
+      `- text: Continue with Google`; the branch's is a bare
+      `button "Continue with Google"`, its svg
+      `aria-hidden="true" focusable="false"`. With JavaScript off master
+      showed `paragraph: Loading...`, the branch `status: Loading...`.
+      Screenshots at 390 px, light and dark, were pixel-identical between
+      the two.
+
 ## Cleanup
 
 - [ ] Delete the `Smoke` transactions, then set each `Smoke` account's
