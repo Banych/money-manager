@@ -4,6 +4,7 @@ import { getAuthSession } from '@/lib/auth';
 import { formatShort } from '@/lib/date';
 import { getProductCategories } from '@/lib/queries/shopping';
 import { getKindComparison } from '@/lib/queries/shopping-prices';
+import { getRequestTimeZone } from '@/lib/time-zone-server';
 import { filterByTag } from '@/lib/shopping/compare';
 import { firstParam } from '@/lib/shopping/search-params';
 import { kindAisle } from '@/lib/shopping/list-view';
@@ -36,9 +37,10 @@ export default async function KindPricesPage({
   if (!session?.user) redirect('/auth/signin');
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const tag = firstParam(query.tag);
-  const [comparison, categories] = await Promise.all([
+  const [comparison, categories, timeZone] = await Promise.all([
     getKindComparison(session.user.householdId, id),
     getProductCategories(session.user.householdId),
+    getRequestTimeZone(),
   ]);
   if (!comparison) notFound();
   const groups = filterByTag(comparison.groups, tag);
@@ -120,7 +122,7 @@ export default async function KindPricesPage({
                         {productLabel(row)}
                       </span>
                       <span className="text-sm text-muted-foreground">
-                        {row.shopName} · {formatShort(row.date)}
+                        {row.shopName} · {formatShort(row.date, timeZone)}
                         {row.tags.length > 0 && ` · ${row.tags.join(', ')}`}
                       </span>
                     </span>

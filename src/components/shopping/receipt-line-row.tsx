@@ -47,6 +47,8 @@ interface ReceiptLineRowProps {
   onDelete: () => void;
   /** What saving this row would send (null: nothing; 'invalid'), for Done. */
   onChangesChange: (changes: UpdateLineInput | null | 'invalid') => void;
+  /** The request's zone: the server and the browser print the same day. */
+  timeZone: string;
 }
 
 /**
@@ -62,6 +64,7 @@ export default function ReceiptLineRow({
   onSave,
   onDelete,
   onChangesChange,
+  timeZone,
 }: ReceiptLineRowProps) {
   const [draft, setDraft] = useState<LineDraft>(() => lineDraft(line));
   const [confirming, setConfirming] = useState(false);
@@ -107,7 +110,7 @@ export default function ReceiptLineRow({
                   line.lastElsewhere.unitPrice,
                   currency
                 )} at {line.lastElsewhere.shopName} (
-                {formatShort(line.lastElsewhere.date)})
+                {formatShort(line.lastElsewhere.date, timeZone)})
               </>
             )}
           </p>

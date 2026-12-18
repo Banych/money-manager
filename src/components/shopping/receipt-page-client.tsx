@@ -20,7 +20,7 @@ import {
   useUpdateLine,
 } from '@/hooks/useShoppingTrips';
 import { confirmOnce } from '@/lib/confirm-once';
-import { formatDateTime } from '@/lib/date';
+import { formatShortDateTime } from '@/lib/date';
 import { formatMoney } from '@/lib/format-money';
 import type { TripReceiptJson } from '@/lib/queries/shopping-trips';
 import { cn } from '@/lib/utils';
@@ -145,19 +145,19 @@ export default function ReceiptPageClient({
       <PageHeading className="mt-2">{receipt.shop.name}</PageHeading>
       <p className="text-sm text-muted-foreground">
         {receipt.payment
-          ? `${formatDateTime(receipt.payment.date, timeZone)} · paid ${money(receipt.payment.amount)} from ${receipt.payment.account.name}`
+          ? `${formatShortDateTime(receipt.payment.date, timeZone)} · paid ${money(receipt.payment.amount)} from ${receipt.payment.account.name}`
           : 'Payment deleted: prices are kept but not compared.'}
       </p>
       {receipt.payment && (
         <Link
           href={`/transactions/${receipt.payment.transactionId}`}
-          className="text-sm text-foreground underline underline-offset-4"
+          className="text-sm font-semibold text-link"
         >
           Open the expense
         </Link>
       )}
 
-      <ul className="mt-4 divide-y rounded-lg border bg-card">
+      <ul className="mt-4 divide-y rounded-2xl bg-card">
         {receipt.lines.map((line) => (
           <ReceiptLineRow
             key={line.id}
@@ -174,6 +174,7 @@ export default function ReceiptPageClient({
               deleteLine.mutate({ lineId: line.id, kindName: line.kind.name })
             }
             onChangesChange={(change) => reportChanges(line.id, change)}
+            timeZone={timeZone}
           />
         ))}
       </ul>
@@ -186,7 +187,7 @@ export default function ReceiptPageClient({
       </div>
 
       {receipt.totals && receipt.payment && (
-        <div className="mt-4 rounded-lg border bg-card p-3 text-sm">
+        <div className="mt-4 rounded-2xl bg-card p-3 text-sm">
           <div className="flex justify-between">
             <span>Items</span>
             <span>{money(receipt.totals.itemsTotal)}</span>

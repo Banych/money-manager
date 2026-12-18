@@ -10,15 +10,19 @@ This project standardizes all date and time handling using **dayjs** wrappers lo
 
 ## Utilities (`src/lib/date.ts`)
 
-| Helper                 | Purpose                                | Output Example     |
-| ---------------------- | -------------------------------------- | ------------------ |
-| `formatISO(date)`      | Canonical short date (storage/display) | `2025-08-15`       |
-| `formatDateTime(date)` | Human-readable timestamp               | `2025-08-15 13:45` |
-| `formatRelative(date)` | Relative description                   | `3 days ago`       |
-| `formatShort(date)`    | Compact UI label                       | `15 Aug`           |
-| `daysAgo(date)`        | Numeric diff (days)                    | `3`                |
+| Helper                                | Purpose                                 | Output Example  |
+| ------------------------------------- | --------------------------------------- | --------------- |
+| `formatISO(date)`                     | Canonical short date (storage/display)  | `2025-08-15`    |
+| `formatRelative(date)`                | Relative description                    | `3 days ago`    |
+| `formatShort(date, timeZone)`         | Compact UI label, in the zone           | `15 Aug`        |
+| `formatShortDateTime(date, timeZone)` | Day and time for a heading, in the zone | `15 Aug, 13:45` |
+| `daysAgo(date)`                       | Numeric diff (days)                     | `3`             |
 
-All helpers accept `Date | string | number`.
+All helpers accept `Date | string | number`. The two that take `timeZone`
+get the request's zone (`getRequestTimeZone()` on the server, passed down as
+a prop), so the server and the phone print the same day.
+`transactionWhen()` (`src/lib/transaction-view.ts`) and `dayLabel()`
+(`src/lib/time-zone.ts`) are the longer forms.
 
 ## Component-Level Helpers
 
@@ -35,13 +39,14 @@ All helpers accept `Date | string | number`.
 
 - Keep a form's date field as a full ISO timestamp (`date.toISOString()`), for
   the default value and on change. A string without an offset, such as
-  `formatDateTime()` output, is read in the server's timezone (UTC on Vercel):
+  `2025-08-15 13:45`, is read in the server's timezone (UTC on Vercel):
   "now" from UTC+2 was rejected as future and UTC−5 saved hours early.
 - The transaction validators reject a date without `Z` or an offset
   (`z.iso.datetime({ offset: true })`), so a form that regresses fails loudly.
 - The create validator allows a date up to 5 minutes past the server's clock
   (`FUTURE_DATE_TOLERANCE_MS`), for a phone clock that runs ahead.
-- Use `formatDateTime` for audit/detail pages (created/updated timestamps).
+- Pass the request's zone to every date a page prints; never format in the
+  process's zone (UTC on Vercel).
 - Use `formatRelative` in time-elapsed badges / feed contexts when desirable.
 - Keep raw timestamps (`Date` objects / ISO strings) in data layer & only format at the presentation layer.
 
@@ -79,8 +84,8 @@ Browser locale formatting caused SSR/CSR mismatches (e.g., `21.07.2025` vs `21/0
 ## Quick Reference
 
 ```
-import { formatISO, formatDateTime, formatRelative } from '@/lib/date';
+import { formatISO, formatShort, formatRelative } from '@/lib/date';
 formatISO('2025-08-15T10:30:00Z'); // 2025-08-15
-formatDateTime(Date.now()); // 2025-08-15 12:30
+formatShort(Date.now(), 'Europe/Lisbon'); // 15 Aug
 formatRelative(new Date(Date.now() - 3*86400000)); // 3 days ago
 ```
