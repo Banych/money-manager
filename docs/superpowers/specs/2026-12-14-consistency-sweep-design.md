@@ -269,3 +269,10 @@ These override anything above that says otherwise.
    "Confirms"). The row's trash button keeps its name `Delete <name>`
    (`e2e/shopping.spec.ts` finds it by that).
 5. **CLAUDE.md**: the sentence naming `PageHeading`'s users adds Spending.
+
+## Amendment (2026-12-18)
+
+The parked `formatShort()` zone (amendment 2 and "Out of scope") is
+fixed on the receipt-page branch: `formatShort()` takes the request's
+zone, and every shopping page passes it down. The receipt page's own
+leftovers from this sweep are fixed there too.

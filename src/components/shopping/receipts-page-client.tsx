@@ -14,8 +14,11 @@ import type { PendingTripJson } from '@/lib/queries/shopping-trips';
 export default function ReceiptsPageClient({
   initialTrips,
   tabSeed,
+  timeZone,
 }: {
   initialTrips: PendingTripJson[];
+  /** The request's zone: the server and the browser print the same day. */
+  timeZone: string;
   tabSeed: Omit<ShoppingTabSeed, 'trips'>;
 }) {
   usePendingTrips(initialTrips);
@@ -25,7 +28,10 @@ export default function ReceiptsPageClient({
         current="receipts"
         seed={{ ...tabSeed, trips: initialTrips }}
       />
-      <PendingTrips initialTrips={initialTrips} />
+      <PendingTrips
+        initialTrips={initialTrips}
+        timeZone={timeZone}
+      />
     </>
   );
 }

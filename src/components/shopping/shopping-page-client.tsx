@@ -57,6 +57,8 @@ interface ShoppingPageClientProps {
   initialItems: ShoppingListItemJson[];
   initialCategories: ProductCategoryJson[];
   initialPendingTrips: PendingTripJson[];
+  /** The request's zone: the server and the browser print the same day. */
+  timeZone: string;
 }
 
 /**
@@ -71,6 +73,7 @@ export default function ShoppingPageClient({
   initialItems,
   initialCategories,
   initialPendingTrips,
+  timeZone,
 }: ShoppingPageClientProps) {
   const [finishing, setFinishing] = useState(false);
   const { data: serverItems = [] } = useShoppingList(initialItems);
@@ -330,6 +333,7 @@ export default function ShoppingPageClient({
         open={finishing}
         onOpenChange={setFinishing}
         tickedCount={progress.mine}
+        timeZone={timeZone}
       />
 
       {groups.length === 0 ? (

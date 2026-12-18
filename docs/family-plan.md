@@ -22,7 +22,7 @@ stop.
 | Current tool         | Bank apps only, so there is no history to import.                                            |
 | Jobs, in order       | 1. Log spending fast. 2. Plan purchases and meals. 3. See balances. 4. Monthly report.       |
 | Plan purchases/meals | Shopping list plus recipes whose ingredients go onto the list. Built after the trial starts. |
-| First target         | Start the trial in about one month, around 2026-12-09 (started 2026-12-06).                  |
+| First target         | Start the trial around 2026-12-09 (started 2026-12-06, restarted from 2026-12-20).           |
 | Money type           | Move from `Float` to a decimal type, in the same migration as the household.                 |
 | Tests and CI         | A test runner and CI/CD clean-up come first, as step 0, before week 1.                       |
 
@@ -250,16 +250,15 @@ its pre-commit hook, and GitHub secret scanning, and keeps all of them.
   in on their own phones (the partner's is the iPhone) and logged 3
   transactions each. It found no problem not already fixed or parked.
 
-## Milestone 2: the trial (4 weeks, 2026-12-06 to 2027-01-02)
+## Milestone 2: the trial (4 weeks, 2026-12-20 to 2027-01-16)
 
-Started 2026-12-06 (Vlad's call that day), in Lisbon time: weeks 1–4 are
-Dec 6–12, Dec 13–19, Dec 20–26 and Dec 27 – Jan 2, each from midnight.
-Week 1 already holds entries that are not the habit: the Revolut import into
-`prod` (179 entries, logged on 2026-12-06) and, if logged that day, the
-dry run's test entries (3 per partner). The report flags Vlad's week 1 as a
-possible import, but not the dry run's few entries; read week 1 as passed
-for either partner only if a real entry was logged that week besides the
-import and the dry run's entries.
+Restarted from Sunday 2026-12-20 (Vlad's call on 2026-12-18), in Lisbon time:
+weeks 1–4 are Dec 20–26, Dec 27 – Jan 2, Jan 3–9 and Jan 10–16, each from
+midnight. The first start, 2026-12-06, slipped: by 2026-12-18 neither
+partner was logging regularly, so a run from that day could only fail
+(`docs/decisions/2026-12-18-restart-family-trial.md`). Entries logged before
+Dec 20 (the Revolut import, the dry run's) fall outside the weeks and do not
+count.
 
 - Both partners log for real. Fix what blocks logging first.
 - In parallel, build the shared shopping list, then recipes whose ingredients
@@ -272,7 +271,10 @@ import and the dry run's entries.
   or stop. Its first half and the figures for its second are one read-only
   command, run by Vlad in a terminal of their own with a `prod` connection
   string made for it (delete it afterwards):
-  `scripts/success-test.sh --start 2026-12-06 --tz Europe/Lisbon`.
+  `scripts/success-test.sh --start 2026-12-20 --tz Europe/Lisbon`, on
+  2027-01-17 or later (week 4 ends at 23:59 on Jan 16; an earlier run can
+  only print NOT FINISHED or FAIL, and the exit code is 0 either way, so
+  read the "Habit:" line).
   It prints entries logged per member in each 7-day week from that day
   (counted by when they were logged, so backdating does not count; a week of
   30 or more is flagged as a possible import, and fewer than two members

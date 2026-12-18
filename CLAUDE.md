@@ -10,7 +10,11 @@ tree). Session logs are in `docs/progress/`, dated decision records in
 The checks are `yarn validate` (lint, Prettier, `tsc`), `yarn test` and
 `yarn build`; `validate` chains `yarn lint`, `yarn format:check` and
 `yarn type-check`, which run on their own in parallel. `yarn test` is Vitest (`vitest.config.mts`, tests in
-`src/tests/**/*.test.ts`). Tests never touch a database:
+`src/tests/**/*.test.ts`; Vitest loads `.tsx` since 2026-12-14 through
+`oxc: { jsx: { runtime: 'automatic' } }` in `vitest.config.mts`, and a
+component's markup renders with `renderToStaticMarkup` from
+`react-dom/server`, as `src/tests/components/signin-states.test.ts`
+does). Tests never touch a database:
 `src/tests/setup.ts` points `DATABASE_URL` and `DIRECT_URL` at an unresolvable
 host before anything loads (in case Prisma's generated client reads `.env` on
 import, which would hand it `nonprod`, the database every preview shares: the
@@ -79,9 +83,10 @@ client (parked).
 `.env` is git-ignored and there is no `.env.example`; the variables are listed
 in `README.md`.
 
-End-to-end tests (`e2e/`, Playwright 1.64.0, pinned to the chromium build
-already in the phone's browser cache, revision 1248; elsewhere run `yarn
-playwright install chromium` once): `yarn seed:nonprod` if the seed kinds
+End-to-end tests (`e2e/`, Playwright 1.65.2, pinned exactly; it wants
+chromium revision 1255, so run `yarn playwright install chromium` once on
+each machine after a Playwright bump, the phone included, whose cache held
+1248 for 1.64): `yarn seed:nonprod` if the seed kinds
 may be missing, `yarn build`, then `yarn test:e2e`. It starts its own `next
 start` on port 3100 (never one already running there) with the variables of
 `.env` in the checkout, or of the file `E2E_ENV_FILE` names, and signs in by
@@ -148,8 +153,10 @@ seed:nonprod` is unchanged. The `overnight-money-manager` cloud image
 carries `postgresql-16` 16.15 (Ubuntu 24.04) with cluster `16/main` down
 at start, listening on loopback only once started, and Chromium revision
 1243 under `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers` while Playwright
-1.64 pins 1248: there run `E2E_CHROMIUM_PATH=/opt/pw-browsers/chromium
-yarn test:e2e:local` (the config's `launchOptions`; 2026-12-14). The
+pins another (1.65.2 pins 1255): there run `E2E_CHROMIUM_PATH=/opt/pw-browsers/chromium
+yarn test:e2e:local` (the config's `launchOptions`; 2026-12-14; on 1.65.2
+with 1243, 26 of 27 passed, the one failure the parked month-tap flake,
+2026-12-18). The
 script's `E2E_LOCAL_DB=1 …` prefix needs a POSIX shell (not Windows
 `cmd`).
 
@@ -359,12 +366,22 @@ Paths are relative to the repository root.
   `src/app/api/**/route.ts` calls `getAuthSession()` and returns 401 itself;
   server pages call it too. Signed out: `/accounts`, `/transactions`,
   `/transactions/[id]`, `/transfers/[id]/edit` and the edit pages and modals → `redirect('/auth/signin')`; `/dashboard` →
-  `redirect('/')`; `/accounts/[id]` → `notFound()`; `/accounts/new` and
-  `/transactions/new` (and their modals) have no check, their APIs 401.
+  `redirect('/')`; `/accounts/[id]` → `notFound()`; the full
+  `/transactions/new` page → the sign-in page with a `callbackUrl` back to
+  it (`signInReturningTo()`, `src/lib/callback-url.ts`), since the iPhone's
+  "Add expense" shortcut opens it in Safari, signed out the first time;
+  `/accounts/new` and the two modals have no check, their APIs 401.
   Home's page calls it once and passes data down.
 - A middleware would have to live in `src/middleware.ts` (a root
   `middleware.ts` is never compiled with `src/app`); see `docs/auth.md`.
   next-auth is on 4.24.15, the version the middleware needed first.
+- Sign-in states: `src/components/auth/signin-states.tsx` holds
+  `GoogleLogo()` (the button's "G", `aria-hidden`), `SignInLoading()` (also
+  the page's `Suspense` fallback) and `SignInRedirecting()`, whose text is
+  a `role="status"` paragraph with the spinner hidden. The sign-in page
+  (`src/app/auth/signin/page.tsx`) imports them; their test is
+  `src/tests/components/signin-states.test.ts`, and component tests can
+  live in `src/tests/components/`.
 
 **Data**
 
@@ -730,7 +747,10 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `getRecipe()`. Components in `src/components/recipes/` (the form and its
   ingredient row); every rule they apply (drafts, the request body, the
   same kind twice, blank rows, row moves, the filter) is a plain function in
-  `src/lib/recipes/recipe-form.ts`, since Vitest cannot render them. The
+  `src/lib/recipes/recipe-form.ts`, since Vitest has no DOM to run them in
+  (markup alone can be checked with `renderToStaticMarkup` in a `.test.ts`,
+  as `src/tests/components/signin-states.test.ts` does; interaction cannot:
+  no Testing Library). The
   kind picker's rules are `pickKind()` (`src/lib/shopping/kind-pick.ts`),
   shared with the list's add form. Requests in `src/lib/recipes/client.ts`
   (no offline queue, no time limit), mutations in `src/hooks/useRecipes.ts`.
@@ -958,13 +978,17 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `TimeZoneSync` rewrites the cookie to it: give Playwright's context a
   `timezoneId` to check another zone. The report's months are the
   phone's too (`parseMonth(param, now, zone)` over `monthRange()`). Dates a
-  server page renders through a client component go through
-  `formatDateTime(date, timeZone)` with the request's zone passed down as
-  a prop (the transaction details, `DateTimePicker`'s `timeZone`):
+  server page renders through a client component take the request's zone
+  passed down as a prop (`transactionWhen()`, `DateTimePicker`'s
+  `timeZone`, and in shopping `formatShort()` and `formatShortDateTime()`
+  in `src/lib/date.ts`, which require it):
   without it the server prints in its own zone and the browser in the
   phone's, and React fails hydration with error 418 (seen 2026-12-06 on
   the three transaction pages).
-- Installing: `src/app/manifest.ts` (standalone, starts at `/dashboard`),
+- Installing: `src/app/manifest.ts` (standalone, starts at `/dashboard`;
+  one Android long-press shortcut, "Add expense", to
+  `/transactions/new?type=EXPENSE`; the iPhone's Shortcuts-app stand-in and
+  why there is no widget are in `docs/phone-shortcuts.md`),
   icons drawn with `next/og` (`src/app/icon.tsx` → `/icon/192` and
   `/icon/512`, on first request and cached a year, unhashed;
   `src/app/apple-icon.tsx`, built ahead; the drawing is
@@ -974,8 +998,10 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `background_color` is the ground `#F4F5F7`). The layout's metadata sets
   no `icons`: an `icons` object
   replaces the file-based icons and drops the apple-touch-icon link (seen
-  2026-12-02 with `next start`). Vitest cannot load a JSX file (`icon.tsx`),
-  so shared values live in `src/lib/app-icon.ts`.
+  2026-12-02 with `next start`). Vitest loads `.tsx` since 2026-12-14
+  (`oxc.jsx.runtime: 'automatic'` in `vitest.config.mts`); `icon.tsx`'s
+  shared values stayed in `src/lib/app-icon.ts` (`icon.tsx` itself was not
+  tried: it imports `next/og`).
 - Loading: `loading.tsx` on `/dashboard`, `/transactions`, `/reports`,
   `/transactions/[id]` and its `edit`, drawing the shapes in
   `src/components/loading/page-skeletons.tsx`; `/transactions/new` keeps
@@ -1051,7 +1077,11 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   (`backLinkPlace()`: "Spending", "Accounts"…, the top bar's names), and
   the browser switches it to "Back" right after when there is a page to go
   back to (`backLinkLabel()` through `useSyncExternalStore`; a reload or a
-  tap from Home shows the place for about a frame). The count of saved changes is
+  tap from Home shows the place for about a frame). Forms' back arrow and
+  Cancel, `BackButton` (`src/components/back-button.tsx`), go back only
+  when `browserCanGoBack()`, else replace the page with `fallbackHref`
+  (`/dashboard`): a form opened from a home-screen shortcut has no page
+  behind it. The count of saved changes is
   `src/lib/change-count.ts`: `ChangeCounter` (root layout) adds every
   successful React Query mutation, on any page, and `flushShoppingQueue()`
   every change the offline queue sent (plain `fetch`es the mutation cache
