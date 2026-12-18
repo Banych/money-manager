@@ -190,7 +190,8 @@ elsewhere) and the server render were checked on `nonprod` from the phone
 - [ ] "Not on the list" adds a line.
 - [ ] "Undo trip" (only before any price): items back on the list,
       unticked; the toast says the expense stays.
-- [ ] "Prices to add" on the list links each pending trip.
+- [ ] "Prices to add" on the Receipts tab (`/shopping/trips`) links each
+      pending trip.
 - [ ] Landing page and sign-in page list the shopping list.
 
 ## Shopping prices (PR #122, merged 2026-12-04)
