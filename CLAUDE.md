@@ -359,8 +359,11 @@ Paths are relative to the repository root.
   `src/app/api/**/route.ts` calls `getAuthSession()` and returns 401 itself;
   server pages call it too. Signed out: `/accounts`, `/transactions`,
   `/transactions/[id]`, `/transfers/[id]/edit` and the edit pages and modals → `redirect('/auth/signin')`; `/dashboard` →
-  `redirect('/')`; `/accounts/[id]` → `notFound()`; `/accounts/new` and
-  `/transactions/new` (and their modals) have no check, their APIs 401.
+  `redirect('/')`; `/accounts/[id]` → `notFound()`; the full
+  `/transactions/new` page → the sign-in page with a `callbackUrl` back to
+  it (`signInReturningTo()`, `src/lib/callback-url.ts`), since the iPhone's
+  "Add expense" shortcut opens it in Safari, signed out the first time;
+  `/accounts/new` and the two modals have no check, their APIs 401.
   Home's page calls it once and passes data down.
 - A middleware would have to live in `src/middleware.ts` (a root
   `middleware.ts` is never compiled with `src/app`); see `docs/auth.md`.
@@ -965,7 +968,10 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   without it the server prints in its own zone and the browser in the
   phone's, and React fails hydration with error 418 (seen 2026-12-06 on
   the three transaction pages).
-- Installing: `src/app/manifest.ts` (standalone, starts at `/dashboard`),
+- Installing: `src/app/manifest.ts` (standalone, starts at `/dashboard`;
+  one Android long-press shortcut, "Add expense", to
+  `/transactions/new?type=EXPENSE`; the iPhone's Shortcuts-app stand-in and
+  why there is no widget are in `docs/phone-shortcuts.md`),
   icons drawn with `next/og` (`src/app/icon.tsx` → `/icon/192` and
   `/icon/512`, on first request and cached a year, unhashed;
   `src/app/apple-icon.tsx`, built ahead; the drawing is
@@ -1052,7 +1058,11 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   (`backLinkPlace()`: "Spending", "Accounts"…, the top bar's names), and
   the browser switches it to "Back" right after when there is a page to go
   back to (`backLinkLabel()` through `useSyncExternalStore`; a reload or a
-  tap from Home shows the place for about a frame). The count of saved changes is
+  tap from Home shows the place for about a frame). Forms' back arrow and
+  Cancel, `BackButton` (`src/components/back-button.tsx`), go back only
+  when `browserCanGoBack()`, else replace the page with `fallbackHref`
+  (`/dashboard`): a form opened from a home-screen shortcut has no page
+  behind it. The count of saved changes is
   `src/lib/change-count.ts`: `ChangeCounter` (root layout) adds every
   successful React Query mutation, on any page, and `flushShoppingQueue()`
   every change the offline queue sent (plain `fetch`es the mutation cache

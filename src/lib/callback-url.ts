@@ -32,3 +32,11 @@ export function toSafeCallbackPath(
   const pathname = url.pathname.replace(/^\/+/, '/');
   return `${pathname}${url.search}${url.hash}`;
 }
+
+/**
+ * The sign-in page, sent back to `path` afterwards (a same-origin path; the
+ * sign-in page checks it again with `toSafeCallbackPath()`).
+ */
+export function signInReturningTo(path: string): string {
+  return `/auth/signin?${new URLSearchParams({ callbackUrl: path })}`;
+}
