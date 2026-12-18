@@ -15,8 +15,11 @@ export const PENDING_TRIPS_SHOWN = 5;
 /** "Prices to add": trips with at least one unpriced line. */
 export default function PendingTrips({
   initialTrips,
+  timeZone,
 }: {
   initialTrips: PendingTripJson[];
+  /** The request's zone: the server and the browser print the same day. */
+  timeZone: string;
 }) {
   const { data: trips = [] } = usePendingTrips(initialTrips);
   const [showAll, setShowAll] = useState(false);
@@ -54,7 +57,7 @@ export default function PendingTrips({
                   {trip.shopName}
                 </span>
                 <span className="text-sm text-muted-foreground">
-                  {formatShort(trip.createdAt)} · {trip.lineCount}{' '}
+                  {formatShort(trip.createdAt, timeZone)} · {trip.lineCount}{' '}
                   {trip.lineCount === 1 ? 'item' : 'items'}
                 </span>
               </span>

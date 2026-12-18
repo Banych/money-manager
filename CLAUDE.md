@@ -958,9 +958,10 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `TimeZoneSync` rewrites the cookie to it: give Playwright's context a
   `timezoneId` to check another zone. The report's months are the
   phone's too (`parseMonth(param, now, zone)` over `monthRange()`). Dates a
-  server page renders through a client component go through
-  `formatDateTime(date, timeZone)` with the request's zone passed down as
-  a prop (the transaction details, `DateTimePicker`'s `timeZone`):
+  server page renders through a client component take the request's zone
+  passed down as a prop (`transactionWhen()`, `DateTimePicker`'s
+  `timeZone`, and in shopping `formatShort()` and `formatShortDateTime()`
+  in `src/lib/date.ts`, which require it):
   without it the server prints in its own zone and the browser in the
   phone's, and React fails hydration with error 418 (seen 2026-12-06 on
   the three transaction pages).

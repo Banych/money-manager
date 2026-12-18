@@ -50,6 +50,8 @@ interface FinishTripDialogProps {
   onOpenChange: (open: boolean) => void;
   /** How many of the user's own ticked items the trip will take. */
   tickedCount: number;
+  /** The request's zone: the server and the browser print the same day. */
+  timeZone: string;
 }
 
 type Mode = 'attach' | 'log';
@@ -64,6 +66,7 @@ export default function FinishTripDialog({
   open,
   onOpenChange,
   tickedCount,
+  timeZone,
 }: FinishTripDialogProps) {
   const router = useRouter();
   const [shopText, setShopText] = useState('');
@@ -332,7 +335,7 @@ export default function FinishTripDialog({
                       {expense.description && ` · ${expense.description}`}
                     </span>
                     <span className="text-muted-foreground">
-                      {formatShort(expense.date)}
+                      {formatShort(expense.date, timeZone)}
                       {expense.author && ` · ${expense.author}`}
                     </span>
                   </button>

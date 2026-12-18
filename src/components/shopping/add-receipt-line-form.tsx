@@ -120,7 +120,7 @@ export default function AddReceiptLineForm({
     <form
       onSubmit={submit}
       aria-label="Add a line"
-      className="space-y-2 rounded-lg border bg-card p-3"
+      className="space-y-2 rounded-2xl bg-card p-3"
     >
       <p className="text-sm font-medium text-foreground">Not on the list</p>
       <Input
@@ -264,7 +264,7 @@ export default function AddReceiptLineForm({
         />
         <Button
           type="submit"
-          className="h-11 shrink-0"
+          className="h-11 shrink-0 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
           disabled={!canAdd}
           aria-label="Add line"
         >

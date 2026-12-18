@@ -4,6 +4,7 @@ import { getAuthSession } from '@/lib/auth';
 import { authorName } from '@/lib/author';
 import { getProductCategories, getShoppingList } from '@/lib/queries/shopping';
 import { getPendingTrips } from '@/lib/queries/shopping-trips';
+import { getRequestTimeZone } from '@/lib/time-zone-server';
 import { redirect } from 'next/navigation';
 
 export const metadata: Metadata = {
@@ -16,10 +17,11 @@ export default async function ShoppingPage() {
     redirect('/auth/signin');
   }
 
-  const [items, categories, pendingTrips] = await Promise.all([
+  const [items, categories, pendingTrips, timeZone] = await Promise.all([
     getShoppingList(session.user.householdId),
     getProductCategories(session.user.householdId),
     getPendingTrips(session.user.householdId),
+    getRequestTimeZone(),
   ]);
 
   return (
@@ -32,6 +34,7 @@ export default async function ShoppingPage() {
       initialItems={items}
       initialCategories={categories}
       initialPendingTrips={pendingTrips}
+      timeZone={timeZone}
     />
   );
 }
