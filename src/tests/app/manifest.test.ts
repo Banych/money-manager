@@ -29,4 +29,20 @@ describe('web app manifest', () => {
     }
     expect(icons.some((icon) => icon.purpose === 'maskable')).toBe(true);
   });
+
+  it('offers an Add expense shortcut that opens the add form as an expense', () => {
+    const shortcuts = manifest().shortcuts ?? [];
+    expect(shortcuts).toHaveLength(1);
+    const [shortcut] = shortcuts;
+    expect(shortcut.name).toBe('Add expense');
+    expect(shortcut.url).toBe('/transactions/new?type=EXPENSE');
+    // Inside the manifest's scope, or Chrome drops it.
+    expect(shortcut.url.startsWith(manifest().scope ?? '/')).toBe(true);
+    // Chrome on Android shows a shortcut's own icon; each one is served.
+    const served = APP_ICON_SIZES.map((size) => `/icon/${size}`);
+    for (const icon of shortcut.icons ?? []) {
+      expect(served).toContain(icon.src);
+    }
+    expect(shortcut.icons?.length).toBeGreaterThan(0);
+  });
 });

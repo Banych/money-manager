@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { browserCanGoBack } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -8,15 +9,22 @@ import { ComponentProps, ReactNode } from 'react';
 
 type BackButtonProps = ComponentProps<typeof Button> & {
   label?: ReactNode;
+  /**
+   * Where to go when there is no page to go back to: a form opened straight
+   * from outside the app (the home-screen "Add expense" shortcut) has none,
+   * and `router.back()` would do nothing.
+   */
+  fallbackHref?: string;
 };
 
 const BackButton = ({
   label,
+  fallbackHref = '/dashboard',
   className,
   variant,
   ...props
 }: BackButtonProps) => {
-  const { back } = useRouter();
+  const router = useRouter();
 
   return (
     <Button
@@ -31,7 +39,9 @@ const BackButton = ({
         label ? 'h-8 w-auto' : 'size-11',
         className
       )}
-      onClick={back}
+      onClick={() =>
+        browserCanGoBack() ? router.back() : router.replace(fallbackHref)
+      }
     >
       <ArrowLeft className="h-4 w-4" />
       {label}
