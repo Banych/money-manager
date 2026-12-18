@@ -284,7 +284,7 @@ Slow 4G), cold-load each page:
 
 No sign-in needed, but it is a browser check owed with the others.
 
-- [ ] Sign-in page accessibility (branch `claude/night2-signin-a11y`, spec
+- [x] Sign-in page accessibility (spec
       `docs/superpowers/specs/2026-12-14-signin-a11y-design.md`): with
       `yarn run build` and `yarn run start -- -p 3100`, take an
       accessibility snapshot of `http://localhost:3100/auth/signin` on
@@ -294,6 +294,15 @@ No sign-in needed, but it is a browser check owed with the others.
       (`page.request.get('/auth/signin')`, or a snapshot with JavaScript
       off), "Loading..." is a `status`. Not run on 2026-12-14: the
       Playwright MCP tools were absent in the cloud night.
+      Run 2026-12-18 (cloud, Playwright 1.64, `next start` with CI's
+      placeholder variables, branch `fix/signin-a11y` against master
+      `a14afb9`): master's button held `- img` and
+      `- text: Continue with Google`; the branch's is a bare
+      `button "Continue with Google"`, its svg
+      `aria-hidden="true" focusable="false"`. With JavaScript off master
+      showed `paragraph: Loading...`, the branch `status: Loading...`.
+      Screenshots at 390 px, light and dark, were pixel-identical between
+      the two.
 
 ## Cleanup
 
