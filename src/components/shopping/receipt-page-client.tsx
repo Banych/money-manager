@@ -151,7 +151,7 @@ export default function ReceiptPageClient({
       {receipt.payment && (
         <Link
           href={`/transactions/${receipt.payment.transactionId}`}
-          className="text-sm font-semibold text-link"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-link"
         >
           Open the expense
         </Link>

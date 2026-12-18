@@ -192,6 +192,14 @@ elsewhere) and the server render were checked on `nonprod` from the phone
       unticked; the toast says the expense stays.
 - [ ] "Prices to add" on the Receipts tab (`/shopping/trips`) links each
       pending trip.
+- [ ] Receipt page look (2026-12-18 fix): no outer border on the lines,
+      the "Not on the list" form or the totals; the disabled add button is
+      grey; "Open the expense" is in the link colour; the heading's date
+      reads like "14 Dec, 18:59".
+- [ ] Near midnight: with the phone (or Playwright's `timezoneId`) in
+      `Europe/Warsaw` and a trip finished between 23:00 and 24:00 UTC, the
+      Receipts list and the receipt page show the same day as the phone,
+      with no error 418 in the console.
 - [ ] Landing page and sign-in page list the shopping list.
 
 ## Shopping prices (PR #122, merged 2026-12-04)

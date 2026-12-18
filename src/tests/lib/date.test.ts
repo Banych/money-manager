@@ -16,10 +16,14 @@ describe('formatShort', () => {
     expect(formatShort(lateEvening, 'America/New_York')).toBe('14 Dec');
   });
 
-  it('takes a Date as well as a string', () =>
+  it('takes a Date or a millisecond count as well as a string', () => {
     expect(formatShort(new Date('2026-01-01T00:30:00Z'), 'Asia/Tokyo')).toBe(
       '1 Jan'
-    ));
+    );
+    expect(formatShort(Date.UTC(2026, 11, 31, 23, 30), 'Asia/Tokyo')).toBe(
+      '1 Jan'
+    );
+  });
 });
 
 describe('formatShortDateTime', () => {
@@ -31,4 +35,9 @@ describe('formatShortDateTime', () => {
       '15 Dec, 00:30'
     );
   });
+
+  it('prints across a clock change in the zone', () =>
+    expect(formatShortDateTime('2026-03-29T01:30:00Z', 'Europe/Berlin')).toBe(
+      '29 Mar, 03:30'
+    ));
 });

@@ -1,6 +1,6 @@
 # Date & Time Formatting Standard
 
-This project standardizes all date and time handling using **dayjs** wrappers located in `src/lib/date.ts`.
+Date and time display goes through `src/lib/date.ts` and `src/lib/time-zone.ts`. The helpers that take a zone are plain `Intl` (through `calendarDate()` and `wallTime()`); `formatISO`, `formatRelative` and `daysAgo` are dayjs in the process's zone, so they are not safe in a client component the server renders too.
 
 ## Goals
 
@@ -71,7 +71,6 @@ Browser locale formatting caused SSR/CSR mismatches (e.g., `21.07.2025` vs `21/0
 
 ## Future Enhancements
 
-- Add user timezone preference & set default via `dayjs.tz.setDefault(...)`.
 - Add `formatMonthYear` helper for monthly summaries.
 - Introduce i18n layer (e.g., `next-intl`) and map helper output to localized strings.
 - Add unit tests around relative boundary conditions (0,1,6,7,30 days).
