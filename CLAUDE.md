@@ -83,9 +83,10 @@ client (parked).
 `.env` is git-ignored and there is no `.env.example`; the variables are listed
 in `README.md`.
 
-End-to-end tests (`e2e/`, Playwright 1.64.0, pinned to the chromium build
-already in the phone's browser cache, revision 1248; elsewhere run `yarn
-playwright install chromium` once): `yarn seed:nonprod` if the seed kinds
+End-to-end tests (`e2e/`, Playwright 1.65.2, pinned exactly; it wants
+chromium revision 1255, so run `yarn playwright install chromium` once on
+each machine after a Playwright bump, the phone included, whose cache held
+1248 for 1.64): `yarn seed:nonprod` if the seed kinds
 may be missing, `yarn build`, then `yarn test:e2e`. It starts its own `next
 start` on port 3100 (never one already running there) with the variables of
 `.env` in the checkout, or of the file `E2E_ENV_FILE` names, and signs in by
@@ -152,8 +153,10 @@ seed:nonprod` is unchanged. The `overnight-money-manager` cloud image
 carries `postgresql-16` 16.15 (Ubuntu 24.04) with cluster `16/main` down
 at start, listening on loopback only once started, and Chromium revision
 1243 under `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers` while Playwright
-1.64 pins 1248: there run `E2E_CHROMIUM_PATH=/opt/pw-browsers/chromium
-yarn test:e2e:local` (the config's `launchOptions`; 2026-12-14). The
+pins another (1.65.2 pins 1255): there run `E2E_CHROMIUM_PATH=/opt/pw-browsers/chromium
+yarn test:e2e:local` (the config's `launchOptions`; 2026-12-14; on 1.65.2
+with 1243, 26 of 27 passed, the one failure the parked month-tap flake,
+2026-12-18). The
 script's `E2E_LOCAL_DB=1 …` prefix needs a POSIX shell (not Windows
 `cmd`).
 
