@@ -21,11 +21,7 @@ export default function ShoppingCard({
         <span className="block font-bold">{title}</span>
         {detail && <span className="block truncate text-sm">{detail}</span>}
       </span>
-      {count > 0 && (
-        <span className="text-4xl font-extrabold [font-stretch:75%]">
-          {count}
-        </span>
-      )}
+      {count > 0 && <span className="text-4xl font-display">{count}</span>}
     </Link>
   );
 }

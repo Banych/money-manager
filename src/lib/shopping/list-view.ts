@@ -152,6 +152,25 @@ export function groupShoppingList(
 }
 
 /**
+ * The small text under an unticked line: how many times its kind was
+ * added, that its one row waits to send, or who added it when that is the
+ * partner. Null on a ticked line (its chip names who ticked it) and on a
+ * row of your own.
+ */
+export function lineMeta(
+  line: ShoppingListLine,
+  userId: string
+): string | null {
+  if (line.checked) return null;
+  if (line.items.length > 1) return `added ${line.items.length} times`;
+  const [only] = line.items;
+  if (isLocal(only)) return 'waiting to send';
+  return only.addedBy && only.addedById !== userId
+    ? `added by ${only.addedBy}`
+    : null;
+}
+
+/**
  * A kind's aisle for its dot: its category's name and colour, or "Other
  * items" when it has none or the id is not among the household's categories.
  */

@@ -460,6 +460,7 @@ export function applyQueueToList(
           note: change.input.note ?? null,
           recipe: null,
           addedBy: null,
+          addedById: user.id,
           checkedAt: null,
           checkedBy: null,
           checkedById: null,

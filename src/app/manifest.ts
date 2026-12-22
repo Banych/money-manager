@@ -29,5 +29,17 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: 'maskable',
       },
     ],
+    // Android lists these when the installed app's icon is long-pressed
+    // (iOS has no such menu: docs/phone-shortcuts.md). Chrome reads the
+    // manifest again only now and then, so an installed app may need a
+    // reinstall to show a new one.
+    shortcuts: [
+      {
+        name: 'Add expense',
+        short_name: 'Add expense',
+        url: '/transactions/new?type=EXPENSE',
+        icons: [{ src: '/icon/192', sizes: '192x192', type: 'image/png' }],
+      },
+    ],
   };
 }

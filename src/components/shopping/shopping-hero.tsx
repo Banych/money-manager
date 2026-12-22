@@ -75,7 +75,7 @@ export default function ShoppingHero({
         className="-mx-4 -mt-6 mb-4 rounded-b-3xl bg-primary px-5 pt-4 pb-4 text-primary-foreground md:mx-0 md:mt-0 md:rounded-3xl"
       >
         <p className="text-sm font-medium">In the shop</p>
-        <p className="mt-1 text-5xl leading-tight font-extrabold [font-stretch:75%]">
+        <p className="mt-1 text-5xl leading-tight font-display">
           {done} of {total}
         </p>
         <div className="mt-3">{bar}</div>

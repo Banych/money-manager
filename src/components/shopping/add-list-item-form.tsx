@@ -164,7 +164,7 @@ export default function AddListItemForm({
   return (
     <form
       onSubmit={submit}
-      className="space-y-3 rounded-2xl border bg-card p-3"
+      className="space-y-3 rounded-2xl bg-card p-3"
       aria-label="Add to the list"
     >
       <div className="flex gap-2">
@@ -189,7 +189,10 @@ export default function AddListItemForm({
         <Button
           type="submit"
           disabled={!canSubmit}
-          className={cn(controlClass, 'shrink-0')}
+          className={cn(
+            controlClass,
+            'shrink-0 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100'
+          )}
           aria-label="Add"
         >
           {isPending ? (

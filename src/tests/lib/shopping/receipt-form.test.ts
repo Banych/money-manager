@@ -4,9 +4,17 @@ import {
   removeLineQuestion,
   lineChanges,
   lineDraft,
+  pendingTripsToggle,
   planReceiptExit,
 } from '@/lib/shopping/receipt-form';
 import { describe, expect, it } from 'vitest';
+
+describe('pendingTripsToggle', () => {
+  it('offers every waiting receipt by count, then fewer', () => {
+    expect(pendingTripsToggle(false, 10)).toBe('Show all 10');
+    expect(pendingTripsToggle(true, 10)).toBe('Show fewer');
+  });
+});
 
 const line: ReceiptLineJson = {
   id: 'l1',

@@ -18,6 +18,7 @@ import {
   ENTRY_NOT_KEPT_MESSAGE,
   entryClientId,
   entryQueuedMessage,
+  entrySubmitLabel,
   isRepeatTap,
 } from '@/lib/transaction-entry';
 import { editTransactionValidator } from '@/lib/validators/transaction.validator';
@@ -380,5 +381,12 @@ describe('isRepeatTap', () => {
   it('takes other values at once, and anything with no entry done yet', () => {
     expect(isRepeatTap(last, 'v2', 1_100)).toBe(false);
     expect(isRepeatTap(null, 'v1', 1_100)).toBe(false);
+  });
+});
+
+describe('entrySubmitLabel', () => {
+  it('says what the button saves, in sentence case', () => {
+    expect(entrySubmitLabel(TransactionType.EXPENSE)).toBe('Save expense');
+    expect(entrySubmitLabel(TransactionType.INCOME)).toBe('Save income');
   });
 });

@@ -1,5 +1,6 @@
 import type { ShoppingListItemJson } from '@/lib/queries/shopping';
 import {
+  deleteLineQuestion,
   deleteLineRows,
   lineTickIds,
   lineTickLabel,
@@ -272,6 +273,7 @@ const row = (id: string, checkedById: string | null): ShoppingListItemJson => ({
   note: null,
   recipe: null,
   addedBy: 'Vlad',
+  addedById: 'u-vlad',
   checkedAt: checkedById ? '2026-12-04T11:00:00.000Z' : null,
   checkedBy: null,
   checkedById,
@@ -348,6 +350,26 @@ describe('lineTickLabel', () => {
     ).toBe('Onions, ticked by Anna');
     expect(lineTickLabel(line([row('a', 'partner')]), 'me')).toBe(
       'Onions, ticked by your partner'
+    );
+  });
+});
+
+describe('deleteLineQuestion', () => {
+  it('asks to remove the kind and says how many times it was added', () => {
+    expect(deleteLineQuestion(line([row('a', null), row('b', null)]))).toEqual({
+      title: 'Remove Onions from the list (added 2 times)?',
+      description: 'Each was added separately.',
+      action: 'Remove',
+    });
+  });
+
+  it('names the dishes the rows were added for', () => {
+    const withDishes = {
+      ...line([row('a', null), row('b', null)]),
+      dishes: 'Curry, Dal',
+    };
+    expect(deleteLineQuestion(withDishes).description).toBe(
+      'They are on the list for Curry, Dal.'
     );
   });
 });
