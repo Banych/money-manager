@@ -7,6 +7,19 @@ session on Banych/money-manager. Config commit
 read 9.6 h, 197 bounces, 8.07 USD (about 17 USD spent). The list was done
 after about 26 minutes; `next` found no further item.
 
+## After the night (added 2026-12-22)
+
+The rest of this report is as the night wrote it. Since then:
+
+- PR 244 was merged on 2026-12-14 at head `f9219b2`, after the browser
+  check (Pixel 7, light and dark) and the end-to-end suite had run: 23
+  passed, 1 failed. The failure, the month-tap test, fails on master too
+  and is in `docs/parking-lot.md`.
+- The parked `formatShort()` time-zone row was fixed by PR 257, merged on
+  2026-12-18.
+- The empty memory diff was dropped from the branch: there was nothing to
+  import.
+
 ## Decisions waiting for you
 
 - **Self-approved spec**: `docs/superpowers/specs/2026-12-14-consistency-sweep-design.md`
