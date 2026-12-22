@@ -5,6 +5,19 @@ Night `20261214-100021-69293faf`, one cloud session, config
 item, milestone none, caps 10 hours / 200 bounces / $15. It ran from
 10:00 to about 10:26 UTC.
 
+## After the night (added 2026-12-22)
+
+The rest of this report is as the night wrote it. Since then:
+
+- PR 233 was closed on 2026-12-18 and replaced by PR 260, the same commits
+  on the then current master, merged that day. The owed browser check ran
+  there and is ticked in `docs/browser-checks.md`.
+- This file was `docs/progress/2026-12-14-overnight.md` on the night's
+  branch. Another night's report took that name on master, so it was
+  renamed.
+- The empty memory diff was dropped from the branch: there was nothing to
+  import.
+
 ## Decisions waiting for you
 
 1. **The sign-in item is parked, not done: the Playwright tools were
