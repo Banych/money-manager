@@ -38,9 +38,7 @@ export default async function RecipePage({
         Serves {recipe.servings}
       </p>
 
-      <h2 className="mb-2 text-sm font-semibold tracking-wide text-muted-foreground uppercase">
-        Ingredients
-      </h2>
+      <h2 className="mb-2 text-sm font-bold">Ingredients</h2>
       <ul className="mb-6 divide-y rounded-lg border bg-card">
         {recipe.ingredients.map((item) => {
           const amount = formatQuantity(item.quantity, item.unit);
@@ -67,9 +65,7 @@ export default async function RecipePage({
 
       {recipe.method && (
         <>
-          <h2 className="mb-2 text-sm font-semibold tracking-wide text-muted-foreground uppercase">
-            Method
-          </h2>
+          <h2 className="mb-2 text-sm font-bold">Method</h2>
           <p className="mb-6 whitespace-pre-wrap text-foreground">
             {recipe.method}
           </p>

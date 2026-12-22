@@ -137,7 +137,7 @@ export default function EditTransferForm({
           className="min-h-11 flex-1"
           disabled={isPending}
         >
-          {isPending ? 'Saving...' : 'Save'}
+          {isPending ? 'Saving...' : 'Save changes'}
         </Button>
       </div>
     </form>

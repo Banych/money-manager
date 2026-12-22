@@ -9,6 +9,9 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  // tsconfig's `"jsx": "preserve"` is for Next; without this, a test that
+  // imports a .tsx component fails to parse (Vite 8 transforms with oxc).
+  oxc: { jsx: { runtime: 'automatic' } },
   test: {
     environment: 'node',
     include: ['src/tests/**/*.test.ts'],

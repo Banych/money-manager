@@ -76,7 +76,6 @@ export default async function TransactionPage({ params }: Props) {
         <RefreshOnChange page={`/transactions/${id}`} />
         <div className={column}>
           <BackLink
-            label="Back"
             href="/transactions"
             back
           />
@@ -94,14 +93,11 @@ export default async function TransactionPage({ params }: Props) {
       <div className={frame}>
         <div className={column}>
           <BackLink
-            label="Back"
             href="/transactions"
             back
           />
           <div className={card}>
-            <h1 className="text-2xl font-extrabold [font-stretch:75%]">
-              Entry not found
-            </h1>
+            <h1 className="text-2xl font-display">Entry not found</h1>
             <p className="mt-2 text-muted-foreground">
               It may have been deleted, or it belongs to another household.
             </p>
@@ -126,7 +122,6 @@ export default async function TransactionPage({ params }: Props) {
       <RefreshOnChange page={`/transactions/${transaction.id}`} />
       <div className={column}>
         <BackLink
-          label="Back"
           href="/transactions"
           back
         />
@@ -141,13 +136,13 @@ export default async function TransactionPage({ params }: Props) {
               {transaction.category || 'No category'}
             </span>
           </div>
-          <h1 className="text-2xl font-extrabold break-words [font-stretch:75%]">
+          <h1 className="text-2xl font-display break-words">
             {entryTitle(transaction)}
           </h1>
           <p className="flex items-baseline gap-2">
             <span
               className={cn(
-                'text-5xl font-extrabold [font-stretch:75%]',
+                'text-5xl font-display',
                 income ? 'text-income' : 'text-foreground'
               )}
             >
@@ -186,7 +181,8 @@ export default async function TransactionPage({ params }: Props) {
           {author && <Fact label="Logged by">{author}</Fact>}
         </dl>
 
-        <div className="flex flex-col gap-3 pt-2">
+        {/* Edit is the page's one strong action; delete sits apart, quiet. */}
+        <div className="flex flex-col gap-6 pt-2">
           <Button
             asChild
             className="min-h-11 w-full"
@@ -195,7 +191,10 @@ export default async function TransactionPage({ params }: Props) {
           </Button>
           <DeleteTransactionButton
             transactionId={transaction.id}
-            className="min-h-11 w-full"
+            amount={moneyToNumber(transaction.amount)}
+            currency={transaction.account.currency}
+            type={transaction.type}
+            accountName={transaction.account.name}
           />
         </div>
       </div>

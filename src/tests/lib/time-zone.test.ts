@@ -1,5 +1,6 @@
 import {
   addDays,
+  dayLabel,
   dayRange,
   isCalendarDay,
   localDay,
@@ -96,6 +97,19 @@ describe('localDay', () => {
     expect(localDay(new Date('2026-01-05T00:00:00.000Z'), 'UTC')).toBe(
       '2026-01-05'
     );
+  });
+});
+
+describe('dayLabel', () => {
+  it("names the zone's calendar day as 14 Dec 2026", () => {
+    expect(dayLabel(new Date('2026-12-14T10:00:00Z'), 'UTC')).toBe(
+      '14 Dec 2026'
+    );
+    // 23:30 UTC on 30 September is already 1 October in Berlin, and
+    // September stays three letters (en-GB says "Sept").
+    const late = new Date('2026-09-30T23:30:00Z');
+    expect(dayLabel(late, 'UTC')).toBe('30 Sep 2026');
+    expect(dayLabel(late, 'Europe/Berlin')).toBe('1 Oct 2026');
   });
 });
 

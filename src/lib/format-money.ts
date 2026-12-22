@@ -10,6 +10,11 @@ const NUMBER = new Intl.NumberFormat('en-US', {
 /** The minus sign on money: U+2212 MINUS SIGN, never a hyphen. */
 export const MINUS = '−';
 
+/** The sign shown before an amount: "€", or the code itself ("UAH"). */
+export function currencySymbol(currency: string): string {
+  return SYMBOLS[currency] ?? currency;
+}
+
 const magnitude = (amount: number, currency: string) =>
   `${SYMBOLS[currency] ?? `${currency} `}${NUMBER.format(Math.abs(amount))}`;
 

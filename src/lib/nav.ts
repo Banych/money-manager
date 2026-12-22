@@ -58,7 +58,11 @@ export function canGoBack(state: {
   return state.navigationCanGoBack ?? state.historyLength > 1;
 }
 
-/** {@link canGoBack} for the browser this runs in; call it in an event handler. */
+/**
+ * {@link canGoBack} for the browser this runs in. Client only (the server
+ * has no `window`): read it in an event handler, or as a client-only
+ * `useSyncExternalStore` snapshot.
+ */
 export function browserCanGoBack(): boolean {
   const navigation = (window as { navigation?: { canGoBack?: boolean } })
     .navigation;
@@ -66,4 +70,43 @@ export function browserCanGoBack(): boolean {
     navigationCanGoBack: navigation?.canGoBack,
     historyLength: window.history.length,
   });
+}
+
+/** The place a back link's target is called in the top bar, else "Back". */
+export function backLinkPlace(href: string): string {
+  return DESKTOP_LINKS.find((link) => link.href === href)?.label ?? 'Back';
+}
+
+/**
+ * A back link's text: "Back" when it will return to the previous page,
+ * else the place it goes to ("Spending" for `/transactions`).
+ */
+export function backLinkLabel(href: string, canGoBack: boolean): string {
+  return canGoBack ? 'Back' : backLinkPlace(href);
+}
+
+/**
+ * The profile menu button's name: the avatar alone says nothing to a screen
+ * reader (the photo's alt is only the name). Falls back to the email, then to
+ * "Account menu" alone.
+ */
+export function accountMenuLabel(user: {
+  name?: string | null;
+  email?: string | null;
+}): string {
+  const who = user.name?.trim() || user.email?.trim();
+  return who ? `Account menu, ${who}` : 'Account menu';
+}
+
+/**
+ * How a jump on the page scrolls: at once when the phone asks for less
+ * motion (WCAG 2.3.3), smoothly otherwise.
+ */
+export function scrollBehavior(reducedMotion: boolean): ScrollBehavior {
+  return reducedMotion ? 'auto' : 'smooth';
+}
+
+/** Whether this browser asks for less motion; call it in an effect or handler. */
+export function browserPrefersReducedMotion(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }

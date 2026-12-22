@@ -136,7 +136,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   :root {
     color-scheme: light dark;
@@ -144,6 +144,25 @@
   body {
     @apply bg-background text-foreground;
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/* The redesign's condensed display face: titles and hero figures. */
+@utility font-display {
+  font-stretch: 75%;
+  font-weight: 800;
+}
+
+/* Motion is cut to an instant for anyone who asked their phone for less
+   (WCAG 2.3.3); Radix still gets its animationend, so dialogs still close. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

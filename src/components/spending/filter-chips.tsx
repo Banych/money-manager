@@ -64,7 +64,7 @@ export default function FilterChips({
 
   return (
     <div className="space-y-3">
-      <label className="flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4">
+      <label className="flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
         <Search
           aria-hidden
           className="size-4 text-muted-foreground"
@@ -75,7 +75,7 @@ export default function FilterChips({
           placeholder="Search"
           value={searchText}
           onChange={(e) => onSearchText(e.target.value)}
-          className="h-10 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
+          className="h-10 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 dark:bg-transparent"
         />
       </label>
 

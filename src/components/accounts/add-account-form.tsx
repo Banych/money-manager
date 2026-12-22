@@ -92,7 +92,7 @@ export default function AddAccountForm() {
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Account Name</FormLabel>
+              <FormLabel>Account name</FormLabel>
               <FormControl>
                 <Input
                   placeholder="e.g., Main Wallet, Chase Checking"
@@ -110,7 +110,7 @@ export default function AddAccountForm() {
           name="type"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Account Type</FormLabel>
+              <FormLabel>Account type</FormLabel>
               <Select
                 onValueChange={field.onChange}
                 defaultValue={field.value}
@@ -145,7 +145,7 @@ export default function AddAccountForm() {
             name="balance"
             render={({ field }) => (
               <FormItem className="grow">
-                <FormLabel>Initial Balance</FormLabel>
+                <FormLabel>Initial balance</FormLabel>
                 <FormControl>
                   {/* Text with a decimal keypad, as the bank check reads it:
                       a type="number" field put 0 back when cleared and
@@ -215,7 +215,7 @@ export default function AddAccountForm() {
             className="flex-1"
             disabled={isLoading}
           >
-            {isLoading ? 'Creating...' : 'Create Account'}
+            {isLoading ? 'Creating...' : 'Create account'}
           </Button>
         </div>
       </form>

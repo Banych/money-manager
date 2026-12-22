@@ -8,6 +8,7 @@ import {
   refreshOnArrival,
   pickHeroCurrency,
   spendingCurrencies,
+  tileSpansRow,
 } from '@/lib/home';
 import { onlyQueued } from '@/lib/shopping/offline-queue';
 import { describe, expect, it } from 'vitest';
@@ -54,7 +55,7 @@ describe('heroComparison', () => {
         lastLabel: 'November',
         currency: 'EUR',
       })
-    ).toEqual({ left: 'November by today: €1,410.50', right: '€126.00 under' });
+    ).toEqual({ left: 'November by today: €1,410.50', right: '€126.00 less' });
     expect(
       heroComparison({
         thisMonth: 100.1,
@@ -62,7 +63,7 @@ describe('heroComparison', () => {
         lastLabel: 'November',
         currency: 'EUR',
       })
-    ).toEqual({ left: 'November by today: €100.00', right: '€0.10 over' });
+    ).toEqual({ left: 'November by today: €100.00', right: '€0.10 more' });
     expect(
       heroComparison({
         thisMonth: 50,
@@ -253,5 +254,17 @@ describe('pageIsStale', () => {
 
   it('is fresh on the first visit', () => {
     expect(pageIsStale(undefined, 4)).toBe(false);
+  });
+});
+
+describe('tileSpansRow', () => {
+  it('gives an odd last tile the whole row', () => {
+    expect([0, 1, 2].map((i) => tileSpansRow(i, 3))).toEqual([
+      false,
+      false,
+      true,
+    ]);
+    expect([0, 1].map((i) => tileSpansRow(i, 2))).toEqual([false, false]);
+    expect(tileSpansRow(0, 1)).toBe(true);
   });
 });

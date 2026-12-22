@@ -35,14 +35,11 @@ export default async function EditTransferPage({
     <div className="min-h-screen bg-background px-4 py-4 sm:px-6 md:py-8 lg:px-8">
       <div className="mx-auto flex max-w-2xl flex-col gap-4">
         <BackLink
-          label="Back"
           href="/transactions"
           back
         />
         <div>
-          <h1 className="text-3xl font-extrabold [font-stretch:75%]">
-            Edit transfer
-          </h1>
+          <h1 className="text-3xl font-display">Edit transfer</h1>
           <p className="text-sm text-muted-foreground">
             From {from} to {to}. The accounts stay as they are.
           </p>

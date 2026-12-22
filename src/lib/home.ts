@@ -45,7 +45,11 @@ export function pickHeroCurrency(
   return spending[0] ?? fallback ?? null;
 }
 
-/** The line under the hero's bar: last month by the same day, and the gap. */
+/**
+ * The line under the hero's bar: last month by the same day, and the gap as
+ * "€12.00 more" or "less" (never "over", which the Report uses for
+ * spending past income).
+ */
 export function heroComparison(p: {
   thisMonth: number;
   lastMonth: number;
@@ -59,7 +63,7 @@ export function heroComparison(p: {
   const gap = Math.round((p.thisMonth - p.lastMonth) * 100) / 100;
   if (gap === 0) return { left, right: `Same as ${p.lastLabel}` };
   const amount = formatMoney(Math.abs(gap), p.currency);
-  return { left, right: `${amount} ${gap < 0 ? 'under' : 'over'}` };
+  return { left, right: `${amount} ${gap < 0 ? 'less' : 'more'}` };
 }
 
 export interface BarSegment {
@@ -166,4 +170,9 @@ export function pageIsStale(
   changes: number
 ): boolean {
   return seen !== undefined && seen < changes;
+}
+
+/** Home's balance tiles sit two to a row; an odd last one takes the row. */
+export function tileSpansRow(index: number, count: number): boolean {
+  return count % 2 === 1 && index === count - 1;
 }

@@ -146,7 +146,7 @@ export default async function ReportPage({ searchParams }: ReportPageProps) {
           >
             Income
           </h2>
-          <ul className="divide-y rounded-2xl border bg-card">
+          <ul className="divide-y rounded-2xl bg-card">
             {totals.income.categories.map(({ category, total }) => (
               <li key={category ?? 'none'}>
                 {/* "No category" opens the list of entries without one. */}

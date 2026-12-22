@@ -86,7 +86,7 @@ const EditAccountForm: FC<EditAccountFormProps> = ({
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Account Name</FormLabel>
+              <FormLabel>Account name</FormLabel>
               <FormControl>
                 <Input
                   placeholder="e.g., Main Wallet, Chase Checking"
@@ -104,7 +104,7 @@ const EditAccountForm: FC<EditAccountFormProps> = ({
           name="type"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Account Type</FormLabel>
+              <FormLabel>Account type</FormLabel>
               <Select
                 onValueChange={field.onChange}
                 defaultValue={field.value}
@@ -222,7 +222,7 @@ const EditAccountForm: FC<EditAccountFormProps> = ({
             className="flex-1"
             disabled={isUpdateAccountPending}
           >
-            {isUpdateAccountPending ? 'Saving...' : 'Save Changes'}
+            {isUpdateAccountPending ? 'Saving...' : 'Save changes'}
           </Button>
         </div>
       </form>

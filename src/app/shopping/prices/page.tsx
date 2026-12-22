@@ -59,7 +59,7 @@ export default async function PricesPage() {
               color={aisleColor(category.name)}
               count={category.kinds.length}
             />
-            <ul className="divide-y rounded-2xl border bg-card">
+            <ul className="divide-y rounded-2xl bg-card">
               {category.kinds.map((kind) => (
                 <li key={kind.id}>
                   <Link

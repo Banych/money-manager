@@ -1,4 +1,4 @@
-import { calendarDate, monthRange } from '@/lib/time-zone';
+import { calendarDate, monthRange, SHORT_MONTHS } from '@/lib/time-zone';
 
 /**
  * A calendar month for the report, in the phone's zone (UI redesign spec,
@@ -21,27 +21,14 @@ export interface Month {
   current: boolean;
   /** Whether `previous` is a month `parseMonth()` accepts (from 1970). */
   hasPrevious: boolean;
-  /** Whether `next` is one too (a four-digit year). */
+  /**
+   * Whether to offer `next`: only before the month `now` falls in, as a
+   * month still to come has no entries to show.
+   */
   hasNext: boolean;
 }
 
 const FIRST_YEAR = 1970;
-
-// en-GB's short September is "Sept"; the trend's columns want three letters.
-const SHORT_NAMES = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
 
 const KEY = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
@@ -89,10 +76,10 @@ function monthAt(
       year: 'numeric',
       timeZone: 'UTC',
     }),
-    shortLabel: SHORT_NAMES[m],
+    shortLabel: SHORT_MONTHS[m],
     current: y === today.year && m === today.month,
     hasPrevious: y > FIRST_YEAR || m > 0,
-    hasNext: y < 9999 || m < 11,
+    hasNext: y < today.year || (y === today.year && m < today.month),
   };
 }
 

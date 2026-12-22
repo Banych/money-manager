@@ -1,4 +1,8 @@
-import { formatMoney, formatSignedMoney } from '@/lib/format-money';
+import {
+  currencySymbol,
+  formatMoney,
+  formatSignedMoney,
+} from '@/lib/format-money';
 import { describe, expect, it } from 'vitest';
 
 describe('formatMoney', () => {
@@ -38,5 +42,12 @@ describe('formatSignedMoney', () => {
   it('shows no sign on an amount that rounds to zero', () => {
     expect(formatSignedMoney(0, 'EUR', 'out')).toBe('€0.00');
     expect(formatSignedMoney(0.004, 'EUR', 'in')).toBe('€0.00');
+  });
+});
+
+describe('currencySymbol', () => {
+  it("gives the currency's sign, or its code when it has none", () => {
+    expect(currencySymbol('EUR')).toBe('€');
+    expect(currencySymbol('XYZ')).toBe('XYZ');
   });
 });

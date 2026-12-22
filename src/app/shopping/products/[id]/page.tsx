@@ -4,6 +4,7 @@ import { getAuthSession } from '@/lib/auth';
 import { formatShort } from '@/lib/date';
 import { formatMoney } from '@/lib/format-money';
 import { getProductHistory } from '@/lib/queries/shopping-prices';
+import { getRequestTimeZone } from '@/lib/time-zone-server';
 import { formatQuantity } from '@/lib/shopping/list-view';
 import { formatUnitPrice } from '@/lib/shopping/prices';
 import Link from 'next/link';
@@ -26,7 +27,10 @@ export default async function ProductPricesPage({
   const session = await getAuthSession();
   if (!session?.user) redirect('/auth/signin');
   const { id } = await params;
-  const history = await getProductHistory(session.user.householdId, id);
+  const [history, timeZone] = await Promise.all([
+    getProductHistory(session.user.householdId, id),
+    getRequestTimeZone(),
+  ]);
   if (!history) notFound();
   const { product, rows } = history;
 
@@ -61,7 +65,7 @@ export default async function ProductPricesPage({
                     {row.shopName}
                   </span>
                   <span className="text-sm text-muted-foreground">
-                    {formatShort(row.date)}
+                    {formatShort(row.date, timeZone)}
                     {formatQuantity(row.quantity, row.unit) &&
                       ` · ${formatQuantity(row.quantity, row.unit)}`}
                     {!row.currency && ' · payment deleted'}

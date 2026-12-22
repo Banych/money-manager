@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import BackButton from '@/components/back-button';
+import FormPageHeader from '@/components/form-page-header';
 import EditTransactionForm from '@/components/transactions/edit-transaction-form';
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
@@ -53,15 +53,7 @@ const EditTransactionPage: FC<EditTransactionPageProps> = async ({
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-8">
-      <div className="mb-4 flex items-center gap-4">
-        <BackButton />
-        <div>
-          <h1 className="text-2xl font-bold">Edit Transaction</h1>
-          <p className="text-muted-foreground">
-            Edit the details of your transaction below.
-          </p>
-        </div>
-      </div>
+      <FormPageHeader title="Edit entry" />
       <EditTransactionForm
         initialTransaction={toJsonMoney(transaction)}
         timeZone={await getRequestTimeZone()}

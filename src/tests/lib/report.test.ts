@@ -92,12 +92,23 @@ describe('categoryRows', () => {
 });
 
 describe('heroFooter', () => {
-  it('shows what is left, or by how much spending went over', () => {
+  it('shows what is left, or by how much spending passed income', () => {
     expect(heroFooter(2400, 1115.5, 'EUR')).toEqual({
       income: 'Income €2,400.00',
       left: 'Left €1,115.50',
     });
-    expect(heroFooter(0, -61.2, 'EUR').left).toBe('Over by €61.20');
+    expect(heroFooter(100, 0, 'EUR').left).toBe('Left €0.00');
+    expect(heroFooter(100, -61.2, 'EUR').left).toBe(
+      'Spent €61.20 more than came in'
+    );
+  });
+
+  it('says nothing on the right when no income came in that currency', () => {
+    expect(heroFooter(0, -61.2, 'EUR')).toEqual({
+      income: 'Income €0.00',
+      left: null,
+    });
+    expect(heroFooter(0, 0, 'EUR').left).toBeNull();
   });
 });
 

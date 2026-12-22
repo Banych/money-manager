@@ -3,6 +3,7 @@ import ReceiptsPageClient from '@/components/shopping/receipts-page-client';
 import { getAuthSession } from '@/lib/auth';
 import { getShoppingList } from '@/lib/queries/shopping';
 import { getPendingTrips } from '@/lib/queries/shopping-trips';
+import { getRequestTimeZone } from '@/lib/time-zone-server';
 import { redirect } from 'next/navigation';
 import PageHeading from '@/components/ui/page-heading';
 
@@ -15,9 +16,10 @@ export default async function ReceiptsPage() {
   const session = await getAuthSession();
   if (!session?.user) redirect('/auth/signin');
   const { householdId } = session.user;
-  const [trips, items] = await Promise.all([
+  const [trips, items, timeZone] = await Promise.all([
     getPendingTrips(householdId),
     getShoppingList(householdId),
+    getRequestTimeZone(),
   ]);
 
   return (
@@ -25,6 +27,7 @@ export default async function ReceiptsPage() {
       <PageHeading className="mb-3">Receipts</PageHeading>
       <ReceiptsPageClient
         initialTrips={trips}
+        timeZone={timeZone}
         tabSeed={{
           items,
           user: { id: session.user.id, name: session.user.name ?? null },

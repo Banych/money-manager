@@ -28,10 +28,7 @@ export default async function EditAccountPage({
   }
 
   return (
-    <InterceptedModal
-      title="Edit Account"
-      description="Update your account details below."
-    >
+    <InterceptedModal title="Edit account">
       <EditAccountForm
         initialAccount={found.account}
         hasEntries={found.hasEntries}

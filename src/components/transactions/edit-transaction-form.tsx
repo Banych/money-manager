@@ -12,6 +12,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import OptionalMark from '@/components/ui/optional-mark';
 import { useInterceptedModal } from '@/components/ui/intercepted-modal';
 import {
   Select,
@@ -113,7 +114,7 @@ const EditTransactionForm: FC<EditTransactionFormProps> = ({
           name="type"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Transaction Type</FormLabel>
+              <FormLabel>Type</FormLabel>
               <Select
                 onValueChange={(value) => {
                   field.onChange(value);
@@ -214,10 +215,12 @@ const EditTransactionForm: FC<EditTransactionFormProps> = ({
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Description (Optional)</FormLabel>
+              <FormLabel>
+                Note <OptionalMark />
+              </FormLabel>
               <FormControl>
                 <Input
-                  placeholder="Enter transaction description"
+                  placeholder="What was it? e.g. Lidl"
                   {...field}
                   value={field.value ?? ''}
                 />
@@ -233,7 +236,9 @@ const EditTransactionForm: FC<EditTransactionFormProps> = ({
           name="category"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Category (Optional)</FormLabel>
+              <FormLabel>
+                Category <OptionalMark />
+              </FormLabel>
               <Select
                 onValueChange={(value) =>
                   field.onChange(value === NO_CATEGORY ? '' : value)
@@ -295,7 +300,7 @@ const EditTransactionForm: FC<EditTransactionFormProps> = ({
             className="flex-1"
             disabled={isUpdateTransactionPending}
           >
-            {isUpdateTransactionPending ? 'Saving...' : 'Save Changes'}
+            {isUpdateTransactionPending ? 'Saving...' : 'Save changes'}
           </Button>
         </div>
       </form>

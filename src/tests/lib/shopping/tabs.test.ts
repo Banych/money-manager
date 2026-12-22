@@ -26,6 +26,7 @@ const row = (
   note: null,
   recipe: null,
   addedBy: 'Vlad',
+  addedById: 'u-vlad',
   checkedAt: null,
   checkedBy: null,
   checkedById: null,

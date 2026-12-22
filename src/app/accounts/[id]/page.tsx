@@ -19,6 +19,7 @@ import { getAccountChecks } from '@/lib/queries/account-checks';
 import { getAllTransactions } from '@/lib/queries/transactions';
 import { zonedMonth } from '@/lib/time-zone';
 import { getRequestTimeZone } from '@/lib/time-zone-server';
+import { cn } from '@/lib/utils';
 import { Metadata } from 'next';
 import { ArrowLeftRight } from 'lucide-react';
 import Link from 'next/link';
@@ -100,10 +101,7 @@ export default async function AccountPage({ params }: AccountPageProps) {
     <div className="min-h-screen bg-background px-4 py-4 sm:px-6 md:py-8 lg:px-8">
       <RefreshOnChange page={`/accounts/${account.id}`} />
       <div className="mx-auto flex max-w-2xl flex-col gap-4">
-        <BackLink
-          label="Accounts"
-          href="/accounts"
-        />
+        <BackLink href="/accounts" />
 
         <AccountSummary
           account={account}
@@ -131,7 +129,12 @@ export default async function AccountPage({ params }: AccountPageProps) {
           <dl className="mt-2 grid grid-cols-2 gap-3">
             <div>
               <dt className="text-xs text-muted-foreground">Money in</dt>
-              <dd className="text-xl font-bold text-income">
+              <dd
+                className={cn(
+                  'text-xl font-bold',
+                  totals.income > 0 && 'text-income'
+                )}
+              >
                 {formatSignedMoney(totals.income, account.currency, 'in')}
               </dd>
             </div>
@@ -151,10 +154,10 @@ export default async function AccountPage({ params }: AccountPageProps) {
           now={now.toISOString()}
         />
 
+        {/* Move money is the page's one strong action; delete sits apart. */}
         <div className="flex flex-col gap-3 pt-2">
           <Button
             asChild
-            variant="outline"
             className="min-h-11 w-full"
           >
             <Link href={`/transactions/new?type=TRANSFER&from=${account.id}`}>
@@ -164,6 +167,7 @@ export default async function AccountPage({ params }: AccountPageProps) {
           </Button>
           <Button
             asChild
+            variant="outline"
             className="min-h-11 w-full"
           >
             <Link href={`/accounts/${account.id}/edit`}>Edit account</Link>
@@ -172,7 +176,7 @@ export default async function AccountPage({ params }: AccountPageProps) {
             accountId={account.id}
             accountName={account.name}
             entryCount={entryCount}
-            className="min-h-11 w-full justify-center"
+            className="mt-3"
           />
         </div>
       </div>

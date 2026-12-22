@@ -4,6 +4,10 @@ import {
   canGoBack,
   isActivePath,
   topBarAccount,
+  accountMenuLabel,
+  backLinkLabel,
+  backLinkPlace,
+  scrollBehavior,
 } from '@/lib/nav';
 import { describe, expect, it } from 'vitest';
 
@@ -68,5 +72,48 @@ describe('canGoBack', () => {
   it('falls back to the history length without it', () => {
     expect(canGoBack({ historyLength: 1 })).toBe(false);
     expect(canGoBack({ historyLength: 2 })).toBe(true);
+  });
+});
+
+describe('accountMenuLabel', () => {
+  it('names the menu after the user', () => {
+    expect(accountMenuLabel({ name: 'Anna Kowalska', email: 'a@x.pl' })).toBe(
+      'Account menu, Anna Kowalska'
+    );
+  });
+  it('falls back to the email, then to the bare name', () => {
+    expect(accountMenuLabel({ name: ' ', email: 'a@x.pl' })).toBe(
+      'Account menu, a@x.pl'
+    );
+    expect(accountMenuLabel({ name: null, email: null })).toBe('Account menu');
+  });
+});
+
+describe('scrollBehavior', () => {
+  it('jumps at once when the phone asks for less motion', () => {
+    expect(scrollBehavior(true)).toBe('auto');
+    expect(scrollBehavior(false)).toBe('smooth');
+  });
+});
+
+describe('backLinkLabel', () => {
+  it('names the place it falls back to when there is no page to go back to', () => {
+    expect(backLinkLabel('/transactions', false)).toBe('Spending');
+    expect(backLinkLabel('/accounts', false)).toBe('Accounts');
+  });
+
+  it('says Back when it will return to the previous page', () => {
+    expect(backLinkLabel('/transactions', true)).toBe('Back');
+  });
+});
+
+describe('backLinkPlace', () => {
+  it('reads the names from the top bar', () => {
+    expect(backLinkPlace('/dashboard')).toBe('Home');
+    expect(backLinkPlace('/reports')).toBe('Report');
+  });
+
+  it('says Back for a place the top bar does not name', () => {
+    expect(backLinkPlace('/shopping/prices')).toBe('Back');
   });
 });

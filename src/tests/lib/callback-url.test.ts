@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { toSafeCallbackPath } from '@/lib/callback-url';
+import { signInReturningTo, toSafeCallbackPath } from '@/lib/callback-url';
 
 const origin = 'https://money.example.com';
 
@@ -49,6 +49,19 @@ describe('toSafeCallbackPath', () => {
   it('uses the given fallback', () => {
     expect(toSafeCallbackPath('//evil.com', origin, '/dashboard')).toBe(
       '/dashboard'
+    );
+  });
+});
+
+describe('signInReturningTo', () => {
+  it('sends the sign-in page back to the path, query included', () => {
+    const href = signInReturningTo('/transactions/new?type=EXPENSE');
+    expect(href).toBe(
+      '/auth/signin?callbackUrl=%2Ftransactions%2Fnew%3Ftype%3DEXPENSE'
+    );
+    const callbackUrl = new URL(href, origin).searchParams.get('callbackUrl');
+    expect(toSafeCallbackPath(callbackUrl, origin)).toBe(
+      '/transactions/new?type=EXPENSE'
     );
   });
 });

@@ -10,7 +10,11 @@ tree). Session logs are in `docs/progress/`, dated decision records in
 The checks are `yarn validate` (lint, Prettier, `tsc`), `yarn test` and
 `yarn build`; `validate` chains `yarn lint`, `yarn format:check` and
 `yarn type-check`, which run on their own in parallel. `yarn test` is Vitest (`vitest.config.mts`, tests in
-`src/tests/**/*.test.ts`). Tests never touch a database:
+`src/tests/**/*.test.ts`; Vitest loads `.tsx` since 2026-12-14 through
+`oxc: { jsx: { runtime: 'automatic' } }` in `vitest.config.mts`, and a
+component's markup renders with `renderToStaticMarkup` from
+`react-dom/server`, as `src/tests/components/signin-states.test.ts`
+does). Tests never touch a database:
 `src/tests/setup.ts` points `DATABASE_URL` and `DIRECT_URL` at an unresolvable
 host before anything loads (in case Prisma's generated client reads `.env` on
 import, which would hand it `nonprod`, the database every preview shares: the
@@ -79,9 +83,10 @@ client (parked).
 `.env` is git-ignored and there is no `.env.example`; the variables are listed
 in `README.md`.
 
-End-to-end tests (`e2e/`, Playwright 1.64.0, pinned to the chromium build
-already in the phone's browser cache, revision 1248; elsewhere run `yarn
-playwright install chromium` once): `yarn seed:nonprod` if the seed kinds
+End-to-end tests (`e2e/`, Playwright 1.66.0, pinned exactly; it wants
+chromium revision 1259, so run `yarn playwright install chromium` once on
+each machine after a Playwright bump, the phone included, whose cache held
+1248 for 1.64): `yarn seed:nonprod` if the seed kinds
 may be missing, `yarn build`, then `yarn test:e2e`. It starts its own `next
 start` on port 3100 (never one already running there) with the variables of
 `.env` in the checkout, or of the file `E2E_ENV_FILE` names, and signs in by
@@ -113,6 +118,47 @@ once on two matches; filter it with `{ visible: true }` (`getByRole` skips
 hidden elements already; seen 2026-12-12). First run
 against `nonprod` on 2026-12-10, from the phone's main checkout: 9 passed in
 30 s. Not in CI (no throwaway database yet: the parking lot's end-to-end row).
+
+Local-database mode (spec
+`docs/superpowers/specs/2026-12-14-e2e-local-database-design.md`), for a
+cloud session with no `.env` and no `nonprod`: `yarn e2e:local-db`
+(`scripts/e2e-local-db.cjs` over `src/lib/seed/local-db.ts`; `--reset`
+drops the database first), `yarn build`, then `yarn test:e2e:local`
+(`E2E_LOCAL_DB=1 E2E_ENV_FILE=.env.e2e-local playwright test`). The
+script writes the git-ignored `.env.e2e-local` once (random role password
+and `NEXTAUTH_SECRET`, `ALLOWED_EMAILS=smoke@example.invalid,partner@example.invalid`,
+Google placeholders, `E2E_LOCAL_DB_PORT=5432`), mode 600 (refused when
+looser or owned by another user), and never overwrites it; as root it runs `service postgresql
+start`, waits up to 30 s for the cluster to answer, and creates role
+`mm_e2e` and
+database `money_manager_e2e` through the local socket as `postgres`
+(elsewhere it expects them and prints the SQL, password left out; never
+`sudo`), runs `prisma migrate deploy`, adds the two users to the `Home`
+household the migrations create (smoke first: the seed's author and the
+signed-in user; partner second) and runs the same seed as
+`yarn seed:nonprod`. `E2E_LOCAL_DB` is read from the process environment
+only (a file cannot opt itself in) and must be `1` or unset; with it,
+`localDatabaseUrl()` (`src/lib/seed/guard.ts`) accepts only a
+`postgres://` string whose host is exactly `localhost`, `127.0.0.1` or
+`[::1]`, with no `host`/`hostaddr` parameter, on the file's
+`E2E_LOCAL_DB_PORT` (5432 when unset; a port-less string counts as 5432),
+and refuses a `nonprod` string; without it a loopback string fails the
+fingerprint check. After connecting, the script and the suite's sign-in
+refuse a server whose `inet_server_addr()` is not loopback (a proxy or a
+tunnel over the network; one ending on the far machine's own loopback
+still passes, which the port check narrows). The
+production refusal (`VERCEL`, `NODE_ENV=production`) and the exported
+`DATABASE_URL`/`DIRECT_URL` refusal hold in both modes; `yarn
+seed:nonprod` is unchanged. The `overnight-money-manager` cloud image
+carries `postgresql-16` 16.15 (Ubuntu 24.04) with cluster `16/main` down
+at start, listening on loopback only once started, and Chromium revision
+1243 under `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers` while Playwright
+pins another (1.66.0 pins 1259): there run `E2E_CHROMIUM_PATH=/opt/pw-browsers/chromium
+yarn test:e2e:local` (the config's `launchOptions`; 2026-12-14; on 1.65.2 and 1.66.0
+with 1243, 26 of 27 passed, the one failure the parked month-tap flake,
+2026-12-18). The
+script's `E2E_LOCAL_DB=1 …` prefix needs a POSIX shell (not Windows
+`cmd`).
 
 Worktrees live inside the main checkout (`.claude/worktrees/`), so tools that
 search parent folders find the main checkout's files. The pre-commit hook's
@@ -320,12 +366,22 @@ Paths are relative to the repository root.
   `src/app/api/**/route.ts` calls `getAuthSession()` and returns 401 itself;
   server pages call it too. Signed out: `/accounts`, `/transactions`,
   `/transactions/[id]`, `/transfers/[id]/edit` and the edit pages and modals → `redirect('/auth/signin')`; `/dashboard` →
-  `redirect('/')`; `/accounts/[id]` → `notFound()`; `/accounts/new` and
-  `/transactions/new` (and their modals) have no check, their APIs 401.
+  `redirect('/')`; `/accounts/[id]` → `notFound()`; the full
+  `/transactions/new` page → the sign-in page with a `callbackUrl` back to
+  it (`signInReturningTo()`, `src/lib/callback-url.ts`), since the iPhone's
+  "Add expense" shortcut opens it in Safari, signed out the first time;
+  `/accounts/new` and the two modals have no check, their APIs 401.
   Home's page calls it once and passes data down.
 - A middleware would have to live in `src/middleware.ts` (a root
   `middleware.ts` is never compiled with `src/app`); see `docs/auth.md`.
   next-auth is on 4.24.15, the version the middleware needed first.
+- Sign-in states: `src/components/auth/signin-states.tsx` holds
+  `GoogleLogo()` (the button's "G", `aria-hidden`), `SignInLoading()` (also
+  the page's `Suspense` fallback) and `SignInRedirecting()`, whose text is
+  a `role="status"` paragraph with the spinner hidden. The sign-in page
+  (`src/app/auth/signin/page.tsx`) imports them; their test is
+  `src/tests/components/signin-states.test.ts`, and component tests can
+  live in `src/tests/components/`.
 
 **Data**
 
@@ -557,7 +613,7 @@ Paths are relative to the repository root.
   and the user the queue is applied for until the session loads), so the
   counts are in the first paint (since 2026-12-09; the redesign finish
   plan's "no props but `current`" no longer holds). Every shopping page's
-  title, and the Accounts list's, is `PageHeading`
+  title, and the Accounts list's and Spending's, is `PageHeading`
   (`src/components/ui/page-heading.tsx`); section headings with the aisle
   dot are `AisleHeading` (list and Prices). The block
   scrolls away and a fixed thin bar replaces it below the top bar, whose
@@ -578,7 +634,12 @@ Paths are relative to the repository root.
   line's whole text is its tick button (`lineTickTarget()`), named "Tick
   Milk" / "Untick Milk" (or "Milk, ticked by Anna", disabled, for the
   partner's) by `lineTickLabel()` with the text as its
-  description; the end-to-end shopping test finds it by that name. A
+  description; the end-to-end shopping test finds it by that name. Its
+  small text is `lineMeta()` (`list-view.ts`): "added by Anna" only when
+  the row's author (`addedById` on `ShoppingListItemJson`) is not you,
+  "added 2 times" for a line of several rows; the line delete question is
+  `deleteLineQuestion()` (`line-actions.ts`, "Remove Bananas from the list
+  (added 2 times)?", Keep / a red Remove). A
   line tick or delete sends the list's own request once per row
   (`sendLineTicks()`, `deleteLineRows()` in
   `src/lib/shopping/line-actions.ts`, hooks `useSetLineChecked()`, scoped
@@ -686,7 +747,10 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `getRecipe()`. Components in `src/components/recipes/` (the form and its
   ingredient row); every rule they apply (drafts, the request body, the
   same kind twice, blank rows, row moves, the filter) is a plain function in
-  `src/lib/recipes/recipe-form.ts`, since Vitest cannot render them. The
+  `src/lib/recipes/recipe-form.ts`, since Vitest has no DOM to run them in
+  (markup alone can be checked with `renderToStaticMarkup` in a `.test.ts`,
+  as `src/tests/components/signin-states.test.ts` does; interaction cannot:
+  no Testing Library). The
   kind picker's rules are `pickKind()` (`src/lib/shopping/kind-pick.ts`),
   shared with the list's add form. Requests in `src/lib/recipes/client.ts`
   (no offline queue, no time limit), mutations in `src/hooks/useRecipes.ts`.
@@ -722,7 +786,15 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   the dialog closes and `isPending` arrives a render late, so a quick
   second tap sent a second delete (issue 214, the receipt line). Dialogs
   that stay open while sending (`preventDefault`, `disabled={isPending}`)
-  don't need it. `DialogContent` caps its height at the screen
+  don't need it. A delete on a details page (entry, transfer, account) is
+  the quiet `QUIET_DELETE_BUTTON` (`src/lib/quiet-delete.ts`: red text, no
+  fill) below a gap; the red fill is the dialog's own action (Delete; the account's
+  Confirm after its typed name), its cancel reads Keep, and an entry's question is `deleteEntryQuestion()`
+  (`src/lib/transaction-view.ts`). `useInterceptedModal()` also hands out `setTitle`: the
+  "+" form sets the dialog's title from its Expense / Income / Transfer
+  toggle (`getTransactionPageTitle()`), and draws it itself as
+  `FormPageHeader` on the full page. A modal's `description` is optional
+  (without one the title is read aloud as the description). `DialogContent` caps its height at the screen
   (`100dvh` less a margin) and never scrolls itself: its body
   (`data-slot="dialog-body"`, laid out by `bodyClassName`; `className`
   sizes the box) scrolls, so the close button stays put (issue 222). The
@@ -750,7 +822,10 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `body`. The font's variable sits on `<html>` and its list ends in
   `system-ui, sans-serif`: its own fallback face is `local("Arial")`,
   which Android lacks, so the first paint fell back to a serif face
-  (issue 220). Category and aisle colours are `src/constants/colors.ts`, looked up
+  (issue 220). The condensed display face is the `font-display` utility
+  (`globals.css`: `font-stretch: 75%`, weight 800), never a hand-written
+  `[font-stretch:75%]`; tailwind-merge reads it as a font family, so a
+  `font-*` weight passed beside it stays. Category and aisle colours are `src/constants/colors.ts`, looked up
   with `categoryColor()` and `aisleColor()` (`src/lib/colors.ts`), with
   `readableTextOn()` for text on them. Dark mode follows the phone: the dark
   tokens sit under `@media (prefers-color-scheme: dark)`, the `dark:`
@@ -762,6 +837,13 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   new code; a colour that comes from data (a category, an aisle, an
   account) is an inline style with `readableTextOn()` for its text. To
   check a screen in dark, give Playwright's context `colorScheme: 'dark'`.
+  Keyboard focus is a full-strength `ring-ring` (or `outline-ring`) with a
+  2 px offset, never `ring-ring/50` (too faint: 2.56:1 light, 1.82:1
+  dark); a borderless field that draws its own focus sets
+  `focus-visible:ring-0 focus-visible:ring-offset-0`. `globals.css` cuts
+  animations and transitions to an instant under
+  `prefers-reduced-motion`, and a scripted scroll asks
+  `scrollBehavior(browserPrefersReducedMotion())` (`src/lib/nav.ts`).
 - The add-transaction form (`create-transaction-form.tsx`) is tuned for
   phones: the amount is a text input with `inputMode="decimal"` that starts
   empty (`parseAmountInput()` takes a comma too), type is a three-button
@@ -779,7 +861,7 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
 - Every date field (the entry and transfer forms, new and edit, and
   Spending's From/To) is `DateTimePicker`
   (`src/components/ui/date-time-picker.tsx`): the day from a calendar
-  popover, the time from the phone's own `<input type="time">` beside it
+  popover (its button reads "14 Dec 2026", `dayLabel()`), the time from the phone's own `<input type="time">` beside it
   (issue 218: the old hour strip ran 23 to 0 with 36 px buttons). Both are
   shown and set in the `timeZone` prop, so server and browser render the
   same value; the rules are `src/lib/date-time-pick.ts` over `wallTime()`
@@ -871,7 +953,11 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   category, else expenses: `weekStripType()`) via
   `GET /api/transactions/week?week=YYYY-MM-DD` (any day, read as its
   Monday) and `useWeekTotals()`. Its rules (label, bars, currency pick,
-  swipe, the jump) are `src/lib/spending-week.ts`. The week sits in
+  swipe, the jump, the empty week) are `src/lib/spending-week.ts`. A week with
+  nothing in the strip's currency shrinks to its header ("Nothing yet this
+  week", or "Nothing spent" for a past one: `weekIsEmpty()`,
+  `emptyWeekText()`), and a past day with nothing gets a baseline
+  (`isEmptyPast`), unlike a day still to come. The week sits in
   `?week=` next to the filters, left out for this week. A swipe changes
   only the strip; tapping a day fetches list pages until its group
   (`id="day-YYYY-MM-DD"`) is loaded, then scrolls to it. Pointer-event
@@ -892,13 +978,17 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `TimeZoneSync` rewrites the cookie to it: give Playwright's context a
   `timezoneId` to check another zone. The report's months are the
   phone's too (`parseMonth(param, now, zone)` over `monthRange()`). Dates a
-  server page renders through a client component go through
-  `formatDateTime(date, timeZone)` with the request's zone passed down as
-  a prop (the transaction details, `DateTimePicker`'s `timeZone`):
+  server page renders through a client component take the request's zone
+  passed down as a prop (`transactionWhen()`, `DateTimePicker`'s
+  `timeZone`, and in shopping `formatShort()` and `formatShortDateTime()`
+  in `src/lib/date.ts`, which require it):
   without it the server prints in its own zone and the browser in the
   phone's, and React fails hydration with error 418 (seen 2026-12-06 on
   the three transaction pages).
-- Installing: `src/app/manifest.ts` (standalone, starts at `/dashboard`),
+- Installing: `src/app/manifest.ts` (standalone, starts at `/dashboard`;
+  one Android long-press shortcut, "Add expense", to
+  `/transactions/new?type=EXPENSE`; the iPhone's Shortcuts-app stand-in and
+  why there is no widget are in `docs/phone-shortcuts.md`),
   icons drawn with `next/og` (`src/app/icon.tsx` → `/icon/192` and
   `/icon/512`, on first request and cached a year, unhashed;
   `src/app/apple-icon.tsx`, built ahead; the drawing is
@@ -908,8 +998,10 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   `background_color` is the ground `#F4F5F7`). The layout's metadata sets
   no `icons`: an `icons` object
   replaces the file-based icons and drops the apple-touch-icon link (seen
-  2026-12-02 with `next start`). Vitest cannot load a JSX file (`icon.tsx`),
-  so shared values live in `src/lib/app-icon.ts`.
+  2026-12-02 with `next start`). Vitest loads `.tsx` since 2026-12-14
+  (`oxc.jsx.runtime: 'automatic'` in `vitest.config.mts`); `icon.tsx`'s
+  shared values stayed in `src/lib/app-icon.ts` (`icon.tsx` itself was not
+  tried: it imports `next/og`).
 - Loading: `loading.tsx` on `/dashboard`, `/transactions`, `/reports`,
   `/transactions/[id]` and its `edit`, drawing the shapes in
   `src/components/loading/page-skeletons.tsx`; `/transactions/new` keeps
@@ -980,7 +1072,16 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   (`src/components/back-link.tsx`); with `back` it goes back only when
   `browserCanGoBack()` (`src/lib/nav.ts`: the Navigation API's
   `canGoBack`, which counts only this site's entries, else
-  `history.length > 1`), else to its `href`. The count of saved changes is
+  `history.length > 1`), else to its `href`. It takes no label: the
+  server render and hydration name the place its `href` goes to
+  (`backLinkPlace()`: "Spending", "Accounts"…, the top bar's names), and
+  the browser switches it to "Back" right after when there is a page to go
+  back to (`backLinkLabel()` through `useSyncExternalStore`; a reload or a
+  tap from Home shows the place for about a frame). Forms' back arrow and
+  Cancel, `BackButton` (`src/components/back-button.tsx`), go back only
+  when `browserCanGoBack()`, else replace the page with `fallbackHref`
+  (`/dashboard`): a form opened from a home-screen shortcut has no page
+  behind it. The count of saved changes is
   `src/lib/change-count.ts`: `ChangeCounter` (root layout) adds every
   successful React Query mutation, on any page, and `flushShoppingQueue()`
   every change the offline queue sent (plain `fetch`es the mutation cache

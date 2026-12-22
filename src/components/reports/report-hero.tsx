@@ -17,7 +17,7 @@ type ReportHeroProps = {
   hasEntries: boolean;
   spent: number;
   segments: BarSegment[];
-  footer: { income: string; left: string } | null;
+  footer: { income: string; left: string | null } | null;
 };
 
 /** The report's cobalt block: the month with arrows, what went out, by category. */
@@ -67,7 +67,7 @@ export default function ReportHero({
       </div>
 
       {currency && hasEntries ? (
-        <p className="mt-1 text-5xl leading-tight font-extrabold [font-stretch:75%]">
+        <p className="mt-1 text-5xl leading-tight font-display">
           {formatMoney(spent, currency)}
         </p>
       ) : (
@@ -101,7 +101,7 @@ export default function ReportHero({
       {footer && (
         <p className="mt-3 flex justify-between gap-3 text-sm">
           <span>{footer.income}</span>
-          <span className="font-semibold">{footer.left}</span>
+          {footer.left && <span className="font-semibold">{footer.left}</span>}
         </p>
       )}
     </section>
