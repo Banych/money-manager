@@ -81,7 +81,12 @@ The steps, in a terminal of Vlad's own:
    it showed "up to date" and applied nothing on "no".
 3. Delete that connection string in the Prisma console.
 
-Never run `prisma migrate reset` or `prisma migrate dev` against `prod`.
+Never run `prisma migrate reset` against `prod`. Never run `prisma migrate dev`
+or a schema-to-database diff on any database: they would drop the `lower(name)`
+unique indexes, which exist only in the migrations' SQL
+(`docs/code-map/shopping.md`). Draft a migration's SQL offline, from the old
+schema file to the new one, with `prisma migrate diff
+--from-schema-datamodel … --to-schema-datamodel … --script`.
 
 The trial's success test is `scripts/success-test.sh` (hidden prompt, refuses
 `.env`'s strings, one read-only transaction) over `scripts/success-test.cjs`

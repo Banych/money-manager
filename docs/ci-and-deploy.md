@@ -101,6 +101,8 @@ ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ':(exclude)*.md' …`). So a
   production. The connector's `list_deployments` takes `projectId:
 'money-manager'` and `teamId: 'team_mFpn6Gwcjwn1noNUaWTwUBwb'`; each
   deployment carries `meta.githubCommitSha`.
+- After a 502 from `gh pr merge`, check the PR's state before retrying: it can
+  have merged anyway (PR 66, 2026-12-02).
 - After merging a code change into `master`, check that Vercel deployed the
   merge commit
   (`gh api "repos/Banych/money-manager/deployments?sha=<full sha>"`). The

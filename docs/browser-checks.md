@@ -75,7 +75,7 @@ Database, from the branch's worktree (`.env` linked, fingerprint `nonprod`):
 - [x] `node scripts/check-money-migration.cjs before`: exit 0, nothing below
       the cent, no mismatches.
 - [x] `yarn prisma migrate status` with the migration pending: exit 1, so
-      `CLAUDE.md` now prompts for `deploy` instead of chaining it.
+      `docs/databases.md` now prompts for `deploy` instead of chaining it.
 - [x] `yarn prisma migrate deploy` (say first: it changes `nonprod` for
       everyone). Whether it ran as one transaction was not seen.
 - [x] `check-money-migration.cjs after`: exit 0, one household, no user or

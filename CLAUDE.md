@@ -18,21 +18,21 @@ and there is no `.env.example`; the variables are listed in `README.md`.
 This file holds what every task needs. The detail is in the files below; read
 the ones that match the work before planning or editing.
 
-| Work that touches                                                                                 | Read first                  |
-| ------------------------------------------------------------------------------------------------- | --------------------------- |
-| Sign-in, sessions, the allowlist, a new page or API route                                         | `docs/code-map/auth.md`     |
-| Money, accounts, balances, transactions, transfers, CSV export, smoke-test writes through the API | `docs/code-map/data.md`     |
-| The shopping list, trips, receipts, prices, the shopping offline queue                            | `docs/code-map/shopping.md` |
-| Recipes, adding a recipe to the list                                                              | `docs/code-map/recipes.md`  |
-| Any screen, form, modal, colour, date shown, loading state; the entry offline queue               | `docs/code-map/ui.md`       |
-| Writing a test, running the end-to-end tests                                                      | `docs/testing.md`           |
-| A migration, seeding, `.env`, the success test, backups                                           | `docs/databases.md`         |
-| A PR, a merge, CI, Dependabot, Vercel, ESLint or Next config                                      | `docs/ci-and-deploy.md`     |
+| Work that touches                                                                                                                                                                                                          | Read first                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Sign-in, sessions, the allowlist, a new page or API route                                                                                                                                                                  | `docs/code-map/auth.md`; for sessions also `docs/databases.md` |
+| Money, accounts, balance checks, transactions, transfers (their screens too), CSV export, smoke-test writes through the API                                                                                                | `docs/code-map/data.md`                                        |
+| The shopping list, trips, receipts, prices, the shopping offline queue                                                                                                                                                     | `docs/code-map/shopping.md`                                    |
+| Recipes, adding a recipe to the list                                                                                                                                                                                       | `docs/code-map/recipes.md`                                     |
+| Any screen, form, modal, colour or loading state; the entry offline queue; queries and totals for Home, Spending and the report; time zones; mutations and refresh; navigation, tab titles, error pages, the installed app | `docs/code-map/ui.md`                                          |
+| Writing a test, running the end-to-end tests                                                                                                                                                                               | `docs/testing.md`                                              |
+| A migration, seeding, `.env`, the success test, backups                                                                                                                                                                    | `docs/databases.md`                                            |
+| A PR, a merge, CI, Dependabot, Vercel, ESLint or Next config                                                                                                                                                               | `docs/ci-and-deploy.md`                                        |
 
 Keep it that way: a new fact about the app goes into the matching file, and
-only a rule that every task needs goes here. Older specs, plans and session
-logs that cite a `CLAUDE.md` section (Data, Shopping, Config, "Two
-databases") mean these files.
+only a rule that every task needs goes here. Older specs, plans, decision
+records and session logs that cite a `CLAUDE.md` section (Data, Shopping,
+Config, "Two databases") mean these files.
 
 ## Rules that hold everywhere
 
@@ -42,14 +42,15 @@ databases") mean these files.
   check too; there is no middleware, by decision.
 - **Money** is `Prisma.Decimal` on the server and leaves it only through
   `toJsonMoney()` or `moneyToNumber()`; `tsc` does not catch a `Decimal`
-  handed to a client. On screen it goes through `formatMoney()` or
-  `formatSignedMoney()`.
+  handed to a client. (CSV export writes the `Decimal` itself.) On screen it
+  goes through `formatMoney()` or `formatSignedMoney()`.
 - **Transfers:** a new household-wide total leaves transfer sides out
   (`src/lib/transactions/transfer-side.ts`); an account's own figures count
   them.
 - **Locks:** transaction rows by id, then the `Transfer` row, then accounts by
-  id. A balance write calls `lockAccountForBalanceWrite()` first, inside
-  `db.$transaction`. Deleting an account has its own order
+  id. A balance write calls `lockAccountForBalanceWrite()` before it reads the
+  sums, after any transaction rows it locks, inside `db.$transaction`; a create
+  locks the account before it inserts. Deleting an account has its own order
   (`docs/code-map/data.md`).
 - **Unique violations (P2002)** are never recovered from inside
   `db.$transaction`: Postgres refuses every later statement in it.
@@ -58,14 +59,17 @@ databases") mean these files.
 - **Colours** are the tokens in `src/app/globals.css`, never Tailwind palette
   colours; one that comes from data (a category, an account) is an inline
   style with `readableTextOn()` for its text.
-- **Tests never touch a database.** `src/tests/setup.ts` blocks it.
+- **Unit tests** (`yarn test`) never touch a database: `src/tests/setup.ts`
+  blocks it. `yarn test:e2e` does: it adds and deletes rows in `.env`'s
+  database, `nonprod`.
 - **Two databases:** `.env`, local runs and previews use `nonprod`, which every
   worktree and preview shares, so a migration there changes the schema under
   the others. `prod` is migrated only by Vlad, by hand
   (`scripts/migrate-prod.sh`), before the PR that needs it merges; the old
-  code must work with the new schema. Never run `prisma migrate reset` or
-  `prisma migrate dev` against `prod`. Resetting `nonprod` signs everyone out
-  of it: say so first.
+  code must work with the new schema. Never run `prisma migrate dev` or a
+  schema-to-database diff on any database: they would drop the `lower(name)`
+  indexes that exist only in migration SQL. Never run `prisma migrate reset`
+  against `prod`. Resetting `nonprod` signs everyone out of it: say so first.
 - **Merging** needs a green `quality` run on the newest commit, with the branch
   up to date. After merging a code change, check that Vercel deployed it. A
   manual production deployment needs Vlad's explicit request.
