@@ -56,6 +56,9 @@ account has a check); two more make an account named `e2e <digits>`, add
 entries while its delete dialog is open and check that the dialog asks
 again, and that a toast says so after Escape or Back, then remove every
 account of that name.
+The sign-out test (`e2e/sign-out.spec.ts`) answers the sign-out itself (a real
+one would end the suite's session) with a `#hash` address, which navigates
+without unloading the page, so what runs after the clear can be seen.
 `getByLabel` matches hidden elements too: on a reload right after a save, a
 second copy of the form sat in a hidden `<div id="S:…">` for under 100 ms
 (which refresh streamed it is not confirmed), and a strict locator fails at
