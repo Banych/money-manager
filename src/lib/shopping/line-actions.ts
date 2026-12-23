@@ -150,12 +150,17 @@ export async function sendRowDelete(
  * wait in the offline queue, so one that was never sent says the item stays;
  * the browser's own fetch error says nothing to a shopper. One that got no
  * answer may have gone through, so it does not promise either way. What the
- * server answered is shown as it is.
+ * server answered is shown as it is. `partly`: other rows of the line went, a
+ * row waiting in the queue included, so only some of it stays.
  */
-export function deleteFailedMessage(error: Error, name: string): string {
+export function deleteFailedMessage(
+  error: Error,
+  name: string,
+  partly = false
+): string {
   if (error instanceof ShoppingRequestError) return error.message;
   if (error instanceof NotSentError) {
-    return `No signal: ${name} stays on the list. Try again when the signal is back.`;
+    return `No signal: ${partly ? 'some of ' : ''}${name} stays on the list. Try again when the signal is back.`;
   }
   return `No answer: ${name} may still be on the list. Check it when the signal is back.`;
 }

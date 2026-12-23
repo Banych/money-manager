@@ -176,18 +176,23 @@ for (const view of ['rows', 'tiles'] as const) {
   });
 }
 
+/** A seed kind that is not on the list now, if any. */
+async function unusedKind(request: APIRequestContext) {
+  const onList = new Set(
+    (await openList(request)).map((item) => item.kind.name.toLowerCase())
+  );
+  return [...SEED_KINDS, ...MORE_SEED_KINDS].find(
+    (name) => !onList.has(name.toLowerCase())
+  );
+}
+
 for (const times of [1, 2]) {
   test(`deleting a line added ${times}x with no signal says so and keeps it`, async ({
     page,
     request,
     context,
   }) => {
-    const onList = new Set(
-      (await openList(request)).map((item) => item.kind.name.toLowerCase())
-    );
-    const kind = [...SEED_KINDS, ...MORE_SEED_KINDS].find(
-      (name) => !onList.has(name.toLowerCase())
-    );
+    const kind = await unusedKind(request);
     test.skip(!kind, 'every seed kind is on the list already');
     for (let i = 0; i < times; i++) await addItem(request, kind!, note);
 
@@ -217,3 +222,46 @@ for (const times of [1, 2]) {
     ).toHaveLength(times);
   });
 }
+
+test('deleting a line with a row still waiting says only some of it stays', async ({
+  page,
+  request,
+  context,
+}) => {
+  const kind = await unusedKind(request);
+  test.skip(!kind, 'every seed kind is on the list already');
+  await addItem(request, kind!, note);
+
+  await page.goto('/shopping');
+  await page.waitForLoadState('networkidle');
+  await context.setOffline(true);
+  // A second row of the line, which waits in the offline queue.
+  const form = page.getByRole('form', { name: 'Add to the list' });
+  await form.getByRole('textbox', { name: 'Item' }).fill(kind!);
+  await form.getByRole('button', { name: 'Brand, quantity and note' }).click();
+  await form.getByRole('textbox', { name: 'Note' }).fill(note);
+  await form.getByRole('button', { name: 'Add', exact: true }).click();
+  const tick = page.getByRole('button', { name: `Tick ${kind}`, exact: true });
+  await expect(tick.getByText('added 2 times')).toBeVisible();
+
+  await page
+    .getByRole('button', { name: `Delete ${kind}`, exact: true })
+    .click();
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Remove', exact: true })
+    .click();
+
+  // Deleting cancelled the waiting row; only the server's row came back.
+  await expect(
+    page.locator('[data-sonner-toast]').filter({ hasText: 'No signal' })
+  ).toHaveText(
+    `No signal: some of ${kind} stays on the list. Try again when the signal is back.`
+  );
+  await expect(tick).toBeVisible();
+  await expect(tick.getByText('added 2 times')).toHaveCount(0);
+  await context.setOffline(false);
+  expect(
+    (await openList(request)).filter((item) => item.note === note)
+  ).toHaveLength(1);
+});

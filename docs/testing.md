@@ -46,8 +46,9 @@ and stay) with an `e2e <time>` note; after each test it deletes every row
 whose note is `e2e <digits>`, alone or followed by more words, failing the
 test when a delete fails. Two more tests tick a line on a long list, in rows
 and in tiles, and check that the last line sits above the Finish trip bar
-once scrolled to the end, and that a long note wraps; two more delete a line with no signal, added
-once and twice, and check the message and that it stays. The date picker test
+once scrolled to the end, and that a long note wraps; three more delete
+a line with no signal (added once, added twice, and with a second row still waiting in the offline
+queue) and check the message and what stays. The date picker test
 (`e2e/date-picker.spec.ts`) moves a three-day-old seed entry an hour earlier
 through the time input, in `Europe/Warsaw` with the `tz` cookie preset (no
 first-visit zone refresh mid-test), and puts the date back after. The accounts tests (`e2e/accounts.spec.ts`, 390 px wide)

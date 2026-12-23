@@ -310,7 +310,13 @@ export function useDeleteListLine(userId: string) {
             )
         );
       }
-      toast.error(deleteFailedMessage(refused[0].error, line.kind.name));
+      toast.error(
+        deleteFailedMessage(
+          refused[0].error,
+          line.kind.name,
+          refused.length < line.items.length
+        )
+      );
     },
     onError: (error, _line, context) => {
       if (context?.previous) {

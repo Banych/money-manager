@@ -328,6 +328,12 @@ describe('deleteFailedMessage', () => {
     );
   });
 
+  it('says only some of a line stays when other rows of it went', () => {
+    expect(deleteFailedMessage(new NotSentError(), 'Milk', true)).toBe(
+      'No signal: some of Milk stays on the list. Try again when the signal is back.'
+    );
+  });
+
   it.each([
     ['the time limit', new DOMException('signal timed out', 'TimeoutError')],
     ['a lost connection', new TypeError('Failed to fetch')],
