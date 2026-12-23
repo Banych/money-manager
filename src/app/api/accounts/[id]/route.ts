@@ -2,7 +2,9 @@ import { getAuthSession } from '@/lib/auth';
 import { FinancialAccountType, Prisma } from '@/generated/prisma';
 import { db } from '@/lib/db';
 import { refusesCurrencyChange } from '@/lib/account-currency';
+import { parseShownEntries } from '@/lib/account-delete';
 import { moneyToNumber, toJsonMoney } from '@/lib/money';
+import { getAccountEntryCount } from '@/lib/queries/accounts';
 import {
   lockAccountForDelete,
   getAccountNetTransactions,
@@ -241,8 +243,12 @@ export async function PUT(
   }
 }
 
+/**
+ * `?entries=<n>` is required: the number of entries the person was told would
+ * go with the account. Another number under the lock is a 409.
+ */
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
@@ -252,8 +258,20 @@ export async function DELETE(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const { householdId } = session.user;
+
+    const shownEntries = parseShownEntries(
+      new URL(request.url).searchParams.get('entries')
+    );
+    if (shownEntries === null) {
+      return NextResponse.json(
+        { error: 'This page is out of date. Reload it and try again.' },
+        { status: 400 }
+      );
+    }
+
     const owned = await db.financialAccount.findUnique({
-      where: { id, householdId: session.user.householdId },
+      where: { id, householdId },
       select: { id: true },
     });
     if (!owned) {
@@ -267,13 +285,20 @@ export async function DELETE(
       const balance = await lockAccountForDelete(tx, id);
       if (!balance) return { status: 404 as const };
       if (!balance.isZero()) return { status: 409 as const, balance };
+      // Entries that net to zero pass the balance check, so the number the
+      // person confirmed is compared too. No entry can arrive after this
+      // count: an insert or a move in waits for the account row's lock.
+      const entryCount = await getAccountEntryCount(householdId, id, tx);
+      if (entryCount !== shownEntries) {
+        return { status: 409 as const, entryCount };
+      }
       // Cascade deletes transactions via onDelete: Cascade relation
       await tx.financialAccount.delete({ where: { id } });
       // Each transfer side among them set its key to null (SetNull); a
       // transfer whose other side was already gone has nothing left.
       await tx.transfer.deleteMany({
         where: {
-          householdId: session.user.householdId,
+          householdId,
           outId: null,
           inId: null,
         },
@@ -283,6 +308,16 @@ export async function DELETE(
 
     if (outcome.status === 404) {
       return NextResponse.json({ error: 'Account not found' }, { status: 404 });
+    }
+    if ('entryCount' in outcome) {
+      return NextResponse.json(
+        {
+          error: 'EntriesChanged',
+          message: 'The account holds another number of entries now.',
+          entryCount: outcome.entryCount,
+        },
+        { status: 409 }
+      );
     }
     if (outcome.status === 409) {
       return NextResponse.json(

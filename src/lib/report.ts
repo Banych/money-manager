@@ -166,7 +166,13 @@ export function trendColumnLabel(
   return `${head}, ${parts.join(', ')}`;
 }
 
-/** The report's address for a month and currency. */
+/**
+ * The report's address for a month and currency. Linked with a plain `<a>`,
+ * a full page load: between two addresses of one page that differ only in
+ * the search part, and with a `loading.tsx`, Next 15.5's client router
+ * sometimes never shows the answer, so a `Link` tap did nothing (measured
+ * on 15.5.29 and 15.5.31, 2026-12-23). Home's currency chips are the same.
+ */
 export function reportHref(month: string, currency: string | null): string {
   const params = new URLSearchParams({ month });
   if (currency) params.set('currency', currency);

@@ -1,4 +1,8 @@
-import { TransactionType, type FinancialAccountType } from '@/generated/prisma';
+import {
+  TransactionType,
+  type FinancialAccountType,
+  type Prisma,
+} from '@/generated/prisma';
 import { db } from '@/lib/db';
 import {
   moneyToNumber,
@@ -140,12 +144,15 @@ export async function getAccountMonthTotals(params: {
 /**
  * How many entries an account has (the delete dialog: deleting an account
  * deletes them, `onDelete: Cascade`). Zero for another household's account.
+ * The delete counts them again with its transaction as `client`, under the
+ * account lock, and refuses when the dialog showed another number.
  */
 export function getAccountEntryCount(
   householdId: string,
-  accountId: string
+  accountId: string,
+  client: Prisma.TransactionClient = db
 ): Promise<number> {
-  return db.transaction.count({
+  return client.transaction.count({
     where: { accountId, account: { householdId } },
   });
 }

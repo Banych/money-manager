@@ -68,6 +68,10 @@ export const entryQueuedMessage = (type: TransactionType): string =>
 export const ENTRY_NOT_KEPT_MESSAGE =
   'No signal, and this browser cannot keep the entry. Try again when the signal is back.';
 
+/** A sign-out, in any tab, cleared the queue while the entry was being sent. */
+export const ENTRY_SIGNED_OUT_MESSAGE =
+  'You signed out before this entry was sent, so it was not kept.';
+
 /**
  * The `clientId` for a submit: the last one while the values are the same
  * (a retap after an error whose entry was in fact saved is then answered

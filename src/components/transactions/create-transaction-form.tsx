@@ -42,6 +42,7 @@ import {
   amountInputText,
   categoryForType,
   ENTRY_NOT_KEPT_MESSAGE,
+  ENTRY_SIGNED_OUT_MESSAGE,
   entryClientId,
   entryQueuedMessage,
   entrySubmitLabel,
@@ -99,27 +100,33 @@ const TransactionForm = ({
   const { data: session } = useSession();
   const userId = session?.user?.id;
 
+  // The entry queue's generation at the last submit (`keepEntry()`). A ref:
+  // `keep` can run from an unmounted form's last render.
+  const sentIn = useRef('');
+
   // An entry that got no answer waits on this phone with the id it was
   // sent with (money entry queue spec); nowhere to keep it, it is said so.
   // Toast and storage only: this runs from the mutation even after the
   // form unmounted (a modal closed while the send spun).
   const keep = (input: CreateTransactionData): boolean => {
     const account = accounts?.find((a) => a.id === input.accountId);
-    const queued =
-      !!input.clientId &&
-      keepEntry(
-        entryQueueStore,
-        userId,
-        { ...input, clientId: input.clientId },
-        {
-          accountName: account?.name ?? 'Unknown account',
-          currency: account?.currency ?? '',
-        },
-        new Date().toISOString()
-      );
-    if (queued) toast.success(entryQueuedMessage(input.type));
+    const result = input.clientId
+      ? keepEntry(
+          entryQueueStore,
+          userId,
+          { ...input, clientId: input.clientId },
+          {
+            accountName: account?.name ?? 'Unknown account',
+            currency: account?.currency ?? '',
+          },
+          new Date().toISOString(),
+          sentIn.current
+        )
+      : 'refused';
+    if (result === 'kept') toast.success(entryQueuedMessage(input.type));
+    else if (result === 'signed-out') toast.error(ENTRY_SIGNED_OUT_MESSAGE);
     else toast.error(ENTRY_NOT_KEPT_MESSAGE);
-    return queued;
+    return result === 'kept';
   };
   const { mutate: createTransaction, isPending } = useCreateTransaction({
     queue: keep,
@@ -238,6 +245,7 @@ const TransactionForm = ({
       crypto.randomUUID()
     );
     lastSend.current = send;
+    sentIn.current = entryQueueStore.generation();
     const input = { ...cleanedData, clientId: send.id };
 
     // Saved or queued: ready for the next entry with the same account,

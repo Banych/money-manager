@@ -2,7 +2,10 @@ import { UpdateAccountData } from '@/lib/validators/account.validator';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { transactionsKeys } from './useTransactions';
-import { accountDeleteError } from '@/lib/account-delete';
+import {
+  accountDeleteFailure,
+  AccountEntriesChangedError,
+} from '@/lib/account-delete';
 import type { FinancialAccountJson } from '@/lib/money';
 
 // Query keys for consistent cache management
@@ -94,12 +97,23 @@ export function useRefreshAccounts() {
   };
 }
 
+interface DeleteAccountRequest {
+  id: string;
+  /** The entries the dialog said would go; the server refuses another number. */
+  entryCount: number;
+}
+
 // Delete account
-async function deleteAccountRequest(id: string): Promise<void> {
-  const res = await fetch(`/api/accounts/${id}`, { method: 'DELETE' });
+async function deleteAccountRequest({
+  id,
+  entryCount,
+}: DeleteAccountRequest): Promise<void> {
+  const res = await fetch(`/api/accounts/${id}?entries=${entryCount}`, {
+    method: 'DELETE',
+  });
   if (!res.ok && res.status !== 204) {
     const data = await res.json().catch(() => null);
-    throw new Error(accountDeleteError(res.status, data));
+    throw accountDeleteFailure(res.status, data);
   }
 }
 
@@ -108,7 +122,10 @@ export function useDeleteAccount() {
 
   return useMutation({
     mutationFn: deleteAccountRequest,
-    onMutate: async (id: string) => {
+    // A refusal would only be refused again, later; and when a delete worked
+    // but its answer was lost, a second one says the account is not found.
+    retry: false,
+    onMutate: async ({ id }: DeleteAccountRequest) => {
       await queryClient.cancelQueries({ queryKey: accountsKeys.lists() });
       const previous = queryClient.getQueryData<FinancialAccountJson[]>(
         accountsKeys.lists()
@@ -119,15 +136,21 @@ export function useDeleteAccount() {
       );
       return { previous };
     },
-    onError: (error, _id, context) => {
+    onError: (error, _request, context) => {
       if (context?.previous) {
         queryClient.setQueryData(accountsKeys.lists(), context.previous);
       }
+      if (error instanceof AccountEntriesChangedError) {
+        // The entry lists count as fresh for minutes, but these entries prove
+        // them stale.
+        queryClient.invalidateQueries({ queryKey: transactionsKeys.all });
+      }
+      // The dialog shows it too, but may be closed or left by now.
       toast.error(
         error instanceof Error ? error.message : 'Failed to delete account'
       );
     },
-    onSuccess: (_data, id) => {
+    onSuccess: (_data, { id }) => {
       queryClient.invalidateQueries({ queryKey: accountsKeys.lists() });
       queryClient.invalidateQueries({ queryKey: accountsKeys.detail(id) });
       toast.success('Account deleted');

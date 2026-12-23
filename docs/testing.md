@@ -50,10 +50,16 @@ once scrolled to the end, and that a long note wraps; two more delete a line wit
 once and twice, and check the message and that it stays. The date picker test
 (`e2e/date-picker.spec.ts`) moves a three-day-old seed entry an hour earlier
 through the time input, in `Europe/Warsaw` with the `tz` cookie preset (no
-first-visit zone refresh mid-test), and puts the date back after. The accounts test (`e2e/accounts.spec.ts`, read-only, 390 px wide)
-checks that each row's check status shows whole on one line under the name,
+first-visit zone refresh mid-test), and puts the date back after. The accounts tests (`e2e/accounts.spec.ts`, 390 px wide)
+check that each row's check status shows whole on one line under the name,
 and that a never-checked account's status is neutral (skipped when every
-account has a check).
+account has a check); two more make an account named `e2e <digits>`, add
+entries while its delete dialog is open and check that the dialog asks
+again, and that a toast says so after Escape or Back, then remove every
+account of that name.
+The sign-out test (`e2e/sign-out.spec.ts`) answers the sign-out itself (a real
+one would end the suite's session) with a `#hash` address, which navigates
+without unloading the page, so what runs after the clear can be seen.
 `getByLabel` matches hidden elements too: on a reload right after a save, a
 second copy of the form sat in a hidden `<div id="S:…">` for under 100 ms
 (which refresh streamed it is not confirmed), and a strict locator fails at
@@ -99,7 +105,7 @@ at start, listening on loopback only once started, and Chromium revision
 1243 under `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers` while Playwright
 pins another (1.66.0 pins 1259): there run `E2E_CHROMIUM_PATH=/opt/pw-browsers/chromium
 yarn test:e2e:local` (the config's `launchOptions`; 2026-12-14; on 1.65.2 and 1.66.0
-with 1243, 26 of 27 passed, the one failure the parked month-tap flake,
+with 1243, 26 of 27 passed, the one failure the month-tap flake, since fixed,
 2026-12-18). The
 script's `E2E_LOCAL_DB=1 …` prefix needs a POSIX shell (not Windows
 `cmd`).

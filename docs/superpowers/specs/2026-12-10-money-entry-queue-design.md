@@ -104,6 +104,9 @@ serverErrors?, preview: { accountName, currency } }`; the entry's
    shopping changes, and a sign-out that went through clears both queues.
    The confirm's text stops saying "shopping": "N changes made without
    signal have not been sent yet. Sign out and drop them?"
+   Revised 2026-12-23: an entry the form is still sending counts too, and
+   one that gets no answer after the clear is dropped, not kept (the
+   store's `generation()`); before, it was written into the cleared queue.
 7. **One request helper.** `postEntry()` (`src/lib/transactions/entry-client.ts`)
    posts with the time limit, throws `EntryNoAnswerError` when no answer
    came and `EntryRequestError(message, status)` for a non-OK answer;
