@@ -14,7 +14,7 @@ describe('the Radix layer package', () => {
     const lock = readFileSync(resolve('yarn.lock'), 'utf8');
     const versions = [
       ...lock.matchAll(
-        /^"@radix-ui\/react-dismissable-layer@[^\n]*:\n {2}version "([^"]+)"/gm
+        /^"@radix-ui\/react-dismissable-layer@[^\n]*:\r?\n {2}version "([^"]+)"/gm
       ),
     ].map((match) => match[1]);
 
