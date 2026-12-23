@@ -1,4 +1,5 @@
 import type { ShoppingListItemJson } from '@/lib/queries/shopping';
+import { ShoppingRequestError } from '@/lib/shopping/client';
 import { canUntick, type ShoppingListLine } from '@/lib/shopping/list-view';
 
 /** What a change to a whole line did with its rows. */
@@ -103,6 +104,21 @@ export async function deleteLineRows(
     }
   }
   return { refused };
+}
+
+/**
+ * The toast after a delete that failed. A delete does not wait in the offline
+ * queue, so with no signal it says the item stays; the browser's own fetch
+ * error says nothing to a shopper. A request cut off by the time limit may
+ * still have gone through, so that one does not promise either way. What the
+ * server answered is shown as it is.
+ */
+export function deleteFailedMessage(error: Error, name: string): string {
+  if (error instanceof ShoppingRequestError) return error.message;
+  if (error.name === 'TimeoutError') {
+    return `No answer: ${name} may still be on the list. Check it when the signal is back.`;
+  }
+  return `No signal: ${name} stays on the list. Try again when the signal is back.`;
 }
 
 /**

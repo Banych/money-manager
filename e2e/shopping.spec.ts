@@ -175,3 +175,45 @@ for (const view of ['rows', 'tiles'] as const) {
     }).toPass();
   });
 }
+
+for (const times of [1, 2]) {
+  test(`deleting a line added ${times}x with no signal says so and keeps it`, async ({
+    page,
+    request,
+    context,
+  }) => {
+    const onList = new Set(
+      (await openList(request)).map((item) => item.kind.name.toLowerCase())
+    );
+    const kind = [...SEED_KINDS, ...MORE_SEED_KINDS].find(
+      (name) => !onList.has(name.toLowerCase())
+    );
+    test.skip(!kind, 'every seed kind is on the list already');
+    for (let i = 0; i < times; i++) await addItem(request, kind!, note);
+
+    await page.goto('/shopping');
+    // The delete button works only once the page is hydrated.
+    await page.waitForLoadState('networkidle');
+    await context.setOffline(true);
+    await page
+      .getByRole('button', { name: `Delete ${kind}`, exact: true })
+      .click();
+    if (times > 1) {
+      await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Remove', exact: true })
+        .click();
+    }
+
+    await expect(page.locator('[data-sonner-toast]')).toHaveText(
+      `No signal: ${kind} stays on the list. Try again when the signal is back.`
+    );
+    await expect(
+      page.getByRole('button', { name: `Tick ${kind}`, exact: true })
+    ).toBeVisible();
+    await context.setOffline(false);
+    expect(
+      (await openList(request)).filter((item) => item.note === note)
+    ).toHaveLength(times);
+  });
+}

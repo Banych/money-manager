@@ -146,7 +146,10 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   same-named kind on the list gives it); a tick of it waits for the add's
   real id. A 5xx is
   retried, then given up after 5; a 4xx drops the change (a tick's 404/409
-  quietly, a finish's kept as a failed draft). Covers a list opened before
+  quietly, a finish's kept as a failed draft). A delete of an item the
+  server has does not wait: with no answer the item goes back on the list
+  and `deleteFailedMessage()` (`line-actions.ts`) says so, a merged line
+  too. Covers a list opened before
   the signal dropped; opening the app with no signal is parked. Sign-out
   clears every user's queue (`queueStore.clearAll()`, memory included)
   once the sign-out request went through, after a confirm when changes

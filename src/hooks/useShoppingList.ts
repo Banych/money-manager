@@ -19,7 +19,11 @@ import {
   onlyQueued,
   type AddPreview,
 } from '@/lib/shopping/offline-queue';
-import { deleteLineRows, sendLineTicks } from '@/lib/shopping/line-actions';
+import {
+  deleteFailedMessage,
+  deleteLineRows,
+  sendLineTicks,
+} from '@/lib/shopping/line-actions';
 import type { ShoppingListLine } from '@/lib/shopping/list-view';
 import { shouldQueue } from '@/lib/shopping/offline-sync';
 import { queueStore } from '@/lib/shopping/queue-store';
@@ -297,7 +301,7 @@ export function useDeleteListLine(userId: string) {
             )
         );
       }
-      toast.error(refused[0].error.message);
+      toast.error(deleteFailedMessage(refused[0].error, line.kind.name));
     },
     onError: (error, _line, context) => {
       if (context?.previous) {
@@ -387,7 +391,7 @@ export function useDeleteListItem(userId: string) {
           (list) => restoreItem(list, previous, item.id)
         );
       }
-      toast.error(error.message);
+      toast.error(deleteFailedMessage(error, item.kind.name));
     },
     onSettled: () => refreshListAfterChange(queryClient),
   });

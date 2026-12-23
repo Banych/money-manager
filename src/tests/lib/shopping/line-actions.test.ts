@@ -1,5 +1,6 @@
 import type { ShoppingListItemJson } from '@/lib/queries/shopping';
 import {
+  deleteFailedMessage,
   deleteLineQuestion,
   deleteLineRows,
   lineTickIds,
@@ -260,6 +261,30 @@ describe('deleteLineRows', () => {
 
     expect(remove).toHaveBeenCalledWith('b');
     expect(result).toEqual({ refused: [{ id: 'a', error }] });
+  });
+});
+
+describe('deleteFailedMessage', () => {
+  it('says there is no signal and the item stays when no answer came', () => {
+    expect(deleteFailedMessage(new TypeError('Failed to fetch'), 'Milk')).toBe(
+      'No signal: Milk stays on the list. Try again when the signal is back.'
+    );
+  });
+
+  it('does not promise the item stays when the time limit cut it off', () => {
+    const timedOut = new DOMException('signal timed out', 'TimeoutError');
+    expect(deleteFailedMessage(timedOut, 'Milk')).toBe(
+      'No answer: Milk may still be on the list. Check it when the signal is back.'
+    );
+  });
+
+  it("keeps the server's own message", () => {
+    expect(
+      deleteFailedMessage(
+        new ShoppingRequestError('Already bought', 409),
+        'Milk'
+      )
+    ).toBe('Already bought');
   });
 });
 
