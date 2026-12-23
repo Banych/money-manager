@@ -85,4 +85,7 @@ test('an entry still being sent is counted at sign-out and not kept after it', a
 
   cut();
   expect(await storedQueues(page)).toEqual([]);
+  await expect(page.locator('[data-sonner-toast]')).toContainText(
+    'You signed out before this entry was sent'
+  );
 });

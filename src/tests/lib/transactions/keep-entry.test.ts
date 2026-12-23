@@ -39,7 +39,7 @@ describe('keepEntry', () => {
   it("queues the entry under the user's key", () => {
     const s = store();
     expect(keepEntry(s, 'u1', entry.input, entry.preview, 'now', '0:')).toBe(
-      true
+      'kept'
     );
     expect(s.update).toHaveBeenCalledWith('u1', expect.any(Function));
     expect(s.queue.entries).toEqual([entry]);
@@ -49,14 +49,14 @@ describe('keepEntry', () => {
     const s = store();
     expect(
       keepEntry(s, undefined, entry.input, entry.preview, 'now', '0:')
-    ).toBe(false);
+    ).toBe('refused');
     expect(s.update).not.toHaveBeenCalled();
   });
 
-  it('answers false when storage refuses', () => {
+  it('says so when storage refuses', () => {
     expect(
       keepEntry(store(false), 'u1', entry.input, entry.preview, 'now', '0:')
-    ).toBe(false);
+    ).toBe('refused');
   });
 
   // Parking lot, 2026-12-10: a send that failed after a sign-out's clear
@@ -64,9 +64,16 @@ describe('keepEntry', () => {
   it('keeps nothing when the queue was cleared since the submit', () => {
     const s = store(true, '1:x');
     expect(keepEntry(s, 'u1', entry.input, entry.preview, 'now', '0:')).toBe(
-      false
+      'signed-out'
     );
     expect(s.update).not.toHaveBeenCalled();
+  });
+
+  it('names the sign-out, not storage, once the session is gone too', () => {
+    const s = store(true, '1:x');
+    expect(
+      keepEntry(s, undefined, entry.input, entry.preview, 'now', '0:')
+    ).toBe('signed-out');
   });
 });
 

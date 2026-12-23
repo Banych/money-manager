@@ -111,6 +111,25 @@ describe('createEntryQueueStore', () => {
     expect(tabA.generation()).not.toBe(before);
   });
 
+  // Marked only after the clear, another tab could find the queue empty under
+  // the old generation and write its entry back.
+  it('changes the generation before it removes any queue', () => {
+    const storage = memoryStorage();
+    const tabA = createEntryQueueStore(() => storage);
+    const tabB = createEntryQueueStore(() => storage);
+    tabA.update('u1', (q) => enqueueEntry(q, entry));
+    const before = tabA.generation();
+    const atRemoval: string[] = [];
+    const remove = storage.removeItem;
+    storage.removeItem = (k) => {
+      atRemoval.push(tabA.generation());
+      remove(k);
+    };
+    tabB.clearAll();
+    expect(atRemoval).toHaveLength(1);
+    expect(atRemoval[0]).not.toBe(before);
+  });
+
   it('writes the marker after the clear, when a full storage has room again', () => {
     const storage = memoryStorage();
     const store = createEntryQueueStore(() => storage);

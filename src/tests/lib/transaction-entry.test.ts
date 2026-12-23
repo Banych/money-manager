@@ -16,6 +16,7 @@ import {
   rememberEntry,
   transactionAddedMessage,
   ENTRY_NOT_KEPT_MESSAGE,
+  ENTRY_SIGNED_OUT_MESSAGE,
   entryClientId,
   entryQueuedMessage,
   entrySubmitLabel,
@@ -341,6 +342,12 @@ describe('entryQueuedMessage', () => {
 
   it('has a message for an entry the browser cannot keep', () => {
     expect(ENTRY_NOT_KEPT_MESSAGE).toMatch(/cannot keep/);
+  });
+
+  it('has a message for an entry a sign-out dropped', () => {
+    expect(ENTRY_SIGNED_OUT_MESSAGE).toBe(
+      'You signed out before this entry was sent, so it was not kept.'
+    );
   });
 });
 

@@ -13,12 +13,14 @@ interface UpdatableStore {
   generation: () => string;
 }
 
+export type KeepResult = 'kept' | 'signed-out' | 'refused';
+
 /**
  * Puts an entry that got no answer in the user's queue, under the id it
  * was sent with. `sentIn` is the store's `generation()` when it was
  * submitted: a sign-out since then cleared the queue, and the entry must not
- * come back into it. False when it could not be kept (that, no user id to
- * key it by, or storage refused): the caller then says so, never silently.
+ * come back into it ('signed-out'). 'refused' is no user id to key it by, or
+ * storage that takes no write. The caller says either, never silently.
  */
 export function keepEntry(
   store: UpdatableStore,
@@ -27,11 +29,13 @@ export function keepEntry(
   preview: EntryPreview,
   at: string,
   sentIn: string
-): boolean {
-  if (!userId || store.generation() !== sentIn) return false;
-  return store.update(userId, (queue) =>
+): KeepResult {
+  if (store.generation() !== sentIn) return 'signed-out';
+  if (!userId) return 'refused';
+  const saved = store.update(userId, (queue) =>
     enqueueEntry(queue, { input, at, preview })
   );
+  return saved ? 'kept' : 'refused';
 }
 
 export const isEntryQueued = (queue: EntryQueue, clientId: string): boolean =>

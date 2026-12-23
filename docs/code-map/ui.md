@@ -136,7 +136,8 @@ Paths are relative to the repository root.
   queues (`entryQueueStore.waiting()`, `clearAll()`). An entry the form is
   still sending is in no queue: the confirm counts it by its mutation key
   (`createEntryKey`; this tab's sends only), and with no answer after a clear, in any tab,
-  `keepEntry()` drops it (the store's `generation()`, shared with the
+  `keepEntry()` drops it and the toast says so
+  (`ENTRY_SIGNED_OUT_MESSAGE`; the store's `generation()`, shared with the
   shopping queue through `src/lib/queue-generation.ts`). Waiting entries are
   not drawn into the lists (parked).
 - Home is `/dashboard` (`src/app/dashboard/page.tsx`, the redesign's Home
