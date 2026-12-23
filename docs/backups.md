@@ -105,7 +105,7 @@ Not exercised; assumed from the documentation:
   Vercel's Production `DATABASE_URL` at its pooled URL and `DIRECT_URL` at
   its direct one (`docs/decisions/2026-12-09-pooled-prod-connection.md`), and
   redeploy. A changed variable needs a
-  redeploy with the Ignored Build Step cleared (see `CLAUDE.md`, Config).
+  redeploy with the Ignored Build Step cleared (see `docs/ci-and-deploy.md`).
   Rows written to `prod` after the backup are not in the copy.
 - **In place.** Overwrites `prod` with the backup and keeps its connection
   strings. Everything written after the backup is lost.

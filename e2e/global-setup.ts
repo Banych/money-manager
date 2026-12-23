@@ -30,7 +30,7 @@ export default async function globalSetup() {
     if (localDatabaseMode(process.env)) await assertLocalServer(client);
     const user = await client.user.findFirst({
       // Prisma sends an insensitive equals to ILIKE unescaped: `_` and `%`
-      // in an address would act as wildcards (CLAUDE.md, Shopping).
+      // in an address would act as wildcards (docs/code-map/shopping.md).
       where: {
         email: {
           equals: escapeLikePattern(setup.userEmail),

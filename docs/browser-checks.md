@@ -30,7 +30,7 @@ counts matched the start.
 - [ ] Main checkout on an up-to-date `master`, then `yarn install` and
       `yarn dev`.
 - [ ] Signed in. If `.env` was pointed at another database since the last
-      sign-in, sign out and back in first (`CLAUDE.md`, the token trap).
+      sign-in, sign out and back in first (`docs/databases.md`, the token trap).
 - [ ] Smoke-test data: two EUR accounts and one USD account, named
       `Smoke …` so they are easy to find and delete.
 
@@ -332,7 +332,7 @@ No sign-in needed, but it is a browser check owed with the others.
 ## Cleanup
 
 - [ ] Delete the `Smoke` transactions, then set each `Smoke` account's
-      balance to 0, then delete the accounts (`CLAUDE.md`, Data: an account
+      balance to 0, then delete the accounts (`docs/code-map/data.md`: an account
       with a balance answers 409).
 
 ## Not page checks (do when convenient)
