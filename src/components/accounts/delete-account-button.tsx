@@ -106,6 +106,8 @@ export function DeleteAccountButton({
     <AlertDialog
       open={open}
       onOpenChange={(next) => {
+        // Escape while the delete runs: a refusal shows only in the dialog.
+        if (isPending) return;
         setOpen(next);
         if (next) setShownCount(entryCount);
         // A cancelled dialog opens empty next time: the typed name is the

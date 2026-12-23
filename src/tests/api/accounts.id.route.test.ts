@@ -449,6 +449,17 @@ describe('DELETE /api/accounts/[id]', () => {
     expect(txTransferDeleteMany).not.toHaveBeenCalled();
   });
 
+  it('names the balance, not the count, when both are off', async () => {
+    lockAccountForDelete.mockResolvedValue(D('5.00'));
+    txCount.mockResolvedValue(1);
+
+    const response = await del('?entries=0');
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toBe('NonZeroBalance');
+    expect(txDelete).not.toHaveBeenCalled();
+  });
+
   it("answers 404 for another household's account without locking", async () => {
     findUnique.mockResolvedValue(null);
 

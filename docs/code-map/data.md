@@ -25,8 +25,9 @@ Paths are relative to the repository root.
   `docs/superpowers/specs/2026-12-23-account-delete-count-design.md`): entries
   that net to zero pass the balance check. The dialog keeps the count it
   opened with, and after a refusal shows the new one and asks again. Entry creates (`POST
-/api/transactions`, a trip that logs its expense) take it before they
-  insert, so a check made under it sees every entry.
+/api/transactions`, a trip that logs its expense) call
+  `lockAccountForBalanceWrite()` before they insert, so a check made under
+  the account lock sees every entry.
 - An account's currency is fixed once it has an entry: `PUT
 /api/accounts/[id]` answers 409 to a different `currency` (the same one
   is accepted, so a rename saves), checked under the account lock against

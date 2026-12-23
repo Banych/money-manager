@@ -139,8 +139,22 @@ test.describe('deleting an account', () => {
     await expect(dialog).toContainText('its 2 entries');
     await expect(typed).toHaveValue(name);
 
-    // Refused again: the new number, and the name has to be typed again.
+    // Refused again, on a slow connection: Escape must not close the dialog
+    // while the delete runs, or nobody sees the refusal. Then the new number,
+    // and the name has to be typed again.
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    await page.route(`**/api/accounts/${id}?entries=2`, async (route) => {
+      await held;
+      await route.continue();
+    });
     await confirm.click();
+    await expect(
+      dialog.getByRole('button', { name: 'Deleting...' })
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeVisible();
+    answer();
     await expect(dialog).toContainText('its 4 entries');
     await expect(typed).toHaveValue('');
 
