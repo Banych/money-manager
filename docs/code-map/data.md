@@ -18,7 +18,13 @@ Paths are relative to the repository root.
   `lockAccountForDelete()` (the account's transaction rows by id, then the
   account `FOR UPDATE`, in one `db.$transaction`): the old check-then-delete
   deadlocked with a concurrent edit on `nonprod` (40P01, 2026-12-07), and a
-  create in flight now shows in the balance (409). Entry creates (`POST
+  create in flight now shows in the balance (409). It requires
+  `?entries=<n>`, the entry count the dialog showed (400 without it), counts
+  them again under that lock and answers 409 `EntriesChanged` with the new
+  `entryCount` when it differs (spec
+  `docs/superpowers/specs/2026-12-23-account-delete-count-design.md`): entries
+  that net to zero pass the balance check. The dialog keeps the count it
+  opened with, and after a refusal shows the new one and asks again. Entry creates (`POST
 /api/transactions`, a trip that logs its expense) take it before they
   insert, so a check made under it sees every entry.
 - An account's currency is fixed once it has an entry: `PUT
@@ -156,7 +162,7 @@ Paths are relative to the repository root.
   `DELETE /api/accounts/[id]` answers 409 while the balance is not zero, so
   cleanup deletes the transfers (`DELETE /api/transfers/[id]`; a side answers
   409 `TransferSide` to the entry route), then the transactions, then `PUT`s `{ id, balance: 0 }`, then
-  deletes the account. Without a browser (the phone), a session cookie
+  deletes the account with `?entries=0`. Without a browser (the phone), a session cookie
   minted with `encode` from `next-auth/jwt` and the local `NEXTAUTH_SECRET`
   (token fields as the `jwt` callback in `src/lib/auth.ts` sets them, for an
   allowlisted user; without `householdId` the callback looks it up on every

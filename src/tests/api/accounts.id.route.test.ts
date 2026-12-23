@@ -14,7 +14,9 @@ const {
   lockAccountForDelete,
   txDelete,
   txTransferDeleteMany,
+  txCount,
 } = vi.hoisted(() => ({
+  txCount: vi.fn(),
   txTransferDeleteMany: vi.fn(),
   lockAccountForDelete: vi.fn(),
   txDelete: vi.fn(),
@@ -38,7 +40,7 @@ vi.mock('@/lib/transactions/balance', async (importOriginal) => ({
 
 const prisma = {
   financialAccount: { update, findUnique: txFindUnique, delete: txDelete },
-  transaction: { findFirst: txFindFirst },
+  transaction: { findFirst: txFindFirst, count: txCount },
   transfer: { deleteMany: txTransferDeleteMany },
 };
 vi.mock('@/lib/db', () => ({
@@ -339,11 +341,71 @@ describe('PUT /api/accounts/[id] with a currency', () => {
 });
 
 describe('DELETE /api/accounts/[id]', () => {
-  const del = () => DELETE(new Request('http://localhost') as never, context);
+  const del = (query = '?entries=0') =>
+    DELETE(new Request(`http://localhost/${query}`) as never, context);
 
   beforeEach(() => {
     findUnique.mockResolvedValue({ id: accountId });
+    txCount.mockResolvedValue(0);
   });
+
+  it('answers 401 when signed out, whatever the query', async () => {
+    getAuthSession.mockResolvedValue(null);
+
+    expect((await del('')).status).toBe(401);
+    expect(findUnique).not.toHaveBeenCalled();
+  });
+
+  it.each(['', '?entries=', '?entries=-1', '?entries=1.5', '?entries=two'])(
+    'answers 400 without a whole number of entries (%j), reading nothing',
+    async (query) => {
+      const response = await del(query);
+
+      expect(response.status).toBe(400);
+      expect((await response.json()).error).toMatch(/reload/i);
+      expect(findUnique).not.toHaveBeenCalled();
+      expect(lockAccountForDelete).not.toHaveBeenCalled();
+    }
+  );
+
+  it('deletes when the entries counted under the lock are the ones shown', async () => {
+    lockAccountForDelete.mockResolvedValue(D('0.00'));
+    txCount.mockResolvedValue(48);
+
+    expect((await del('?entries=48')).status).toBe(204);
+    expect(txCount).toHaveBeenCalledWith({
+      where: { accountId, account: { householdId: 'household-1' } },
+    });
+    expect(lockAccountForDelete.mock.invocationCallOrder[0]).toBeLessThan(
+      txCount.mock.invocationCallOrder[0]
+    );
+    expect(txCount.mock.invocationCallOrder[0]).toBeLessThan(
+      txDelete.mock.invocationCallOrder[0]
+    );
+  });
+
+  // Two entries that net to zero pass the balance check; fewer entries than
+  // shown are refused as well.
+  it.each([
+    ['more', 0, 2],
+    ['fewer', 3, 1],
+  ])(
+    'answers 409 with the count when there are %s entries than shown',
+    async (_name, shown, counted) => {
+      lockAccountForDelete.mockResolvedValue(D('0.00'));
+      txCount.mockResolvedValue(counted);
+
+      const response = await del(`?entries=${shown}`);
+
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({
+        error: 'EntriesChanged',
+        entryCount: counted,
+      });
+      expect(txDelete).not.toHaveBeenCalled();
+      expect(txTransferDeleteMany).not.toHaveBeenCalled();
+    }
+  );
 
   it('deletes an account whose balance, read under the lock, is zero', async () => {
     lockAccountForDelete.mockResolvedValue(D('0.00'));
@@ -379,7 +441,10 @@ describe('DELETE /api/accounts/[id]', () => {
     const response = await del();
 
     expect(response.status).toBe(409);
-    expect((await response.json()).balance).toBe(-0.01);
+    expect(await response.json()).toMatchObject({
+      error: 'NonZeroBalance',
+      balance: -0.01,
+    });
     expect(txDelete).not.toHaveBeenCalled();
     expect(txTransferDeleteMany).not.toHaveBeenCalled();
   });
