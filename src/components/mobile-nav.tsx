@@ -1,5 +1,6 @@
 'use client';
 
+import SectionLink from '@/components/section-link';
 import { isActivePath, MOBILE_TABS } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import {
@@ -55,7 +56,7 @@ export default function MobileNav() {
           {MOBILE_TABS.map(({ href, label }) => {
             const Icon = ICONS[href];
             return (
-              <Link
+              <SectionLink
                 key={href}
                 href={href}
                 aria-current={isActive(href) ? 'page' : undefined}
@@ -80,7 +81,7 @@ export default function MobileNav() {
                 <span className="w-full truncate px-0.5 text-center">
                   {label}
                 </span>
-              </Link>
+              </SectionLink>
             );
           })}
           <Link

@@ -333,7 +333,7 @@ No sign-in needed, but it is a browser check owed with the others.
 
 - [ ] Delete the `Smoke` transactions, then set each `Smoke` account's
       balance to 0, then delete the accounts (`docs/code-map/data.md`: an account
-      with a balance answers 409).
+      with a balance answers 409, and the API needs `?entries=0`).
 
 ## Not page checks (do when convenient)
 
