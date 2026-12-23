@@ -135,7 +135,7 @@ Paths are relative to the repository root.
   a sign-out's clear writes nothing back. Sign-out counts and clears both
   queues (`entryQueueStore.waiting()`, `clearAll()`). An entry the form is
   still sending is in no queue: the confirm counts it by its mutation key
-  (`createEntryKey`), and with no answer after a clear, in any tab,
+  (`createEntryKey`; this tab's sends only), and with no answer after a clear, in any tab,
   `keepEntry()` drops it (the store's `generation()`, shared with the
   shopping queue through `src/lib/queue-generation.ts`). Waiting entries are
   not drawn into the lists (parked).

@@ -76,9 +76,12 @@ export function createEntryQueueStore(getStorage: () => EntryStorage | null) {
     /**
      * Drops every user's queue (sign-out) and starts a new generation, so an
      * entry the form sent before it is not kept after it (`keepEntry()`).
-     * The marker is written last: the clear frees room in a full storage.
+     * The marker changes before the clear, so no other tab finds the queue
+     * empty under the old one, and after it, when a full storage that
+     * refused the first write has room again.
      */
     clearAll() {
+      generation.bump();
       clearEntryQueues(getStorage());
       generation.bump();
       cache.clear();

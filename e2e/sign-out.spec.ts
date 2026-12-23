@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const ZONE = 'Europe/Warsaw';
 test.use({ timezoneId: ZONE });
@@ -6,13 +6,11 @@ test.beforeEach(async ({ context, baseURL }) => {
   await context.addCookies([{ name: 'tz', value: ZONE, url: baseURL }]);
 });
 
-// Nothing here reaches the server: the entry's request is held and then
-// cut, and the sign-out is answered by the test, so the suite's own session
-// stays. Its answer points at this page with a hash, which navigates without
-// unloading: the moment between the clear and the unload, held open.
-test('an entry still being sent is counted at sign-out and not kept after it', async ({
-  page,
-}) => {
+/**
+ * Submits an entry whose request never reaches the server and closes the
+ * dialog while it is still being sent. Answers what cuts the request.
+ */
+async function sendHeldEntry(page: Page): Promise<() => void> {
   let cut = () => {};
   const held = new Promise<void>((resolve) => {
     cut = resolve;
@@ -22,17 +20,6 @@ test('an entry still being sent is counted at sign-out and not kept after it', a
     await held;
     await route.abort();
   });
-  await page.route('**/api/auth/signout', (route) =>
-    route.fulfill({
-      json: { url: `${new URL(page.url()).origin}/dashboard#out` },
-    })
-  );
-  const asked: string[] = [];
-  page.on('dialog', (dialog) => {
-    asked.push(dialog.message());
-    void dialog.accept();
-  });
-
   await page.goto('/dashboard');
   // A tap before the page is hydrated loads the full page, not the dialog.
   await page.waitForLoadState('networkidle');
@@ -49,23 +36,53 @@ test('an entry still being sent is counted at sign-out and not kept after it', a
   await sending;
   await form.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(form).toBeHidden();
+  return cut;
+}
 
-  await page.getByRole('button', { name: /^Account menu/ }).click();
-  await page.getByRole('menuitem', { name: 'Sign Out' }).click();
-  await expect(page).toHaveURL(/#out$/);
-  expect
-    .soft(asked)
-    .toEqual([
-      '1 change made without signal has not been sent yet. Sign out and drop it?',
-    ]);
-
-  cut();
-  // The entry's toast, whichever it is, comes after the storage write.
+/** The entry queues stored in the browser, once the entry's toast is up. */
+async function storedQueues(page: Page): Promise<string[]> {
+  // The toast, whichever it is, comes after the storage write.
   await expect(page.locator('[data-sonner-toast]')).toBeVisible();
-  const kept = await page.evaluate(() =>
+  return page.evaluate(() =>
     Object.keys(localStorage).filter((key) =>
       key.startsWith('money-manager:entry-queue:')
     )
   );
-  expect(kept).toEqual([]);
+}
+
+test('an entry that gets no answer after its dialog closed is kept', async ({
+  page,
+}) => {
+  const cut = await sendHeldEntry(page);
+  cut();
+  expect(await storedQueues(page)).toHaveLength(1);
+});
+
+// The sign-out is answered by the test, so the suite's own session stays.
+// Its answer points at this page with a hash, which navigates without
+// unloading: the moment between the clear and the unload, held open.
+test('an entry still being sent is counted at sign-out and not kept after it', async ({
+  page,
+}) => {
+  await page.route('**/api/auth/signout', (route) =>
+    route.fulfill({
+      json: { url: `${new URL(page.url()).origin}/dashboard#out` },
+    })
+  );
+  const asked: string[] = [];
+  page.on('dialog', (dialog) => {
+    asked.push(dialog.message());
+    void dialog.accept();
+  });
+
+  const cut = await sendHeldEntry(page);
+  await page.getByRole('button', { name: /^Account menu/ }).click();
+  await page.getByRole('menuitem', { name: 'Sign Out' }).click();
+  await expect(page).toHaveURL(/#out$/);
+  expect(asked).toEqual([
+    '1 change made without signal has not been sent yet. Sign out and drop it?',
+  ]);
+
+  cut();
+  expect(await storedQueues(page)).toEqual([]);
 });
