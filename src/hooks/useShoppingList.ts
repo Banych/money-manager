@@ -19,7 +19,12 @@ import {
   onlyQueued,
   type AddPreview,
 } from '@/lib/shopping/offline-queue';
-import { deleteLineRows, sendLineTicks } from '@/lib/shopping/line-actions';
+import {
+  deleteFailedMessage,
+  deleteLineRows,
+  sendLineTicks,
+  sendRowDelete,
+} from '@/lib/shopping/line-actions';
 import type { ShoppingListLine } from '@/lib/shopping/list-view';
 import { shouldQueue } from '@/lib/shopping/offline-sync';
 import { queueStore } from '@/lib/shopping/queue-store';
@@ -157,6 +162,9 @@ export function useAddListItem(userId: string) {
 /** React Query's first retry delay, kept for a line's per-row retry. */
 const LINE_RETRY_DELAY_MS = 1000;
 
+const retryPause = () =>
+  new Promise<void>((resolve) => setTimeout(resolve, LINE_RETRY_DELAY_MS));
+
 /**
  * Ticks or unticks a whole line, one request per row (`sendLineTicks`),
  * showing the change at once. A row the server refuses (409 once a trip took
@@ -191,8 +199,7 @@ export function useSetLineChecked(userId: string, kindName: string) {
         isLocal: (itemId) => itemId.startsWith(localItemId('')),
         // Per row: the mutation's own retry never sees a row's error.
         retry: retryShoppingChange,
-        wait: () =>
-          new Promise((resolve) => setTimeout(resolve, LINE_RETRY_DELAY_MS)),
+        wait: retryPause,
       }),
     onMutate: async ({ ids, checked }) => {
       await queryClient.cancelQueries({ queryKey: shoppingKeys.list() });
@@ -263,7 +270,13 @@ export function useDeleteListLine(userId: string) {
     retry: retryShoppingChange,
     mutationFn: (line: ShoppingListLine) =>
       deleteLineRows(line.items, {
-        remove: deleteListItem,
+        remove: (id) =>
+          sendRowDelete(id, {
+            remove: deleteListItem,
+            isOnline,
+            retry: () => false,
+            wait: retryPause,
+          }),
         dropLocal: (clientId) =>
           queueStore.update(userId, (state) => dropLocalItem(state, clientId)),
         isLocal: (item) =>
@@ -297,7 +310,13 @@ export function useDeleteListLine(userId: string) {
             )
         );
       }
-      toast.error(refused[0].error.message);
+      toast.error(
+        deleteFailedMessage(
+          refused[0].error,
+          line.kind.name,
+          refused.length < line.items.length
+        )
+      );
     },
     onError: (error, _line, context) => {
       if (context?.previous) {
@@ -330,7 +349,8 @@ export function useDeleteListItem(userId: string) {
     // Not paused offline: cancelling an item added offline needs no
     // network, and a server delete then fails at once and is put back.
     networkMode: 'always',
-    retry: retryShoppingChange,
+    // `sendRowDelete` tries again itself: it must know of every attempt.
+    retry: false,
     // An item that exists only on this phone is cancelled in the queue.
     mutationFn: async (item: ShoppingListItemJson) => {
       if (item.clientId && item.id === localItemId(item.clientId)) {
@@ -338,7 +358,12 @@ export function useDeleteListItem(userId: string) {
         queueStore.update(userId, (state) => dropLocalItem(state, clientId));
         return;
       }
-      await deleteListItem(item.id);
+      await sendRowDelete(item.id, {
+        remove: deleteListItem,
+        isOnline,
+        retry: retryShoppingChange,
+        wait: retryPause,
+      });
     },
     onMutate: async ({ id }) => {
       await queryClient.cancelQueries({ queryKey: shoppingKeys.list() });
@@ -387,7 +412,7 @@ export function useDeleteListItem(userId: string) {
           (list) => restoreItem(list, previous, item.id)
         );
       }
-      toast.error(error.message);
+      toast.error(deleteFailedMessage(error, item.kind.name));
     },
     onSettled: () => refreshListAfterChange(queryClient),
   });

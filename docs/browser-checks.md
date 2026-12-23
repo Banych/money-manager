@@ -172,7 +172,8 @@ cookie (2026-12-04); these need a real browser and two phones.
 - [x] Undo of a deleted item you had ticked brings it back ticked; with the
       network off, the delete fails and the item comes back with an error
       toast.
-      2026-12-23: the toast reads "Failed to fetch" (parked).
+      2026-12-23: the toast read "Failed to fetch"; fixed the same day to
+      say there is no signal and the item stays.
 - [x] Two phones: tick an item on phone A, then add an item on phone B;
       it appears on A within about 15 seconds without leaving the app (the
       refresh keeps running after a tick).

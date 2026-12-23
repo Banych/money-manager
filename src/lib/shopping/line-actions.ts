@@ -1,4 +1,5 @@
 import type { ShoppingListItemJson } from '@/lib/queries/shopping';
+import { ShoppingRequestError } from '@/lib/shopping/client';
 import { canUntick, type ShoppingListLine } from '@/lib/shopping/list-view';
 
 /** What a change to a whole line did with its rows. */
@@ -103,6 +104,65 @@ export async function deleteLineRows(
     }
   }
   return { refused };
+}
+
+/** A delete that was never sent: the browser said it was offline. */
+export class NotSentError extends Error {
+  constructor() {
+    super('Not sent: offline');
+    this.name = 'NotSentError';
+  }
+}
+
+/**
+ * Deletes one row on the server, sending nothing while the browser is
+ * offline (`NotSentError`), and again after `wait` while `retry` allows it.
+ * A failed request may still have gone through, so once one was sent a later
+ * `NotSentError` does not replace its error.
+ */
+export async function sendRowDelete(
+  id: string,
+  deps: {
+    remove(id: string): Promise<unknown>;
+    isOnline(): boolean;
+    retry(failureCount: number, error: Error): boolean;
+    wait(): Promise<void>;
+  }
+): Promise<void> {
+  let sentError: Error | null = null;
+  for (let failures = 0; ; failures++) {
+    let error: Error;
+    try {
+      if (!deps.isOnline()) throw new NotSentError();
+      await deps.remove(id);
+      return;
+    } catch (caught) {
+      error = asError(caught);
+    }
+    if (!(error instanceof NotSentError)) sentError = error;
+    if (!deps.retry(failures, error)) throw sentError ?? error;
+    await deps.wait();
+  }
+}
+
+/**
+ * The toast after a delete that failed (`sendRowDelete()`). A delete does not
+ * wait in the offline queue, so one that was never sent says the item stays;
+ * the browser's own fetch error says nothing to a shopper. One that got no
+ * answer may have gone through, so it does not promise either way. What the
+ * server answered is shown as it is. `partly`: other rows of the line went, a
+ * row waiting in the queue included, so only some of it stays.
+ */
+export function deleteFailedMessage(
+  error: Error,
+  name: string,
+  partly = false
+): string {
+  if (error instanceof ShoppingRequestError) return error.message;
+  if (error instanceof NotSentError) {
+    return `No signal: ${partly ? 'some of ' : ''}${name} stays on the list. Try again when the signal is back.`;
+  }
+  return `No answer: ${name} may still be on the list. Check it when the signal is back.`;
 }
 
 /**
