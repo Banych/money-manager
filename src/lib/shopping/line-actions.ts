@@ -106,19 +106,63 @@ export async function deleteLineRows(
   return { refused };
 }
 
+/** A delete that was never sent: the browser said it was offline. */
+export class NotSentError extends Error {
+  constructor() {
+    super('Not sent: offline');
+    this.name = 'NotSentError';
+  }
+}
+
 /**
- * The toast after a delete that failed. A delete does not wait in the offline
- * queue, so with no signal it says the item stays; the browser's own fetch
- * error says nothing to a shopper. A request cut off by the time limit may
- * still have gone through, so that one does not promise either way. What the
+ * Deletes one row on the server, sending nothing while the browser is
+ * offline (`NotSentError`), and again after `wait` while `retry` allows it.
+ * A request that got no answer may have gone through, so once one was sent
+ * that way a later `NotSentError` does not replace its error.
+ */
+export async function sendRowDelete(
+  id: string,
+  deps: {
+    remove(id: string): Promise<unknown>;
+    isOnline(): boolean;
+    retry(failureCount: number, error: Error): boolean;
+    wait(): Promise<void>;
+  }
+): Promise<void> {
+  let unanswered: Error | null = null;
+  for (let failures = 0; ; failures++) {
+    let error: Error;
+    try {
+      if (!deps.isOnline()) throw new NotSentError();
+      await deps.remove(id);
+      return;
+    } catch (caught) {
+      error = asError(caught);
+    }
+    const notSent = error instanceof NotSentError;
+    if (!notSent && !(error instanceof ShoppingRequestError)) {
+      unanswered = error;
+    }
+    if (!deps.retry(failures, error)) {
+      throw notSent && unanswered ? unanswered : error;
+    }
+    await deps.wait();
+  }
+}
+
+/**
+ * The toast after a delete that failed (`sendRowDelete()`). A delete does not
+ * wait in the offline queue, so one that was never sent says the item stays;
+ * the browser's own fetch error says nothing to a shopper. One that got no
+ * answer may have gone through, so it does not promise either way. What the
  * server answered is shown as it is.
  */
 export function deleteFailedMessage(error: Error, name: string): string {
   if (error instanceof ShoppingRequestError) return error.message;
-  if (error.name === 'TimeoutError') {
-    return `No answer: ${name} may still be on the list. Check it when the signal is back.`;
+  if (error instanceof NotSentError) {
+    return `No signal: ${name} stays on the list. Try again when the signal is back.`;
   }
-  return `No signal: ${name} stays on the list. Try again when the signal is back.`;
+  return `No answer: ${name} may still be on the list. Check it when the signal is back.`;
 }
 
 /**
