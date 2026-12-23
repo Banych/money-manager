@@ -110,3 +110,15 @@ export function scrollBehavior(reducedMotion: boolean): ScrollBehavior {
 export function browserPrefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
+
+/** Pages whose address carries a month or a currency in its search part. */
+const SEARCH_PART_PAGES = ['/dashboard', '/reports'];
+
+/**
+ * Whether a menu link must load its page in full: it leads to the page
+ * already open, so the tap may change only the search part, which Next
+ * 15.5's client router sometimes never shows (see `reportHref()`).
+ */
+export function needsFullLoad(pathname: string | null, href: string): boolean {
+  return pathname === href && SEARCH_PART_PAGES.includes(href);
+}

@@ -37,7 +37,8 @@ test('month taps on the report land every time, and Back returns', async ({
 
     await page.getByRole('link', { name: /^Previous month/ }).click();
     await expect(page).toHaveURL(/month=/);
-    await expect(heading).toHaveText(monthOf(page.url()));
+    const previous = page.url();
+    await expect(heading).toHaveText(monthOf(previous));
     await expect(heading).not.toHaveText(before);
 
     await page.waitForLoadState('networkidle');
@@ -45,7 +46,8 @@ test('month taps on the report land every time, and Back returns', async ({
     await expect(heading).toHaveText(before);
 
     await page.goBack();
-    await expect(heading).not.toHaveText(before);
+    await expect(page).toHaveURL(previous);
+    await expect(heading).toHaveText(monthOf(previous));
     await page.goBack();
     await expect(page).toHaveURL(start);
     await expect(heading).toHaveText(before);
@@ -91,6 +93,31 @@ for (const [name, path] of [
       await expect(page).toHaveURL(new RegExp(`currency=${code}$`));
       await expect(chips.locator('a[aria-current="true"]')).toHaveText(code);
       await page.waitForLoadState('networkidle');
+    }
+  });
+}
+
+for (const [name, from, to] of [
+  ['the Report tab', '/reports?month=2026-11', '/reports'],
+  ['the Home tab', '/dashboard?currency=PLN', '/dashboard'],
+  ['the logo', '/dashboard?currency=PLN', '/dashboard'],
+]) {
+  test(`${name} on its own page drops the choice every time`, async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    const link =
+      name === 'the logo'
+        ? page.locator('[data-top-bar]').getByRole('link', {
+            name: 'Money Manager',
+          })
+        : page
+            .getByRole('navigation', { name: 'Main' })
+            .locator(`a[href="${to}"]`);
+    for (let round = 0; round < ROUNDS; round++) {
+      await open(page, from);
+      await link.click();
+      await expect(page).toHaveURL((url) => url.pathname + url.search === to);
     }
   });
 }

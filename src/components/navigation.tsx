@@ -1,6 +1,7 @@
 'use client';
 
 import ProfileDropdown from '@/components/profile/profile-dropdown';
+import SectionLink from '@/components/section-link';
 import { Button } from '@/components/ui/button';
 import { DESKTOP_LINKS, isActivePath, topBarAccount } from '@/lib/nav';
 import { cn } from '@/lib/utils';
@@ -43,12 +44,12 @@ export default function Navigation() {
       <div className="container mx-auto max-w-4xl px-4 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-6">
-            <Link
+            <SectionLink
               href={session?.user ? '/dashboard' : '/'}
               className="text-xl font-bold text-foreground"
             >
               Money Manager
-            </Link>
+            </SectionLink>
 
             {/* Main Navigation Links */}
             {session?.user && (
@@ -56,7 +57,7 @@ export default function Navigation() {
                 {DESKTOP_LINKS.map(({ href, label }) => {
                   const Icon = ICONS[href];
                   return (
-                    <Link
+                    <SectionLink
                       key={href}
                       href={href}
                       aria-current={
@@ -71,7 +72,7 @@ export default function Navigation() {
                     >
                       <Icon className="mr-1 inline h-4 w-4" />
                       {label}
-                    </Link>
+                    </SectionLink>
                   );
                 })}
               </nav>

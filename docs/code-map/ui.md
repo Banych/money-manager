@@ -245,7 +245,10 @@ Paths are relative to the repository root.
   page loads, so they show the outline too: as `Link`s that change only the
   search part of a page with a `loading.tsx`, Next 15.5's client router
   often never switched to the answer (2026-12-23, `next start`: 2 of 10
-  "previous month" taps landed on 15.5.29, 7 of 10 on 15.5.31). Don't turn
+  "previous month" taps landed on 15.5.29, 7 of 10 on 15.5.31). The
+  menus' links are `SectionLink`
+  (`src/components/section-link.tsx`), which does the same for a tap on
+  Report or Home while that page is open (5 to 9 of 10 landed before). Don't turn
   them back into `Link` without `e2e/loading-feedback.spec.ts`, which taps
   each kind several times. While the session loads,
   the top bar shows an avatar-sized blank, not "Loading..."
