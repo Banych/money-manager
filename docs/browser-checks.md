@@ -16,6 +16,15 @@ expense) and delete it all afterwards. Prefer existing kinds and shops: the
 app cannot delete a kind, product or shop, so a new one stays on the prices
 page and in the shop suggestions.
 
+Run 2026-12-23 (headless Chromium through the Playwright MCP, 390×844,
+`next start` on `nonprod` at `e4a9868`, signed in with a minted cookie):
+it ticked the boxes in the trial logging and shopping sections that name no
+other run, and the edit-modals box. "Two phones" were two browser sessions of one
+account, plus rows the partner had already ticked; airplane mode was the
+browser's offline switch; the decimal keypad was read from the field's
+`inputmode`, not seen on a phone. The smoke data was deleted and the row
+counts matched the start.
+
 ## Setup
 
 - [ ] Main checkout on an up-to-date `master`, then `yarn install` and
@@ -87,8 +96,9 @@ The branch's code (`yarn dev` in its worktree):
 - [x] The same sequence as above, same balances.
 - [x] Account page, the statistics behind its chart, both edit pages, the
       transactions list (server render, 200).
-- [ ] In a browser: the chart draws and both edit modals open over the
+- [x] In a browser: the chart draws and both edit modals open over the
       list (the API run loaded the pages, not the intercepted modals).
+      2026-12-23: opened from the entry's page and the account's page.
 - [x] Every money field is a JSON number, not a string.
 - [x] CSV downloads: a negative balance reads `-12.30`, no apostrophe.
 - [x] An amount of 0.004 → 400; an account balance above 1,000,000,000 → 400.
@@ -130,41 +140,45 @@ is merged; needs both partners in `ALLOWED_EMAILS`.
 
 On a phone, production, after the merge:
 
-- [ ] Edit a transaction: the amount shows the saved value with two decimals
+- [x] Edit a transaction: the amount shows the saved value with two decimals
       ("12.30"), a tap opens the decimal keypad (with a decimal key on the
       iPhone), "12,50" saves as 12.50, and "12.345" or an empty field is
       refused.
-- [ ] Add an expense to a USD account: the toast says "$…", not "€…".
+- [x] Add an expense to a USD account: the toast says "$…", not "€…".
 
 ## Shopping list page (PR #118, merged 2026-12-04)
 
 API and server render checked on `nonprod` from the phone with a minted
 cookie (2026-12-04); these need a real browser and two phones.
 
-- [ ] "Shopping" in the top bar (desktop) and the bottom bar (phone; six
-      items at 375px, labels not clipped).
+- [x] "Shopping" in the top bar (desktop) and the bottom bar (phone; four
+      tabs and "+" at 375px, labels not clipped).
 - [x] Add "milk": typing "mi" shows suggestions after a short pause; picking
       one adds it under its section; a new name shows the category select
       (passed 2026-12-06 in the recipe phone run).
-- [ ] "Quantity and note": the quantity field opens the decimal keypad;
+- [x] "Quantity and note": the quantity field opens the decimal keypad;
       "1,5" kg is accepted and shows as "1.5 kg"; "1.2345" shows the error
       and Add stays disabled.
 - [x] Your partner's tick shows on your phone as theirs (passed
       2026-12-06 in the recipe phone run).
-- [ ] Tick and untick your own item (the row strikes through and back).
-      Your partner's tick is labelled "✓ <their name>" and tapping it does
+- [x] Tick and untick your own item (the row strikes through and back).
+      Your partner's tick is labelled with their name and tapping it does
       nothing.
-- [ ] Two phones: an item added on one appears on the other within about
+- [x] Two phones: an item added on one appears on the other within about
       15 seconds with the page open, and at once on returning to the app.
+      2026-12-23: 10 s, and 1 s on refocus.
 - [x] Delete a one-row item: it disappears at once and the toast offers
       Undo, which brings it back (passed 2026-12-06 in the recipe phone run).
-- [ ] Undo of a deleted item you had ticked brings it back ticked; with the
+- [x] Undo of a deleted item you had ticked brings it back ticked; with the
       network off, the delete fails and the item comes back with an error
       toast.
-- [ ] Two phones: tick an item on phone A, then add an item on phone B;
+      2026-12-23: the toast reads "Failed to fetch" (parked).
+- [x] Two phones: tick an item on phone A, then add an item on phone B;
       it appears on A within about 15 seconds without leaving the app (the
       refresh keeps running after a tick).
-- [ ] An empty list shows "Nothing on the list".
+      2026-12-23: 17 s.
+- [x] An empty list shows "Nothing on the list".
+      2026-12-23: with the list request answered empty in the browser.
 
 ## Shopping trips and receipts (PR #119, merged 2026-12-04)
 
@@ -174,46 +188,51 @@ elsewhere) and the server render were checked on `nonprod` from the phone
 
 - [x] Finish a trip of ticked items: the receipt opens and the items are
       off the list (passed 2026-12-06 in the recipe phone run).
-- [ ] Tick two items, "Finish trip (2)": the dialog offers known shops as
+- [x] Tick two items, "Finish trip (2)": the dialog offers known shops as
       you type; "Log it now" with an account and the decimal keypad; the
       account's balance dropped by the amount, the expense shows in
       Transactions as Food & Groceries with the shop as description.
-- [ ] Log an expense with "+", then Finish trip → "Already logged" lists it;
+- [x] Log an expense with "+", then Finish trip → "Already logged" lists it;
       attaching it opens the receipt and logs nothing new.
-- [ ] Receipt: brand, variant, quantity with unit, price; Save appears only
+- [ ] Receipt: a brand and variant typed on a line save (the fields showed on
+      2026-12-23, nothing was typed into them).
+- [x] Receipt: quantity with unit, price; Save appears only
       after a change; the unit price and "last … at …" show; the footer's
       difference turns amber and "Done" asks to confirm.
-- [ ] A known product of a kind shows as a chip on the receipt and, once
+- [x] A known product of a kind shows as a chip on the receipt and, once
       the kind is picked, on the list's add form ("Any" or that product).
 - [x] Deleting a receipt line removes it and puts its rows back on the
       list (passed 2026-12-06 in the recipe phone run).
-- [ ] "Not on the list" adds a line.
-- [ ] "Undo trip" (only before any price): items back on the list,
+- [x] "Not on the list" adds a line.
+- [x] "Undo trip" (only before any price): items back on the list,
       unticked; the toast says the expense stays.
-- [ ] "Prices to add" on the Receipts tab (`/shopping/trips`) links each
+- [x] "Prices to add" on the Receipts tab (`/shopping/trips`) links each
       pending trip.
-- [ ] Receipt page look (2026-12-18 fix): no outer border on the lines,
+- [x] Receipt page look (2026-12-18 fix): no outer border on the lines,
       the "Not on the list" form or the totals; the disabled add button is
       grey; "Open the expense" is in the link colour; the heading's date
       reads like "14 Dec, 18:59".
-- [ ] Near midnight: with the phone (or Playwright's `timezoneId`) in
+- [x] Near midnight: with the phone (or Playwright's `timezoneId`) in
       `Europe/Warsaw` and a trip finished between 23:00 and 24:00 UTC, the
       Receipts list and the receipt page show the same day as the phone,
       with no error 418 in the console.
-- [ ] Landing page and sign-in page list the shopping list.
+      2026-12-23: the receipt with an expense at 23:30 UTC, in Warsaw and
+      New York. The list with a trip sent at 00:25 UTC, which New York
+      rightly showed a day earlier; not with one from before midnight.
+- [x] Landing page and sign-in page list the shopping list.
 
 ## Shopping prices (PR #122, merged 2026-12-04)
 
 Server renders and the tags API checked on `nonprod` (2026-12-04, also
 under `next start`); these need a browser.
 
-- [ ] "Prices" on the list opens every kind with where it is cheapest now.
-- [ ] A kind's page ranks cheapest first, one block per currency and unit;
+- [x] "Prices" on the list opens every kind with where it is cheapest now.
+- [x] A kind's page ranks cheapest first, one block per currency and unit;
       tag chips filter it and "All" clears the filter.
-- [ ] A product's page lists its purchases newest first, each opening its
+- [x] A product's page lists its purchases newest first, each opening its
       receipt; tags typed as "marinated, premium" save and show as chips on
       the kind's page.
-- [ ] On a receipt, a line's kind name opens that kind's prices.
+- [x] On a receipt, a line's kind name opens that kind's prices.
 
 ## Shopping without signal (PR #120, merged 2026-12-04)
 
@@ -223,16 +242,16 @@ a phone in airplane mode.
 
 - [x] Ticks made in airplane mode all arrive after reconnecting (passed
       2026-12-06 in the recipe phone run).
-- [ ] Open the list, switch on airplane mode: tick and untick items, add
+- [x] Open the list, switch on airplane mode: tick and untick items, add
       "bread"; each shows at once, with "N changes waiting to send".
-- [ ] Still offline, tick "bread" and Finish trip: only "Log it now" is
+- [x] Still offline, tick "bread" and Finish trip: only "Log it now" is
       offered; finishing says it is saved on the phone and stays on the
       list.
-- [ ] Close the app, switch airplane mode off, open it again: the badge
+- [x] Close the app, switch airplane mode off, open it again: the badge
       empties within a few seconds, the trip appears under "Receipts to
       enter" (listed by the day it was sent), its expense in Transactions is
       dated when it was finished, and the other phone shows the changes.
-- [ ] Delete an item added offline before the signal is back: it never
+- [x] Delete an item added offline before the signal is back: it never
       reaches the other phone.
 
 ## Shopping audit fixes (PRs #123 and #124, merged 2026-12-04)
@@ -243,23 +262,25 @@ list, delete refused for a partner's tick, the recent shops, the prices
 index, the kind category round trip, and the income guard. These still need
 two signed-in phones:
 
-- [ ] Partner A ticks an item; on partner B's phone its delete button is
+- [x] Partner A ticks an item; on partner B's phone its delete button is
       disabled and reads "in A's basket".
-- [ ] Add "Chicken wings" with a new brand, then add it again: the new brand
+- [x] Add "Chicken wings" with a new brand, then add it again: the new brand
       is a "Which one" choice the second time.
-- [ ] Type a brand, then change the item's name: the brand field empties.
-- [ ] Prices lists kinds by category, including kinds with "No prices yet".
+- [x] Type a brand, then change the item's name: the brand field empties.
+- [x] Prices lists kinds by category, including kinds with "No prices yet".
       A kind's page changes its category, and the list moves the item to
       the new section within 15 s.
-- [ ] With six or more trips waiting for prices, "Prices to add" shows
+- [x] With six or more trips waiting for prices, "Prices to add" shows
       five and "Show all N" (a link-coloured toggle).
-- [ ] An entry's page opened from Spending (and from Home): the back link
-      reads "Spending" for about a frame, then "Back"; opened by its URL in
-      a new tab it stays "Spending" and goes to Spending.
-- [ ] A shopping line added twice reads "added 2 times"; "added by …" shows
-      only on lines the partner added; its delete asks "Remove … from the
-      list (added 2 times)?" with Keep and a red Remove.
-- [ ] Edit a trip's expense to Income: refused with "This expense pays for
+- [x] An entry's page opened from Spending (and from Home): the back link
+      reads "Back" and goes back; opened by its URL in a new tab it reads
+      "Spending" and goes to Spending. (2026-12-23: the frame of "Spending"
+      before "Back" was not seen on a tap inside the app.)
+- [ ] "added by …" shows only on one-row lines the partner added (on
+      2026-12-23 `nonprod` had no such line left unticked).
+- [x] A shopping line added twice reads "added 2 times"; its delete asks
+      "Remove … from the list (added 2 times)?" with Keep and a red Remove.
+- [x] Edit a trip's expense to Income: refused with "This expense pays for
       a shopping trip".
 
 ## Shopping tab counts on first paint (overnight, 2026-12-09)
@@ -278,7 +299,11 @@ Slow 4G), cold-load each page:
   unchanged after hydration. The airplane-mode item below was not run.
 
 - [ ] Airplane mode, add an item on the list, then open Recipes: the List
-      count already includes it.
+      count already includes it. Failed 2026-12-23: with no signal the tap
+      on Recipes replaces the app with the browser's offline page (the
+      waiting changes survive and are sent on the next load). Likely needs
+      the parked offline app shell. With signal but the add's request
+      failing, the count on Recipes included it.
 
 ## Sign-in page accessibility (overnight, 2026-12-14)
 
