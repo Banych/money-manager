@@ -52,9 +52,10 @@ through the time input, in `Europe/Warsaw` with the `tz` cookie preset (no
 first-visit zone refresh mid-test), and puts the date back after. The accounts tests (`e2e/accounts.spec.ts`, 390 px wide)
 check that each row's check status shows whole on one line under the name,
 and that a never-checked account's status is neutral (skipped when every
-account has a check); a third makes an account named `e2e <digits>`, adds
-entries while its delete dialog is open and checks that the dialog asks
-again, then removes every account of that name.
+account has a check); two more make an account named `e2e <digits>`, add
+entries while its delete dialog is open and check that the dialog asks
+again, and that a toast says so after Escape or Back, then remove every
+account of that name.
 `getByLabel` matches hidden elements too: on a reload right after a save, a
 second copy of the form sat in a hidden `<div id="S:…">` for under 100 ms
 (which refresh streamed it is not confirmed), and a strict locator fails at

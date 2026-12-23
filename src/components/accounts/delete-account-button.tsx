@@ -106,16 +106,12 @@ export function DeleteAccountButton({
     <AlertDialog
       open={open}
       onOpenChange={(next) => {
-        // Escape while the delete runs: a refusal shows only in the dialog.
-        if (isPending) return;
         setOpen(next);
         if (next) setShownCount(entryCount);
-        // A cancelled dialog opens empty next time: the typed name is the
-        // confirmation, so it must not carry over.
-        if (!next) {
-          setConfirmText('');
-          setServerError(null);
-        }
+        // Every dialog opens empty: the typed name is the confirmation, so it
+        // must not carry over, nor a refusal that came after Escape.
+        setConfirmText('');
+        setServerError(null);
       }}
     >
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>

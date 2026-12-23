@@ -24,7 +24,9 @@ Paths are relative to the repository root.
   `entryCount` when it differs (spec
   `docs/superpowers/specs/2026-12-23-account-delete-count-design.md`): entries
   that net to zero pass the balance check. The dialog keeps the count it
-  opened with, and after a refusal shows the new one and asks again. Entry creates (`POST
+  opened with, and after a refusal shows the new one and asks again; a toast
+  says it too, for a dialog closed or left by then, and the hook does not retry
+  the delete. Entry creates (`POST
 /api/transactions`, a trip that logs its expense) call
   `lockAccountForBalanceWrite()` before they insert, so a check made under
   the account lock sees every entry.

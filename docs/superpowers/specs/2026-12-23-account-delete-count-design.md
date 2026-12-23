@@ -2,7 +2,8 @@
 
 Date: 2026-12-23. Status: self-approved overnight (an Opus review
 confirmed the contract and the locking; its findings on the dialog, the hook,
-the docs and the tests are worked in below).
+the docs and the tests are worked in below). Vlad accepted it the same day, with
+one change: a refusal also shows as a toast.
 
 ## Problem
 
@@ -65,8 +66,14 @@ two 409s.
   The next confirm sends the new count.
 - An account that had no entries and now has some asks for the name.
 - The hook's variable becomes `{ id, entryCount }`, and a refusal reaches the
-  dialog as `AccountEntriesChangedError` with the new count. The hook shows no
-  toast for it: the sentence points at the dialog.
+  dialog as `AccountEntriesChangedError` with the new count. The hook shows its
+  sentence as a toast too, as for every other failed delete: the dialog may be
+  closed (Escape) or left (Back) before the answer comes.
+- Escape closes the dialog while the delete runs, and does not cancel it. The
+  dialog always opens with no typed name and no old error.
+- The delete is not retried (`retry: false`; the app's default is one retry): a
+  refusal would only come later, and after a delete whose answer was lost the
+  retry would say the account is not found.
 - The other errors read as they do today, except that a 409 whose body names
   no known code gives the generic sentence, not the one about the balance.
   `EntriesChanged` without a count says to reload the page.
@@ -74,7 +81,8 @@ two 409s.
 ## Not covered
 
 One entry deleted and another added between opening and confirming leaves the
-count equal, and the delete goes ahead. Comparing ids or a timestamp would
+count equal, and the delete goes ahead. So do one entry moved out and another
+moved in, and edited amounts that still leave the balance at zero. Comparing ids or a timestamp would
 catch it; for a household of two it is not worth the larger contract.
 Undo and soft delete stay parked (`docs/parking-lot.md`, 2026-11-11).
 
@@ -89,8 +97,11 @@ Undo and soft delete stay parked (`docs/parking-lot.md`, 2026-11-11).
   API, then Delete: the dialog refuses, shows 2 entries and asks for the
   name. With the name typed and two more entries added, a page refresh
   (`visibilitychange`) leaves the sentence and the name as they were; the
-  next confirm is refused, shows 4 entries and an empty name field; typing it
-  again deletes the account. Afterwards every account named `e2e <digits>` is
+  next confirm is refused, shows 4 entries and an empty name field. Two more
+  entries, and Escape during a held delete: the toast shows the refusal and the
+  dialog opens again with 6 entries; typing the name deletes the account. A
+  second test goes Back during a held delete and sees the toast. The first
+  refused delete is sent once. Afterwards every account named `e2e <digits>` is
   removed, its entries first, so a failed run leaves nothing.
 
 ## Docs

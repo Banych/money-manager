@@ -122,6 +122,9 @@ export function useDeleteAccount() {
 
   return useMutation({
     mutationFn: deleteAccountRequest,
+    // A refusal would only be refused again, later; and when a delete worked
+    // but its answer was lost, a second one says the account is not found.
+    retry: false,
     onMutate: async ({ id }: DeleteAccountRequest) => {
       await queryClient.cancelQueries({ queryKey: accountsKeys.lists() });
       const previous = queryClient.getQueryData<FinancialAccountJson[]>(
@@ -138,11 +141,11 @@ export function useDeleteAccount() {
         queryClient.setQueryData(accountsKeys.lists(), context.previous);
       }
       if (error instanceof AccountEntriesChangedError) {
-        // The dialog shows the new number and asks again. The entry lists
-        // count as fresh for minutes, but these entries prove them stale.
+        // The entry lists count as fresh for minutes, but these entries prove
+        // them stale.
         queryClient.invalidateQueries({ queryKey: transactionsKeys.all });
-        return;
       }
+      // The dialog shows it too, but may be closed or left by now.
       toast.error(
         error instanceof Error ? error.message : 'Failed to delete account'
       );

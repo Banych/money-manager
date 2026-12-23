@@ -104,6 +104,11 @@ test.describe('deleting an account', () => {
     expect(created.status()).toBe(201);
     const { id } = await created.json();
 
+    let deletes = 0;
+    page.on('request', (sent) => {
+      if (sent.method() === 'DELETE') deletes += 1;
+    });
+
     await page.goto(`/accounts/${id}`);
     await page.getByRole('button', { name: 'Delete account' }).click();
     const dialog = page.getByRole('alertdialog');
@@ -117,8 +122,10 @@ test.describe('deleting an account', () => {
     await expect(dialog).toContainText('have changed');
     await expect(dialog).toContainText('its 2 entries');
     await expect(typed).toHaveValue('');
-    // The sentence points at the dialog, so no toast repeats it.
-    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
+    // A toast says it too, and the refused delete was not sent again.
+    const toasts = page.locator('[data-sonner-toast]');
+    await expect(toasts.filter({ hasText: 'have changed' })).toHaveCount(1);
+    expect(deletes).toBe(1);
 
     // The page behind shows them too: its list, and its server-made totals.
     const entries = page.locator('a[href^="/transactions/c"]');
@@ -139,12 +146,18 @@ test.describe('deleting an account', () => {
     await expect(dialog).toContainText('its 2 entries');
     await expect(typed).toHaveValue(name);
 
-    // Refused again, on a slow connection: Escape must not close the dialog
-    // while the delete runs, or nobody sees the refusal. Then the new number,
-    // and the name has to be typed again.
+    // Refused again: the new number, and the name has to be typed again.
+    await confirm.click();
+    await expect(dialog).toContainText('its 4 entries');
+    await expect(typed).toHaveValue('');
+
+    // Refused on a slow connection after Escape closed the dialog: the toast
+    // says so, and the dialog opens again with the new number and no old error.
+    await typed.fill(name);
+    await addPair(request, id);
     let answer = () => {};
     const held = new Promise<void>((resolve) => (answer = resolve));
-    await page.route(`**/api/accounts/${id}?entries=2`, async (route) => {
+    await page.route(`**/api/accounts/${id}?entries=4`, async (route) => {
       await held;
       await route.continue();
     });
@@ -153,9 +166,15 @@ test.describe('deleting an account', () => {
       dialog.getByRole('button', { name: 'Deleting...' })
     ).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(dialog).toBeVisible();
+    await expect(dialog).toBeHidden();
+    // The earlier refusals' toasts go first, so the next one is this refusal's.
+    await expect(toasts).toHaveCount(0);
     answer();
-    await expect(dialog).toContainText('its 4 entries');
+    await expect(toasts.filter({ hasText: 'have changed' })).toHaveCount(1);
+    await expect(month).toContainText('15.00');
+    await page.getByRole('button', { name: 'Delete account' }).click();
+    await expect(dialog).toContainText('its 6 entries');
+    await expect(dialog).not.toContainText('have changed');
     await expect(typed).toHaveValue('');
 
     await typed.fill(name);
@@ -163,5 +182,42 @@ test.describe('deleting an account', () => {
     await expect(page).toHaveURL(/\/accounts$/);
     const gone = await request.get(`/api/accounts/${id}`);
     expect(gone.status()).toBe(404);
+  });
+
+  test('says a delete was refused after Back left the page', async ({
+    page,
+    request,
+  }) => {
+    const name = `e2e ${Date.now()}`;
+    const created = await request.post('/api/accounts', {
+      data: { name, balance: 0, currency: 'EUR', type: 'BANK_ACCOUNT' },
+    });
+    expect(created.status()).toBe(201);
+    const { id } = await created.json();
+
+    await page.goto('/accounts');
+    await page.locator(`a[href="/accounts/${id}"]`).click();
+    await page.getByRole('button', { name: 'Delete account' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText('has no entries');
+    await addPair(request, id);
+
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    await page.route(`**/api/accounts/${id}?entries=0`, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await dialog.getByRole('button', { name: 'Confirm' }).click();
+    await expect(
+      dialog.getByRole('button', { name: 'Deleting...' })
+    ).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/accounts$/);
+    await expect(dialog).toHaveCount(0);
+    answer();
+    await expect(
+      page.locator('[data-sonner-toast]', { hasText: 'have changed' })
+    ).toBeVisible();
   });
 });
