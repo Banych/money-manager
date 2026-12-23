@@ -250,7 +250,10 @@ Paths are relative to the repository root.
   (`src/components/section-link.tsx`), which does the same for a tap on
   Report or Home while that page is open (5 to 9 of 10 landed before). Don't turn
   them back into `Link` without `e2e/loading-feedback.spec.ts`, which taps
-  each kind several times. While the session loads,
+  each kind several times and fails on a client navigation. The cost: from
+  the tap until the server's first byte nothing on the page changes (the
+  dimming of issue 220 went with the `Link`s), and the outline comes after
+  that. While the session loads,
   the top bar shows an avatar-sized blank, not "Loading..."
   (`topBarAccount()` in `src/lib/nav.ts`). The report's and the edit
   form's outlines are checked against their pages by

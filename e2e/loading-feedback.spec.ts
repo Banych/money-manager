@@ -4,7 +4,8 @@ import { expect, test, type Page } from '@playwright/test';
  * Taps that change only the search part (`?month=`, `?currency=`) are full
  * page loads: as client navigations Next 15.5's router sometimes never
  * switched to the answer, and the tap did nothing. One tap can pass by
- * luck, so each kind of link is tapped several times.
+ * luck, so each kind of link is tapped several times, and each tap must have
+ * loaded a new document: a client navigation fails even when it lands.
  */
 
 const ROUNDS = 5;
@@ -13,6 +14,17 @@ const ROUNDS = 5;
 async function open(page: Page, path: string) {
   await page.goto(path);
   await page.waitForLoadState('networkidle');
+}
+
+/** Marks the open document: gone after a full load, kept by a client navigation. */
+async function markDocument(page: Page) {
+  await page.evaluate(() => Object.assign(window, { beforeTap: true }));
+}
+
+/** Call once the page shows the tap's result, so the new document is in place. */
+async function expectNewDocument(page: Page) {
+  await page.waitForLoadState();
+  expect(await page.evaluate(() => 'beforeTap' in window)).toBe(false);
 }
 
 /** "November 2026" for a report URL's `month=2026-11`. */
@@ -35,15 +47,19 @@ test('month taps on the report land every time, and Back returns', async ({
     const start = page.url();
     const before = (await heading.textContent()) ?? '';
 
+    await markDocument(page);
     await page.getByRole('link', { name: /^Previous month/ }).click();
     await expect(page).toHaveURL(/month=/);
     const previous = page.url();
     await expect(heading).toHaveText(monthOf(previous));
     await expect(heading).not.toHaveText(before);
+    await expectNewDocument(page);
 
     await page.waitForLoadState('networkidle');
+    await markDocument(page);
     await page.getByRole('link', { name: /^Next month/ }).click();
     await expect(heading).toHaveText(before);
+    await expectNewDocument(page);
 
     await page.goBack();
     await expect(page).toHaveURL(previous);
@@ -67,10 +83,12 @@ test('a trend month tap lands every time', async ({ page }) => {
       .getByRole('link');
     const column = columns.nth((await columns.count()) - 2);
     const href = await column.getAttribute('href');
+    await markDocument(page);
     await column.click();
     await expect(page).toHaveURL(new RegExp(`${href?.split('?')[1]}$`));
     await expect(heading).toHaveText(monthOf(page.url()));
     await expect(heading).not.toHaveText(before);
+    await expectNewDocument(page);
   }
 });
 
@@ -89,9 +107,11 @@ for (const [name, path] of [
     for (let round = 0; round < ROUNDS; round++) {
       const chip = chips.locator('a:not([aria-current])').first();
       const code = ((await chip.textContent()) ?? '').trim();
+      await markDocument(page);
       await chip.click();
       await expect(page).toHaveURL(new RegExp(`currency=${code}$`));
       await expect(chips.locator('a[aria-current="true"]')).toHaveText(code);
+      await expectNewDocument(page);
       await page.waitForLoadState('networkidle');
     }
   });
@@ -116,12 +136,10 @@ for (const [name, from, to] of [
             .locator(`a[href="${to}"]`);
     for (let round = 0; round < ROUNDS; round++) {
       await open(page, from);
-      // Gone after a full load, still there after a client navigation.
-      await page.evaluate(() => Object.assign(window, { beforeTap: true }));
+      await markDocument(page);
       await link.click();
       await expect(page).toHaveURL((url) => url.pathname + url.search === to);
-      await page.waitForLoadState();
-      expect(await page.evaluate(() => 'beforeTap' in window)).toBe(false);
+      await expectNewDocument(page);
     }
   });
 }

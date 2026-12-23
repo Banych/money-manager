@@ -98,7 +98,7 @@ at start, listening on loopback only once started, and Chromium revision
 1243 under `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers` while Playwright
 pins another (1.66.0 pins 1259): there run `E2E_CHROMIUM_PATH=/opt/pw-browsers/chromium
 yarn test:e2e:local` (the config's `launchOptions`; 2026-12-14; on 1.65.2 and 1.66.0
-with 1243, 26 of 27 passed, the one failure the parked month-tap flake,
+with 1243, 26 of 27 passed, the one failure the month-tap flake, since fixed,
 2026-12-18). The
 script's `E2E_LOCAL_DB=1 …` prefix needs a POSIX shell (not Windows
 `cmd`).
