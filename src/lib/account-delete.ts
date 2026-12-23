@@ -1,15 +1,59 @@
+const ENTRIES_CHANGED = 'The entries on this account have changed.';
+
 /**
- * The text to show when `DELETE /api/accounts/[id]` fails. Its 409 means the
- * balance is not zero (the body's `error` is the code `NonZeroBalance`,
- * never shown as it is).
+ * The account's entries are not the number the delete dialog showed, so
+ * nothing was deleted; `entryCount` is the number now.
+ */
+export class AccountEntriesChangedError extends Error {
+  constructor(readonly entryCount: number) {
+    super(`${ENTRIES_CHANGED} Check what will be deleted and confirm again.`);
+    this.name = 'AccountEntriesChangedError';
+  }
+}
+
+/**
+ * The text to show when `DELETE /api/accounts/[id]` fails. A 409's `error`
+ * is a code (`NonZeroBalance`, `EntriesChanged`), never shown as it is.
  */
 export function accountDeleteError(status: number, body: unknown): string {
-  if (status === 409) return 'Balance must be zero before deletion.';
   const error =
     body && typeof body === 'object' && 'error' in body ? body.error : null;
+  if (status === 409) {
+    if (error === 'NonZeroBalance') {
+      return 'Balance must be zero before deletion.';
+    }
+    if (error === 'EntriesChanged') {
+      return `${ENTRIES_CHANGED} Reload the page and try again.`;
+    }
+    return 'Failed to delete account';
+  }
   return typeof error === 'string' && error
     ? error
     : 'Failed to delete account';
+}
+
+/** The error to throw for a failed delete: typed when the count changed. */
+export function accountDeleteFailure(status: number, body: unknown): Error {
+  if (
+    status === 409 &&
+    body &&
+    typeof body === 'object' &&
+    'error' in body &&
+    body.error === 'EntriesChanged' &&
+    'entryCount' in body &&
+    typeof body.entryCount === 'number'
+  ) {
+    return new AccountEntriesChangedError(body.entryCount);
+  }
+  return new Error(accountDeleteError(status, body));
+}
+
+/**
+ * The `entries` query value of the delete: how many entries the dialog
+ * showed. Null when it is missing or not a whole number.
+ */
+export function parseShownEntries(value: string | null): number | null {
+  return value !== null && /^\d{1,9}$/.test(value) ? Number(value) : null;
 }
 
 /**

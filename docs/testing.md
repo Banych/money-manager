@@ -49,10 +49,13 @@ and in tiles, and check that the last line sits above the Finish trip bar
 once scrolled to the end, and that a long note wraps. The date picker test
 (`e2e/date-picker.spec.ts`) moves a three-day-old seed entry an hour earlier
 through the time input, in `Europe/Warsaw` with the `tz` cookie preset (no
-first-visit zone refresh mid-test), and puts the date back after. The accounts test (`e2e/accounts.spec.ts`, read-only, 390 px wide)
-checks that each row's check status shows whole on one line under the name,
+first-visit zone refresh mid-test), and puts the date back after. The accounts tests (`e2e/accounts.spec.ts`, 390 px wide)
+check that each row's check status shows whole on one line under the name,
 and that a never-checked account's status is neutral (skipped when every
-account has a check).
+account has a check); two more make an account named `e2e <digits>`, add
+entries while its delete dialog is open and check that the dialog asks
+again, and that a toast says so after Escape or Back, then remove every
+account of that name.
 `getByLabel` matches hidden elements too: on a reload right after a save, a
 second copy of the form sat in a hidden `<div id="S:…">` for under 100 ms
 (which refresh streamed it is not confirmed), and a strict locator fails at
