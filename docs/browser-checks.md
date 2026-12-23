@@ -97,8 +97,8 @@ The branch's code (`yarn dev` in its worktree):
 - [x] Account page, the statistics behind its chart, both edit pages, the
       transactions list (server render, 200).
 - [x] In a browser: the chart draws and both edit modals open over the
-      list (the API run loaded the pages, not the intercepted modals).
-      2026-12-23: opened from the entry's page and the account's page.
+      page they were opened from, the entry's and the account's (the API run
+      loaded the pages, not the intercepted modals).
 - [x] Every money field is a JSON number, not a string.
 - [x] CSV downloads: a negative balance reads `-12.30`, no apostrophe.
 - [x] An amount of 0.004 → 400; an account balance above 1,000,000,000 → 400.
@@ -188,7 +188,7 @@ elsewhere) and the server render were checked on `nonprod` from the phone
 
 - [x] Finish a trip of ticked items: the receipt opens and the items are
       off the list (passed 2026-12-06 in the recipe phone run).
-- [x] Tick two items, "Finish trip (2)": the dialog offers known shops as
+- [x] Tick two items, "Finish trip" ("2 items"): the dialog offers known shops as
       you type; "Log it now" with an account and the decimal keypad; the
       account's balance dropped by the amount, the expense shows in
       Transactions as Food & Groceries with the shop as description.
@@ -198,7 +198,7 @@ elsewhere) and the server render were checked on `nonprod` from the phone
       2026-12-23, nothing was typed into them).
 - [x] Receipt: quantity with unit, price; Save appears only
       after a change; the unit price and "last … at …" show; the footer's
-      difference turns amber and "Done" asks to confirm.
+      difference turns orange and "Done" asks to confirm.
 - [x] A known product of a kind shows as a chip on the receipt and, once
       the kind is picked, on the list's add form ("Any" or that product).
 - [x] Deleting a receipt line removes it and puts its rows back on the
@@ -207,18 +207,18 @@ elsewhere) and the server render were checked on `nonprod` from the phone
 - [x] "Undo trip" (only before any price): items back on the list,
       unticked; the toast says the expense stays.
 - [x] "Prices to add" on the Receipts tab (`/shopping/trips`) links each
-      pending trip.
+      pending trip. 2026-12-23: the rows are links; none was opened from here.
 - [x] Receipt page look (2026-12-18 fix): no outer border on the lines,
       the "Not on the list" form or the totals; the disabled add button is
       grey; "Open the expense" is in the link colour; the heading's date
       reads like "14 Dec, 18:59".
-- [x] Near midnight: with the phone (or Playwright's `timezoneId`) in
-      `Europe/Warsaw` and a trip finished between 23:00 and 24:00 UTC, the
-      Receipts list and the receipt page show the same day as the phone,
-      with no error 418 in the console.
-      2026-12-23: the receipt with an expense at 23:30 UTC, in Warsaw and
-      New York. The list with a trip sent at 00:25 UTC, which New York
-      rightly showed a day earlier; not with one from before midnight.
+- [x] Near midnight, the receipt page: with the phone (or Playwright's
+      `timezoneId`) in `Europe/Warsaw` and an expense between 23:00 and 24:00
+      UTC, it shows the same day as the phone, with no error 418 in the
+      console.
+- [ ] Near midnight, the Receipts list: the same with a trip finished between
+      23:00 and 24:00 UTC. (2026-12-23: a trip sent at 00:25 UTC showed the
+      right day in Warsaw and, a day earlier, in New York, with no error.)
 - [x] Landing page and sign-in page list the shopping list.
 
 ## Shopping prices (PR #122, merged 2026-12-04)
@@ -244,12 +244,12 @@ a phone in airplane mode.
       2026-12-06 in the recipe phone run).
 - [x] Open the list, switch on airplane mode: tick and untick items, add
       "bread"; each shows at once, with "N changes waiting to send".
-- [x] Still offline, tick "bread" and Finish trip: only "Log it now" is
-      offered; finishing says it is saved on the phone and stays on the
+- [x] Still offline, tick "bread" and Finish trip: no payment choice is
+      offered, only an account and amount to log now; finishing says it is saved on the phone and stays on the
       list.
 - [x] Close the app, switch airplane mode off, open it again: the badge
-      empties within a few seconds, the trip appears under "Receipts to
-      enter" (listed by the day it was sent), its expense in Transactions is
+      empties within a few seconds, the trip appears under "Prices to
+      add" (listed by the day it was sent), its expense in Transactions is
       dated when it was finished, and the other phone shows the changes.
 - [x] Delete an item added offline before the signal is back: it never
       reaches the other phone.
@@ -302,7 +302,7 @@ Slow 4G), cold-load each page:
       count already includes it. Failed 2026-12-23: with no signal the tap
       on Recipes replaces the app with the browser's offline page (the
       waiting changes survive and are sent on the next load). Likely needs
-      the parked offline app shell. With signal but the add's request
+      the offline app shell parked on 2026-12-04. With signal but the add's request
       failing, the count on Recipes included it.
 
 ## Sign-in page accessibility (overnight, 2026-12-14)
