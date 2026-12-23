@@ -111,7 +111,12 @@ export function browserPrefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-/** Pages whose address carries a month or a currency in its search part. */
+/**
+ * Pages whose address carries a month or a currency in its search part.
+ * `/transactions` is not one: its filters are client state written with
+ * `replaceState`, and 70 of 70 taps on its own tab reached the bare address
+ * (2026-12-23).
+ */
 const SEARCH_PART_PAGES = ['/dashboard', '/reports'];
 
 /**

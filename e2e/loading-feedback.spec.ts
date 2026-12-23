@@ -116,8 +116,12 @@ for (const [name, from, to] of [
             .locator(`a[href="${to}"]`);
     for (let round = 0; round < ROUNDS; round++) {
       await open(page, from);
+      // Gone after a full load, still there after a client navigation.
+      await page.evaluate(() => Object.assign(window, { beforeTap: true }));
       await link.click();
       await expect(page).toHaveURL((url) => url.pathname + url.search === to);
+      await page.waitForLoadState();
+      expect(await page.evaluate(() => 'beforeTap' in window)).toBe(false);
     }
   });
 }
