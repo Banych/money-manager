@@ -220,7 +220,8 @@ async function lastUnitPricesElsewhere(
     ORDER BY p."kindId", base.per, t."date" DESC, pl."id"
   `);
   for (const row of rows) {
-    // A raw query's money column is wrapped as Prisma reads it (CLAUDE.md).
+    // A raw query's money column is wrapped as Prisma reads it
+    // (docs/code-map/data.md).
     const perUnit = unitPrice(
       optionalMoney(new Prisma.Decimal(row.price)),
       optionalQuantity(new Prisma.Decimal(row.quantity)),

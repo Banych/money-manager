@@ -14,7 +14,7 @@
 # against origin/master) that has a check at
 # scripts/migration-checks/<migration name>.cjs gets it run with "before"
 # ahead of the status and "after" once the deploy is done. The steps around
-# it (creating and deleting the connection string) are in CLAUDE.md.
+# it (creating and deleting the connection string) are in docs/databases.md.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
