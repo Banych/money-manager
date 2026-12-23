@@ -1,11 +1,20 @@
+import { createGeneration } from '@/lib/queue-generation';
 import {
+  clearEntryQueues,
   EMPTY_ENTRY_QUEUE,
   loadEntryQueue,
   saveEntryQueue,
+  waitingEntries,
   type EntryQueue,
 } from '@/lib/transactions/entry-queue';
 
-type EntryStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+type EntryStorage = Pick<
+  Storage,
+  'getItem' | 'setItem' | 'removeItem' | 'length' | 'key'
+>;
+
+/** Written on every clear; outside the queues' prefix, so a clear leaves it. */
+export const ENTRY_GENERATION_KEY = 'money-manager:entry-queue-generation';
 
 const isEmpty = (queue: EntryQueue) =>
   queue.entries.length === 0 && queue.failed.length === 0;
@@ -21,6 +30,7 @@ const isEmpty = (queue: EntryQueue) =>
 export function createEntryQueueStore(getStorage: () => EntryStorage | null) {
   const listeners = new Set<() => void>();
   const cache = new Map<string, EntryQueue>();
+  const generation = createGeneration(getStorage, ENTRY_GENERATION_KEY);
   const notify = () => listeners.forEach((listener) => listener());
 
   const fromStorage = (userId: string): EntryQueue => {
@@ -61,6 +71,21 @@ export function createEntryQueueStore(getStorage: () => EntryStorage | null) {
       notify();
       return true;
     },
+    /** Entries waiting or failed over every user's queue (the sign-out confirm). */
+    waiting: (): number => waitingEntries(getStorage()),
+    /**
+     * Drops every user's queue (sign-out) and starts a new generation, so an
+     * entry the form sent before it is not kept after it (`keepEntry()`).
+     * The marker is written last: the clear frees room in a full storage.
+     */
+    clearAll() {
+      clearEntryQueues(getStorage());
+      generation.bump();
+      cache.clear();
+      notify();
+    },
+    /** Changes on each `clearAll()`, in any tab. */
+    generation: generation.current,
     /** Forgets the cached copies (another tab wrote the queue) and notifies. */
     reload() {
       cache.clear();

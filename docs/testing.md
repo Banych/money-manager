@@ -53,6 +53,9 @@ first-visit zone refresh mid-test), and puts the date back after. The accounts t
 checks that each row's check status shows whole on one line under the name,
 and that a never-checked account's status is neutral (skipped when every
 account has a check).
+The sign-out test (`e2e/sign-out.spec.ts`) answers the sign-out itself (a real
+one would end the suite's session) with a `#hash` address, which navigates
+without unloading the page, so what runs after the clear can be seen.
 `getByLabel` matches hidden elements too: on a reload right after a save, a
 second copy of the form sat in a hidden `<div id="S:…">` for under 100 ms
 (which refresh streamed it is not confirmed), and a strict locator fails at

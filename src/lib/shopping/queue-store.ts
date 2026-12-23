@@ -1,3 +1,4 @@
+import { createGeneration } from '@/lib/queue-generation';
 import {
   clearQueues,
   EMPTY_QUEUE,
@@ -49,15 +50,7 @@ export function createQueueStore(getStorage: () => QueueStorage | null) {
   // Users whose last save was refused: memory is the truth for them.
   const unsaved = new Set<string>();
   // Bumped by `clearAll()`: a send that started before it saves nothing.
-  // Kept in storage too, so a send in another tab sees the clear.
-  let generation = 0;
-  const storedGeneration = (): string | null => {
-    try {
-      return getStorage()?.getItem(GENERATION_KEY) ?? null;
-    } catch {
-      return null;
-    }
-  };
+  const generation = createGeneration(getStorage, GENERATION_KEY);
 
   const notify = () => listeners.forEach((listener) => listener());
 
@@ -123,15 +116,7 @@ export function createQueueStore(getStorage: () => QueueStorage | null) {
      * nothing more.
      */
     clearAll() {
-      generation += 1;
-      try {
-        getStorage()?.setItem(
-          GENERATION_KEY,
-          `${Date.now()}-${Math.random().toString(36).slice(2)}`
-        );
-      } catch {
-        // Refused: this tab's own count still changes.
-      }
+      generation.bump();
       clearQueues(listable(getStorage()));
       cache.clear();
       unsaved.clear();
@@ -141,7 +126,7 @@ export function createQueueStore(getStorage: () => QueueStorage | null) {
      * Changes on each `clearAll()` in any tab (the stored marker) or in this
      * one; a run compares it with its start.
      */
-    generation: (): string => `${generation}:${storedGeneration() ?? ''}`,
+    generation: generation.current,
     /**
      * Forget the cached copies (another tab wrote the queue) and notify;
      * a queue held only in memory (storage refused it) is kept.

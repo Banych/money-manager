@@ -133,7 +133,11 @@ Paths are relative to the repository root.
   both shown in its banner with Dismiss. Every write is a read-modify-write
   of storage, and an empty queue removes its key, so a send settling after
   a sign-out's clear writes nothing back. Sign-out counts and clears both
-  queues (`waitingEntries()`, `clearEntryQueues()`). Waiting entries are
+  queues (`entryQueueStore.waiting()`, `clearAll()`). An entry the form is
+  still sending is in no queue: the confirm counts it by its mutation key
+  (`createEntryKey`), and with no answer after a clear, in any tab,
+  `keepEntry()` drops it (the store's `generation()`, shared with the
+  shopping queue through `src/lib/queue-generation.ts`). Waiting entries are
   not drawn into the lists (parked).
 - Home is `/dashboard` (`src/app/dashboard/page.tsx`, the redesign's Home
   PR), a server page over `getCategoryTotals()` for this month,

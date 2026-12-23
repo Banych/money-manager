@@ -10,11 +10,10 @@ import UserAvatar from '@/components/user-avatar';
 import { User } from '@/generated/prisma';
 import { accountMenuLabel } from '@/lib/nav';
 import { queueStore } from '@/lib/shopping/queue-store';
-import {
-  clearEntryQueues,
-  waitingEntries,
-} from '@/lib/transactions/entry-queue';
+import { entryQueueStore } from '@/lib/transactions/entry-queue-store';
 import { signOutAndClear } from '@/lib/sign-out';
+import { createEntryKey } from '@/hooks/useTransactions';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { signOut } from 'next-auth/react';
 import { FC } from 'react';
@@ -27,14 +26,19 @@ type Props = {
 };
 
 /** The rules (confirm, clear only after a sign-out that went through) are `signOutAndClear()`. */
-function signOutHere(callbackUrl: string) {
+function signOutHere(callbackUrl: string, queryClient: QueryClient) {
   return signOutAndClear({
-    waiting: () => queueStore.waiting() + waitingEntries(window.localStorage),
+    // An entry still being sent is in no queue yet, and with no answer it
+    // would be dropped too.
+    waiting: () =>
+      queueStore.waiting() +
+      entryQueueStore.waiting() +
+      queryClient.isMutating({ mutationKey: createEntryKey }),
     confirm: (message) => window.confirm(message),
     signOut: () => signOut({ callbackUrl, redirect: false }),
     clear: () => {
       queueStore.clearAll();
-      clearEntryQueues(window.localStorage);
+      entryQueueStore.clearAll();
     },
     navigate: (url) => {
       window.location.href = url;
@@ -46,6 +50,7 @@ function signOutHere(callbackUrl: string) {
 }
 
 const ProfileDropdown: FC<Props> = ({ user }) => {
+  const queryClient = useQueryClient();
   return (
     <DropdownMenu>
       {/* 44 px to tap, the 32 px avatar inside; the negative margin keeps
@@ -117,7 +122,7 @@ const ProfileDropdown: FC<Props> = ({ user }) => {
               typeof window !== 'undefined'
                 ? `${window.location.origin}/auth/signin`
                 : '/auth/signin';
-            void signOutHere(callbackUrl);
+            void signOutHere(callbackUrl, queryClient);
           }}
           className={`${MENU_ITEM} text-destructive hover:text-destructive focus:text-destructive`}
         >

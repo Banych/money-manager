@@ -217,6 +217,9 @@ export function useWeekTotals(
   });
 }
 
+/** The "+" form's sends: one in flight is in no queue yet (sign-out counts it). */
+export const createEntryKey = ['transactions', 'create-entry'] as const;
+
 /**
  * Logs an entry (`postEntry()`, with its time limit). With `queue`, an
  * entry that got no answer (`formQueues()`) is handed to it instead of an
@@ -234,6 +237,7 @@ export function useCreateTransaction(
 ) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: options.queue ? createEntryKey : undefined,
     mutationFn: (data: CreateTransactionData) => postEntry(data),
     onSuccess: (newTransaction, input) => {
       options.saved?.(input);

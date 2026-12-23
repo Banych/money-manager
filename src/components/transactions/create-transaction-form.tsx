@@ -99,6 +99,10 @@ const TransactionForm = ({
   const { data: session } = useSession();
   const userId = session?.user?.id;
 
+  // The entry queue's generation at the last submit (`keepEntry()`). A ref:
+  // `keep` can run from an unmounted form's last render.
+  const sentIn = useRef('');
+
   // An entry that got no answer waits on this phone with the id it was
   // sent with (money entry queue spec); nowhere to keep it, it is said so.
   // Toast and storage only: this runs from the mutation even after the
@@ -115,7 +119,8 @@ const TransactionForm = ({
           accountName: account?.name ?? 'Unknown account',
           currency: account?.currency ?? '',
         },
-        new Date().toISOString()
+        new Date().toISOString(),
+        sentIn.current
       );
     if (queued) toast.success(entryQueuedMessage(input.type));
     else toast.error(ENTRY_NOT_KEPT_MESSAGE);
@@ -238,6 +243,7 @@ const TransactionForm = ({
       crypto.randomUUID()
     );
     lastSend.current = send;
+    sentIn.current = entryQueueStore.generation();
     const input = { ...cleanedData, clientId: send.id };
 
     // Saved or queued: ready for the next entry with the same account,
