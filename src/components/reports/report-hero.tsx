@@ -2,7 +2,6 @@ import type { BarSegment } from '@/lib/home';
 import { formatMoney } from '@/lib/format-money';
 import { reportHref } from '@/lib/report';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { PendingLink } from '@/components/pending-link';
 
 type ReportHeroProps = {
   monthKey: string;
@@ -40,27 +39,27 @@ export default function ReportHero({
     >
       <div className="flex items-center justify-between gap-2">
         {previous ? (
-          <PendingLink
+          <a
             href={reportHref(previous.key, currency)}
             aria-label={`Previous month, ${previous.label}`}
             className={arrow}
           >
             <ChevronLeft className="h-4 w-4" />
             {previous.label}
-          </PendingLink>
+          </a>
         ) : (
           <span className="w-11" />
         )}
         <h1 className="text-sm font-bold">{label}</h1>
         {next ? (
-          <PendingLink
+          <a
             href={reportHref(next.key, currency)}
             aria-label={`Next month, ${next.label}`}
             className={arrow}
           >
             {next.label}
             <ChevronRight className="h-4 w-4" />
-          </PendingLink>
+          </a>
         ) : (
           <span className="w-11" />
         )}

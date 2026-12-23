@@ -1,47 +1,99 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Slow-connection feedback (issue 220): a tap that changes only the search
- * part keeps the old page on screen while the server renders, and the top
- * bar used to say "Loading..." while the session loaded. Requests are held
- * back here to stand in for a slow network.
+ * Taps that change only the search part (`?month=`, `?currency=`) are full
+ * page loads: as client navigations Next 15.5's router sometimes never
+ * switched to the answer, and the tap did nothing. One tap can pass by
+ * luck, so each kind of link is tapped several times.
  */
 
-const HOLD_MS = 1_500;
+const ROUNDS = 5;
 
-/** Holds back the page's own render request (not prefetches) for a while. */
-async function slowRender(page: Page, path: RegExp) {
-  await page.route(path, async (route) => {
-    const headers = route.request().headers();
-    if (headers['rsc'] && !headers['next-router-prefetch']) {
-      await new Promise((resolve) => setTimeout(resolve, HOLD_MS));
-    }
-    await route.continue();
-  });
+/** Loads `path` hydrated, so a link that is a client navigation acts as one. */
+async function open(page: Page, path: string) {
+  await page.goto(path);
+  await page.waitForLoadState('networkidle');
 }
 
-test('a month tap dims the report until the month lands', async ({ page }) => {
-  await page.goto('/reports');
-  // Hydrated, so the tap is a client navigation, not a full page load.
-  await page.waitForLoadState('networkidle');
+/** "November 2026" for a report URL's `month=2026-11`. */
+function monthOf(url: string): string {
+  const key = new URL(url).searchParams.get('month');
+  return new Intl.DateTimeFormat('en', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${key}-01T00:00:00Z`));
+}
+
+test('month taps on the report land every time, and Back returns', async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
   const heading = page.getByRole('heading', { level: 1 });
-  const before = await heading.textContent();
-  await slowRender(page, /\/reports\?/);
+  for (let round = 0; round < ROUNDS; round++) {
+    await open(page, '/reports');
+    const start = page.url();
+    const before = (await heading.textContent()) ?? '';
 
-  const previous = page.getByRole('link', { name: /^Previous month/ });
-  await previous.click();
+    await page.getByRole('link', { name: /^Previous month/ }).click();
+    await expect(page).toHaveURL(/month=/);
+    await expect(heading).toHaveText(monthOf(page.url()));
+    await expect(heading).not.toHaveText(before);
 
-  const busy = page.locator('[aria-busy="true"]');
-  await expect(busy).toHaveCount(1);
-  // The tapped link itself shows it is waiting.
-  await expect(previous.locator('[data-link-pending]')).toHaveCount(1);
-  // Still the old month while it waits: the feedback is the only change.
-  await expect(heading).toHaveText(before ?? '');
+    await page.waitForLoadState('networkidle');
+    await page.getByRole('link', { name: /^Next month/ }).click();
+    await expect(heading).toHaveText(before);
 
-  await expect(page).toHaveURL(/month=/);
-  await expect(heading).not.toHaveText(before ?? '');
-  await expect(busy).toHaveCount(0);
+    await page.goBack();
+    await expect(heading).not.toHaveText(before);
+    await page.goBack();
+    await expect(page).toHaveURL(start);
+    await expect(heading).toHaveText(before);
+  }
 });
+
+test('a trend month tap lands every time', async ({ page }) => {
+  test.setTimeout(240_000);
+  const heading = page.getByRole('heading', { level: 1 });
+  for (let round = 0; round < ROUNDS; round++) {
+    await open(page, '/reports');
+    const before = (await heading.textContent()) ?? '';
+    // The month before the open one, which is the last column.
+    const columns = page
+      .getByRole('list')
+      .filter({ has: page.locator('[aria-current="page"]') })
+      .getByRole('link');
+    const column = columns.nth((await columns.count()) - 2);
+    const href = await column.getAttribute('href');
+    await column.click();
+    await expect(page).toHaveURL(new RegExp(`${href?.split('?')[1]}$`));
+    await expect(heading).toHaveText(monthOf(page.url()));
+    await expect(heading).not.toHaveText(before);
+  }
+});
+
+for (const [name, path] of [
+  ['report', '/reports'],
+  ['Home', '/dashboard'],
+]) {
+  test(`a currency tap on ${name} lands every time`, async ({ page }) => {
+    test.setTimeout(240_000);
+    const chips = page.getByRole('navigation', { name: 'Currency' });
+    await open(page, path);
+    test.skip(
+      (await chips.count()) === 0,
+      'the database has one currency with entries this month'
+    );
+    for (let round = 0; round < ROUNDS; round++) {
+      const chip = chips.locator('a:not([aria-current])').first();
+      const code = ((await chip.textContent()) ?? '').trim();
+      await chip.click();
+      await expect(page).toHaveURL(new RegExp(`currency=${code}$`));
+      await expect(chips.locator('a[aria-current="true"]')).toHaveText(code);
+      await page.waitForLoadState('networkidle');
+    }
+  });
+}
 
 test('the top bar holds a blank while the session loads', async ({ page }) => {
   let release: () => void = () => {};
