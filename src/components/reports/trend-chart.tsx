@@ -1,7 +1,6 @@
 import { reportHref, trendColumnLabel, type TrendColumn } from '@/lib/report';
 import { isReportMonth } from '@/lib/month';
 import { cn } from '@/lib/utils';
-import { PendingLink } from '@/components/pending-link';
 
 /**
  * Six months of expenses in one currency, stacked by category colour; a tap
@@ -70,14 +69,14 @@ export default function TrendChart({
           return (
             <li key={column.key}>
               {isReportMonth(column.key) ? (
-                <PendingLink
+                <a
                   href={reportHref(column.key, currency)}
                   aria-label={label}
                   aria-current={column.selected ? 'page' : undefined}
                   className="flex flex-col items-center gap-1 rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   {body}
-                </PendingLink>
+                </a>
               ) : (
                 // Before the first month the report opens: shown, not linked.
                 <div
