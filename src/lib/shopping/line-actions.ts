@@ -117,8 +117,8 @@ export class NotSentError extends Error {
 /**
  * Deletes one row on the server, sending nothing while the browser is
  * offline (`NotSentError`), and again after `wait` while `retry` allows it.
- * A request that got no answer may have gone through, so once one was sent
- * that way a later `NotSentError` does not replace its error.
+ * A failed request may still have gone through, so once one was sent a later
+ * `NotSentError` does not replace its error.
  */
 export async function sendRowDelete(
   id: string,
@@ -129,7 +129,7 @@ export async function sendRowDelete(
     wait(): Promise<void>;
   }
 ): Promise<void> {
-  let unanswered: Error | null = null;
+  let sentError: Error | null = null;
   for (let failures = 0; ; failures++) {
     let error: Error;
     try {
@@ -139,13 +139,8 @@ export async function sendRowDelete(
     } catch (caught) {
       error = asError(caught);
     }
-    const notSent = error instanceof NotSentError;
-    if (!notSent && !(error instanceof ShoppingRequestError)) {
-      unanswered = error;
-    }
-    if (!deps.retry(failures, error)) {
-      throw notSent && unanswered ? unanswered : error;
-    }
+    if (!(error instanceof NotSentError)) sentError = error;
+    if (!deps.retry(failures, error)) throw sentError ?? error;
     await deps.wait();
   }
 }

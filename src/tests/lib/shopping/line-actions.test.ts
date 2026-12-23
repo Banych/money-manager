@@ -303,6 +303,11 @@ describe('sendRowDelete', () => {
     await expect(run([timedOut, 'offline']).result).rejects.toBe(timedOut);
   });
 
+  it('keeps a server error when the signal is gone for the retry', async () => {
+    const failed = new ShoppingRequestError('Request failed', 504);
+    await expect(run([failed, 'offline']).result).rejects.toBe(failed);
+  });
+
   it("ends with the server's answer after an unanswered try", async () => {
     const refusal = new ShoppingRequestError('Already bought', 409);
     await expect(run([timedOut, refusal]).result).rejects.toBe(refusal);
