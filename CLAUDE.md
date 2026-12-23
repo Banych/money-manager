@@ -3,7 +3,8 @@
 Next.js App Router app (Next 15, yarn 1), NextAuth with Google only, Prisma on
 Postgres. Background docs live in `docs/` (`architecture.md`, `auth.md`,
 `folder-structure.md`; the last describes a planned layout, not the current
-tree). Session logs are in `docs/progress/`, dated decision records in
+tree, and `architecture.md` an older plan: see "Goal and scope"). Session
+logs are in `docs/progress/`, dated decision records in
 `docs/decisions/`. Signed-in browser checks still owed are a checklist in
 `docs/browser-checks.md`.
 
@@ -115,9 +116,8 @@ account has a check).
 second copy of the form sat in a hidden `<div id="S:…">` for under 100 ms
 (which refresh streamed it is not confirmed), and a strict locator fails at
 once on two matches; filter it with `{ visible: true }` (`getByRole` skips
-hidden elements already; seen 2026-12-12). First run
-against `nonprod` on 2026-12-10, from the phone's main checkout: 9 passed in
-30 s. Not in CI (no throwaway database yet: the parking lot's end-to-end row).
+hidden elements already; seen 2026-12-12). Not in CI (no throwaway database
+yet: the parking lot's end-to-end row).
 
 Local-database mode (spec
 `docs/superpowers/specs/2026-12-14-e2e-local-database-design.md`), for a
@@ -168,9 +168,8 @@ that `eslint-config-next` loads fails with "the calling module was not
 recognized". Don't add `package.json` scripts named `eslint` or `prettier`:
 `yarn` would run the script instead of the tool.
 
-`.claude/worktrees/` is git- and Prettier-ignored (since 2026-12-07; before
-that a `git add -A` in the main checkout committed a worktree as a gitlink,
-2026-12-02). Staging paths by name stays the habit. A worktree made with
+`.claude/worktrees/` is git- and Prettier-ignored. Stage paths by name.
+A worktree made with
 `git worktree add` has no `node_modules`: `yarn` scripts fail with
 "command not found" until it gets a symlink, `ln -s ../../../node_modules
 node_modules` from the worktree root (lint, tests and build then run). Run
@@ -225,21 +224,17 @@ recipes into the one household. Safe to re-run: it resets its own rows (a
 list item a trip took is replaced; an account a seed entry was moved to is
 recomputed) and touches nothing else. Its ids are cuid-shaped
 (`cseedaccountcash`, `cseedtx01`), so seed entries can be edited in the
-app; a run renames rows still under the old `seed-*` ids (tried on
-`nonprod` 2026-12-07, then renamed back until this merges). Where both
+app; a run renames rows still under the old `seed-*` ids. Where both
 ids exist (an older checkout seeded after a newer one; nothing stops it,
 and the next newer run tidies up), every entry in an old seed account moves
 to its new one, then the old seed entries and accounts are deleted (an
 account an old entry had been moved to is recomputed). A trip's link to a
-deleted old seed entry is lost, and so, once the balance check is merged,
-is a bank check on an old seed account (the delete path ran in tests
-only). It reads the
+deleted old seed entry is lost, and so is a bank check on an old seed
+account (the delete path ran in tests only). It reads the
 database from `.env` only, refuses an exported `DATABASE_URL`/`DIRECT_URL`
 that differs, and refuses a string whose sha256 prefix is not in
 `NONPROD_FINGERPRINTS` (`src/lib/seed/guard.ts`): after rotating the
-`nonprod` string, add the prefix its message prints. First run 2026-12-05
-from the phone (6 items and 2 recipes created; the second run created
-none).
+`nonprod` string, add the prefix its message prints.
 
 `yarn prisma migrate deploy` from a local run applies migrations to `nonprod`
 only. The build runs no migrations, so a migration reaches production only
@@ -314,11 +309,12 @@ trial?") is the `scope` line of `.claude/workflow.json`. Release is considered
 only after the trial passes.
 
 `docs/roadmap.md` and `docs/simplified-roadmap.md` are superseded and
-overclaim: recipes, planned purchases, the goods database and analytics are
-marked done but do not exist. `docs/data-models.md` and `architecture.md`
+overclaim: what they mark done is not a record of what was built. The
+shopping list, recipes, price history and monthly report that exist are in
+the code map below. `docs/data-models.md` and `architecture.md`
 describe a household model that was never built; the household spec
 (`docs/superpowers/specs/2026-12-01-household-and-decimal-money-design.md`,
-issue 5) replaces them; issue 6 builds it in several PRs. Its migration ran on
+issue 5) replaces them and is built. Its migration ran on
 `nonprod` and `prod` on 2026-12-02 and merged with PR 94; the steps and both
 runs are in `docs/progress/2026-12-01-household-migration-session.md`. Money is
 `DECIMAL(14,2)`, and accounts and transactions belong to the household (one
@@ -446,8 +442,7 @@ Paths are relative to the repository root.
   (`parseAmountParam()`). The success test prints each account's last
   check.
 - Transfers (spec `docs/superpowers/specs/2026-12-07-transfers-design.md`,
-  plan `docs/superpowers/plans/2026-12-07-transfers.md`; split into A1, the
-  table and the exclusions, then A2, the writes and routes): `Transfer`
+  plan `docs/superpowers/plans/2026-12-07-transfers.md`): `Transfer`
   (migration `20261208120000_transfers`, additive) links an EXPENSE side
   (`outId`) and an INCOME side (`inId`), plain `Transaction` rows with
   category null; each key goes null when its entry is deleted, so the other
@@ -525,9 +520,8 @@ Paths are relative to the repository root.
   ids are per household). Migration `20261210120000_transaction_client_id`
   (additive), but Prisma names the column in every `Transaction` query
   without a `select` (lists, details, export, creates, a trip finish that
-  logs its expense), so code from that branch on answers 500 there
-  against a database without it:
-  migrate `nonprod` before trusting a preview, and `prod` before merging.
+  logs its expense), so the app answers 500 there against a database
+  without it (a restored older copy, say).
 - The author: a transaction's `userId` is who logged it, shown as
   `authorName()` (`src/lib/author.ts`: the first word of the name, else the
   email before the `@`) on the list item and the details page. Every query
@@ -611,8 +605,7 @@ Paths are relative to the repository root.
   Prices too. Each tab page's server render reads the list and the
   pending trips and passes them with the user as `seed` (initial data,
   and the user the queue is applied for until the session loads), so the
-  counts are in the first paint (since 2026-12-09; the redesign finish
-  plan's "no props but `current`" no longer holds). Every shopping page's
+  counts are in the first paint. Every shopping page's
   title, and the Accounts list's and Spending's, is `PageHeading`
   (`src/components/ui/page-heading.tsx`); section headings with the aisle
   dot are `AisleHeading` (list and Prices). The block
@@ -1144,13 +1137,12 @@ ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ':(exclude)*.md' …`). So a
   ```
 
   The Vercel connector's `get_project` does not return it;
-  `list_deployment_events` on a cancelled deployment prints it. Done on
-  2026-12-09 for the pooled-connection switch, on Vlad's request:
+  `list_deployment_events` on a cancelled deployment prints it. To
+  redeploy the same commit, on Vlad's request only:
   `update_project` with `commandForIgnoringBuildStep: null`,
   `create_deployment` (`gitSource` GitHub, `repoId`, `ref: master`, the
   `sha`, `target: production`; READY in about 2 minutes), then
-  `update_project` with the command again; the next docs-only push (this
-  record's branch, `9cece0c`) was cancelled by the step, so it was back.
+  `update_project` with the command again (done 2026-12-09).
 
 - Vercel's deployment protection is on: a preview URL and a production
   deployment's own URL answer every path (manifest and icons included) with a
@@ -1160,32 +1152,20 @@ ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ':(exclude)*.md' …`). So a
   production. The connector's `list_deployments` takes `projectId:
 'money-manager'` and `teamId: 'team_mFpn6Gwcjwn1noNUaWTwUBwb'`; each
   deployment carries `meta.githubCommitSha`.
-- After merging into `master`, check that Vercel deployed the merge commit
-  (`gh api "repos/Banych/money-manager/deployments?sha=<full sha>"`, or the
-  Vercel connector's `list_deployments` with that `sha`; the GitHub list came
-  back empty for PR 101's merge on 2026-12-02 while Vercel showed it deployed,
-  so check an empty answer there with the connector). PR 66's merge
-  (2026-12-02) answered `gh pr merge` with a 502 yet merged, and its push
-  reached neither Vercel (no deployment at all, not even a cancelled one)
-  nor Dependabot (the alert it fixed stayed open). The household
-  migration's merge (PR 94, `c7c6bee`, by auto-merge) got no deployment either, 7 minutes on, while
-  githubstatus.com showed Webhooks degraded and Actions in a major outage;
-  the PR's own pushes had started no CI run until Actions recovered. Vercel's
-  Git integration deploys on GitHub's push webhook (its documented
-  behaviour, not checked here), so a dropped delivery is the likely
-  cause of both (still not seen directly). Check githubstatus.com when a
-  merge gets no deployment. Fixed both times with a production deployment of
-  that commit through the connector's `create_deployment` (`gitSource`
-  GitHub with the repository's numeric `repoId`, `ref: master`, the
-  `sha`, `target: production`; READY about a minute later for PR 94).
-  Claude Code's auto mode refused that call until Vlad explicitly asked
-  for the deployment. A merge that
-  touches only docs also gets no GitHub deployment (neither docs-only merge
-  of 2026-12-02 had one, nor three docs-only branch commits), so the check
-  means something only for a merge that changes code. After a merge that
+- After merging a code change into `master`, check that Vercel deployed the
+  merge commit
+  (`gh api "repos/Banych/money-manager/deployments?sha=<full sha>"`). The
+  GitHub list can be empty for a commit Vercel did deploy, so check an empty
+  answer with the Vercel connector's `list_deployments` and that `sha`. A
+  docs-only merge gets no GitHub deployment.
+  When a code merge has no deployment in either, check githubstatus.com:
+  the likely cause is a dropped push webhook (seen twice on 2026-12-02, not
+  confirmed). The fix is a production deployment of that commit through the
+  connector's `create_deployment` (`gitSource` GitHub with the repository's
+  numeric `repoId`, `ref: master`, the `sha`, `target: production`; about a
+  minute), only when Vlad explicitly asks for it.
+  A dropped push also leaves Dependabot alerts open. After a merge that
   changes `package.json` or `yarn.lock`, GitHub's dependency graph
   (`gh api repos/Banych/money-manager/dependency-graph/sbom`) shows whether
-  GitHub saw the push: it still listed `@tailwindcss/oxide` 4.1.8 after
-  PR 66, and the tar alert PR 66 had fixed closed only with the next
-  lockfile change (PR 97, 2026-12-02). Whether a docs-only push refreshes
-  the graph is unknown.
+  GitHub saw the push; if it did not, the alert closes only with the next
+  lockfile change. Whether a docs-only push refreshes the graph is unknown.
