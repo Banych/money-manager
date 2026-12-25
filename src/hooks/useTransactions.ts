@@ -23,7 +23,11 @@ import {
 } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { TransactionJson } from '@/lib/money';
-import { formQueues, postEntry } from '@/lib/transactions/entry-client';
+import {
+  ENTRY_SEND_OPTIONS,
+  formQueues,
+  postEntry,
+} from '@/lib/transactions/entry-client';
 
 export const transactionsKeys = {
   all: ['transactions'] as const,
@@ -221,7 +225,7 @@ export function useWeekTotals(
 export const createEntryKey = ['transactions', 'create-entry'] as const;
 
 /**
- * Logs an entry (`postEntry()`, with its time limit). With `queue`, an
+ * Logs an entry (`postEntry()`, with its time limit), sent once. With `queue`, an
  * entry that got no answer (`formQueues()`) is handed to it instead of an
  * error toast. It runs here, at the mutation's level, because the caller's
  * per-call callbacks are skipped once its component unmounts (a modal
@@ -239,6 +243,7 @@ export function useCreateTransaction(
   return useMutation({
     mutationKey: options.queue ? createEntryKey : undefined,
     mutationFn: (data: CreateTransactionData) => postEntry(data),
+    ...ENTRY_SEND_OPTIONS,
     onSuccess: (newTransaction, input) => {
       options.saved?.(input);
       // Invalidate account list (balance, lastActivity, etc.)
