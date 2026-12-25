@@ -116,6 +116,8 @@ describe('transferFailedMessage', () => {
     expect(transferFailedMessage('One of the accounts no longer exists.')).toBe(
       'Transfer not saved. One of the accounts no longer exists.'
     );
+    const generic = transferErrorMessage(500, null);
+    expect(transferFailedMessage(generic)).toBe(generic);
   });
 });
 

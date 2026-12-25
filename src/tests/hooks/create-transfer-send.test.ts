@@ -1,4 +1,5 @@
 import { useCreateTransfer } from '@/hooks/useTransfers';
+import { savedChangeCount } from '@/lib/change-count';
 import { createQueryClient } from '@/lib/query-client';
 import type { CreateTransferBody } from '@/lib/transaction-entry';
 import { TRANSFER_NO_ANSWER_MESSAGE } from '@/lib/transfers/view';
@@ -67,6 +68,20 @@ describe('useCreateTransfer', () => {
     const { post, sent } = send(async () => response());
     await expect(sent).rejects.toThrow(TRANSFER_NO_ANSWER_MESSAGE);
     expect(post).toHaveBeenCalledTimes(1);
+  });
+
+  // Server-rendered balances render again on a counted change; a transfer
+  // with no answer may have been saved.
+  it('counts no answer as a possible change, a refusal as none', async () => {
+    const before = savedChangeCount();
+    const lost = send(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    await expect(lost.sent).rejects.toThrow();
+    expect(savedChangeCount()).toBe(before + 1);
+    const refused = send(async () => Response.json({}, { status: 500 }));
+    await expect(refused.sent).rejects.toThrow();
+    expect(savedChangeCount()).toBe(before + 1);
   });
 
   it("shows the server's refusal, sent once", async () => {

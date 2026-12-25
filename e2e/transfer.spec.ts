@@ -131,21 +131,9 @@ test('a second tap after a lost answer does not save a transfer twice', async ({
   expect(await saved()).toEqual({ sends: 2, left: 1, arrived: 1 });
 });
 
-test('a transfer that fails after its dialog closed says so', async ({
-  page,
-  request,
-}) => {
-  const stamp = Date.now();
-  await newAccounts(request, stamp);
-  let cut = () => {};
-  const closed = new Promise<void>((resolve) => {
-    cut = resolve;
-  });
-  await page.route('**/api/transfers', async (route) => {
-    await closed;
-    await route.abort();
-  });
-  await page.goto('/dashboard');
+/** The "+" dialog over the accounts list, with a transfer filled in. */
+async function openTransferDialog(page: Page, stamp: number) {
+  await page.goto('/accounts');
   // A tap before the page is hydrated loads the full page, not the dialog.
   await page.waitForLoadState('networkidle');
   await page.getByRole('link', { name: 'Add transaction' }).click();
@@ -158,15 +146,68 @@ test('a transfer that fails after its dialog closed says so', async ({
       .getByRole('option', { name: `e2e transfer ${stamp} ${end}` })
       .click();
   }
+  return dialog;
+}
+
+test('a transfer with no answer after its dialog closed says so and shows the balance', async ({
+  page,
+  request,
+}) => {
+  const stamp = Date.now();
+  await newAccounts(request, stamp);
+  let cut = () => {};
+  const closed = new Promise<void>((resolve) => {
+    cut = resolve;
+  });
+  await page.route('**/api/transfers', async (route) => {
+    const response = await route.fetch();
+    expect(response.status()).toBe(201);
+    await closed;
+    await route.abort();
+  });
+  const dialog = await openTransferDialog(page, stamp);
+  const row = page
+    .getByRole('link')
+    .filter({ hasText: `e2e transfer ${stamp} from` });
   const sent = page.waitForRequest('**/api/transfers');
   await dialog.getByRole('button', { name: 'Move money' }).click();
   await sent;
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(dialog).toBeHidden();
+  await expect(row).toContainText('0.00');
   cut();
   await expect(page.locator('[data-sonner-toast]')).toContainText(
     'check the account before you add it again'
   );
+  await expect(row).toContainText('1.23');
+});
+
+test('a second tap in the dialog after a lost answer saves nothing more', async ({
+  page,
+  request,
+}) => {
+  const stamp = Date.now();
+  const [fromAccountId] = await newAccounts(request, stamp);
+  let sends = 0;
+  await page.route('**/api/transfers', async (route) => {
+    sends += 1;
+    const lost = sends === 1;
+    const response = await route.fetch();
+    if (lost) await route.abort();
+    else await route.fulfill({ response });
+  });
+  const dialog = await openTransferDialog(page, stamp);
+  const submit = dialog.getByRole('button', { name: 'Move money' });
+  await submit.click();
+  await expect(dialog.getByRole('alert')).toContainText('may have been saved');
+  // The page behind renders again now; the form must keep what was typed.
+  await page.waitForLoadState('networkidle');
+  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
+  await submit.click();
+  await expect(page.locator('[data-sonner-toast]')).toContainText('Moved');
+  await expect(dialog).toBeHidden();
+  expect(sends).toBe(2);
+  expect(await entryIds(request, fromAccountId)).toHaveLength(1);
 });
 
 test('two sends of one transfer at the same time save it once', async ({

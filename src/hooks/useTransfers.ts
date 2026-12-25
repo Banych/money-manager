@@ -1,5 +1,6 @@
 import { accountsKeys } from '@/hooks/useAccounts';
 import { transactionsKeys } from '@/hooks/useTransactions';
+import { countSavedChanges } from '@/lib/change-count';
 import type { TransferJson } from '@/lib/queries/transfers';
 import { WRITE_TIMEOUT_MS } from '@/lib/shopping/client';
 import type { CreateTransferBody } from '@/lib/transaction-entry';
@@ -68,20 +69,34 @@ export const createTransferKey = ['transfers', 'create'] as const;
 
 /**
  * `POST /api/transfers`, sent once per tap (no React Query retry); the error
- * is a sentence to show. `failed` runs even after the form unmounted, where
- * a per-call `onError` does not.
+ * is a sentence to show. `saved` and `failed` run even after the form
+ * unmounted, where a per-call callback does not.
  */
 export function useCreateTransfer({
+  saved,
   failed,
-}: { failed?: (error: Error) => void } = {}) {
+}: {
+  saved?: (body: CreateTransferBody) => void;
+  failed?: (error: Error) => void;
+} = {}) {
   const refresh = useRefreshMoney();
   return useMutation({
     mutationKey: createTransferKey,
     mutationFn: postTransfer,
     ...ENTRY_SEND_OPTIONS,
-    onError: failed,
-    // After an error too: with no answer it may have been saved.
-    onSettled: refresh,
+    onSuccess: (_transfer, body) => {
+      refresh();
+      saved?.(body);
+    },
+    onError: (error) => {
+      if (error.message === TRANSFER_NO_ANSWER_MESSAGE) {
+        // It may have been saved: the lists, and the server-rendered
+        // balances (`RefreshOnChange`), must show it if so.
+        refresh();
+        countSavedChanges();
+      }
+      failed?.(error);
+    },
   });
 }
 

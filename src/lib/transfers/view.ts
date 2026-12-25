@@ -109,6 +109,8 @@ function fieldError(body: unknown): string | null {
   return null;
 }
 
+const NOT_SAVED = 'The transfer could not be saved.';
+
 /** No answer to a new transfer: a resend with the same id is safe. */
 export const TRANSFER_NO_ANSWER_MESSAGE =
   'No answer from the server. The transfer may have been saved. Tap Move money again without changing anything: it will not be saved twice.';
@@ -118,9 +120,10 @@ export const TRANSFER_NO_ANSWER_MESSAGE =
  * nothing left to tap again: entered anew, it would get a new id.
  */
 export function transferFailedMessage(message: string): string {
-  return message === TRANSFER_NO_ANSWER_MESSAGE
-    ? 'No answer from the server. The transfer may have been saved: check the account before you add it again.'
-    : `Transfer not saved. ${message}`;
+  if (message === TRANSFER_NO_ANSWER_MESSAGE) {
+    return 'No answer from the server. The transfer may have been saved: check the account before you add it again.';
+  }
+  return message === NOT_SAVED ? message : `Transfer not saved. ${message}`;
 }
 
 /** What to show when a transfer request fails. */
@@ -140,5 +143,5 @@ export function transferErrorMessage(status: number, body: unknown): string {
   if (status === 400 && typeof error === 'string' && error !== 'Invalid data') {
     return error;
   }
-  return 'The transfer could not be saved.';
+  return NOT_SAVED;
 }

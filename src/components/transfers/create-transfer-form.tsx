@@ -68,6 +68,16 @@ export default function CreateTransferForm({
     };
   }, []);
   const { mutate, isPending } = useCreateTransfer({
+    saved: (body) => {
+      const account = (id: string) => accounts.find((a) => a.id === id);
+      toast.success(
+        transferAddedMessage(
+          body.amount,
+          account(body.fromAccountId)!.currency,
+          account(body.toAccountId)!.name
+        )
+      );
+    },
     failed: (err) => {
       if (!mounted.current) toast.error(transferFailedMessage(err.message));
     },
@@ -139,9 +149,7 @@ export default function CreateTransferForm({
           onSuccess: () => {
             lastSend.current = null;
             lastDone.current = { valuesKey, at: Date.now() };
-            toast.success(
-              transferAddedMessage(body.amount, from!.currency, to!.name)
-            );
+            // The toast is the hook's `saved`, which runs even after an unmount.
             // Ready for another move between the same two accounts.
             onAmountText('');
             setReceived('');
