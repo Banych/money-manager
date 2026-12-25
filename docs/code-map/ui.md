@@ -123,7 +123,10 @@ Paths are relative to the repository root.
   answer to the form's `keep()` (`keepEntry()`, toast and storage only)
   from the mutation's own `onError`: per-call callbacks are skipped once
   the form unmounts, so a modal closed mid-send would otherwise lose the
-  entry without a word. A submit with the values of the entry just saved
+  entry without a word. The hook sends once, with no React Query retry
+  (`ENTRY_SEND_OPTIONS`): that retry waits while the app is offline or
+  hidden, so an entry whose signal dropped mid-send sat in memory only, and
+  could go out after a sign-out. A submit with the values of the entry just saved
   or queued, within 2 s (`isRepeatTap()`), is a double tap and dropped.
   The shopping page's "Log as expense" still toasts. `EntryQueueSync` (root layout) sends on mount,
   `online`, refocus and every 30 s, only when `getSession()` is the

@@ -46,7 +46,13 @@ Every Dependabot PR edits `yarn.lock`, so with up-to-date branches required
 each merge puts the rest behind: merge them one at a time, rebasing each
 (about 5 minutes a PR with CI; 2026-12-05, 10 PRs). Read the title again
 after a rebase: Dependabot re-resolves the version, and the setup-node PR
-went from "4 to 7" to "4 to 6" (PR 63). A rebase can also close a PR that
+went from "4 to 7" to "4 to 6" (PR 63). A Radix group update can move the
+dialog to a newer `@radix-ui/react-dismissable-layer` than the select and
+popover ask for; two versions do not share their open layers, so Escape or a
+tap outside a calendar or select closes the entry form too (PR 266,
+2026-12-23, green in CI). `src/tests/radix-layers.test.ts` fails on a second
+version: leave such a PR until the rest of Radix catches up. A rebase can
+also close a PR that
 fixes an alert as "no longer updatable" while its alert stays open (minimatch, PR 132):
 deleting that entry from `yarn.lock` and running `yarn install` gave the
 same lockfile change, and the alert closed on merge (PR 137).

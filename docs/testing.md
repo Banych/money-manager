@@ -48,7 +48,10 @@ test when a delete fails. Two more tests tick a line on a long list, in rows
 and in tiles, and check that the last line sits above the Finish trip bar
 once scrolled to the end, and that a long note wraps; three more delete
 a line with no signal (added once, added twice, and with a second row still waiting in the offline
-queue) and check the message and what stays. The date picker test
+queue) and check the message and what stays. The modal layers test
+(`e2e/modal-layers.spec.ts`, saves nothing) checks that Escape or a tap
+outside a calendar or select in the "+" dialog closes only that and keeps
+what was typed, and that a tapped day is taken. The date picker test
 (`e2e/date-picker.spec.ts`) moves a three-day-old seed entry an hour earlier
 through the time input, in `Europe/Warsaw` with the `tz` cookie preset (no
 first-visit zone refresh mid-test), and puts the date back after. The accounts tests (`e2e/accounts.spec.ts`, 390 px wide)
@@ -58,7 +61,9 @@ account has a check); two more make an account named `e2e <digits>`, add
 entries while its delete dialog is open and check that the dialog asks
 again, and that a toast says so after Escape or Back, then remove every
 account of that name.
-The sign-out test (`e2e/sign-out.spec.ts`) answers the sign-out itself (a real
+The entry-send tests (`e2e/sign-out.spec.ts`) hold the "+" form's request and
+cut it: the entry must be kept, also while the browser is offline. Their sign-out
+test answers the sign-out itself (a real
 one would end the suite's session) with a `#hash` address, which navigates
 without unloading the page, so what runs after the clear can be seen.
 `getByLabel` matches hidden elements too: on a reload right after a save, a
