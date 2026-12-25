@@ -51,6 +51,11 @@ Both stop the automatic resend.
      answer from the server. The transfer may have been saved. Tap Move money
      again without changing anything: it will not be saved twice."
 
+5. **Closed form** (added after the review). A dialog closed while its transfer
+   is still sending shows a failure as a toast. With no answer it says to check
+   the account before adding the transfer again. The lists and balances are
+   refreshed after a failure too.
+
 ## Not covered
 
 - **Changing a field after a lost answer**, or leaving the form and filling it

@@ -131,6 +131,44 @@ test('a second tap after a lost answer does not save a transfer twice', async ({
   expect(await saved()).toEqual({ sends: 2, left: 1, arrived: 1 });
 });
 
+test('a transfer that fails after its dialog closed says so', async ({
+  page,
+  request,
+}) => {
+  const stamp = Date.now();
+  await newAccounts(request, stamp);
+  let cut = () => {};
+  const closed = new Promise<void>((resolve) => {
+    cut = resolve;
+  });
+  await page.route('**/api/transfers', async (route) => {
+    await closed;
+    await route.abort();
+  });
+  await page.goto('/dashboard');
+  // A tap before the page is hydrated loads the full page, not the dialog.
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('link', { name: 'Add transaction' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Transfer', exact: true }).click();
+  await dialog.locator('#transfer-amount').fill('1.23');
+  for (const end of ['from', 'to']) {
+    await dialog.locator(`#transfer-${end}`).click();
+    await page
+      .getByRole('option', { name: `e2e transfer ${stamp} ${end}` })
+      .click();
+  }
+  const sent = page.waitForRequest('**/api/transfers');
+  await dialog.getByRole('button', { name: 'Move money' }).click();
+  await sent;
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  cut();
+  await expect(page.locator('[data-sonner-toast]')).toContainText(
+    'check the account before you add it again'
+  );
+});
+
 test('two sends of one transfer at the same time save it once', async ({
   request,
 }) => {

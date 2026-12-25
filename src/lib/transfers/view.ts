@@ -113,6 +113,16 @@ function fieldError(body: unknown): string | null {
 export const TRANSFER_NO_ANSWER_MESSAGE =
   'No answer from the server. The transfer may have been saved. Tap Move money again without changing anything: it will not be saved twice.';
 
+/**
+ * The toast for a transfer that failed after its form closed, where there is
+ * nothing left to tap again: entered anew, it would get a new id.
+ */
+export function transferFailedMessage(message: string): string {
+  return message === TRANSFER_NO_ANSWER_MESSAGE
+    ? 'No answer from the server. The transfer may have been saved: check the account before you add it again.'
+    : `Transfer not saved. ${message}`;
+}
+
 /** What to show when a transfer request fails. */
 export function transferErrorMessage(status: number, body: unknown): string {
   const error =

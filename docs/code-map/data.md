@@ -159,8 +159,9 @@ Paths are relative to the repository root.
   200, nothing written; a lost race (P2002) re-reads on `db`. The form sends
   once per tap (`ENTRY_SEND_OPTIONS`, 10 s limit), keeps the id while the
   values are unchanged (`entryClientId()`) and on no answer or a 502–504 says
-  a second tap is safe (`TRANSFER_NO_ANSWER_MESSAGE`). Transfers are not
-  queued offline.
+  a second tap is safe (`TRANSFER_NO_ANSWER_MESSAGE`). A failure after the
+  dialog closed is a toast from the hook's own `onError`
+  (`transferFailedMessage()`). Transfers are not queued offline.
 - The author: a transaction's `userId` is who logged it, shown as
   `authorName()` (`src/lib/author.ts`: the first word of the name, else the
   email before the `@`) on the list item and the details page. Every query

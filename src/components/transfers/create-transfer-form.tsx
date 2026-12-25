@@ -31,9 +31,10 @@ import {
   transferBody,
   transferTargets,
 } from '@/lib/transaction-entry';
+import { transferFailedMessage } from '@/lib/transfers/view';
 import { cn } from '@/lib/utils';
 import { Loader2 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 const triggerClass = cn('w-full data-[size=default]:h-11');
@@ -58,7 +59,19 @@ export default function CreateTransferForm({
   timeZone: string;
 }) {
   const modal = useInterceptedModal();
-  const { mutate, isPending } = useCreateTransfer();
+  // A dialog closed mid-send has no form left to show the error in.
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const { mutate, isPending } = useCreateTransfer({
+    failed: (err) => {
+      if (!mounted.current) toast.error(transferFailedMessage(err.message));
+    },
+  });
   const [fromAccountId, setFrom] = useState(defaultFromAccountId);
   const [toAccountId, setTo] = useState('');
   const [received, setReceived] = useState('');
@@ -240,7 +253,7 @@ export default function CreateTransferForm({
         <DateTimePicker
           className="h-11"
           value={new Date(date)}
-          onChange={(value) => value && setDate(value.toISOString())}
+          onChange={(value) => value && edited(setDate)(value.toISOString())}
           timeZone={timeZone}
         />
       </div>

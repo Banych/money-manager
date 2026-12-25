@@ -68,15 +68,20 @@ export const createTransferKey = ['transfers', 'create'] as const;
 
 /**
  * `POST /api/transfers`, sent once per tap (no React Query retry); the error
- * is a sentence to show.
+ * is a sentence to show. `failed` runs even after the form unmounted, where
+ * a per-call `onError` does not.
  */
-export function useCreateTransfer() {
+export function useCreateTransfer({
+  failed,
+}: { failed?: (error: Error) => void } = {}) {
   const refresh = useRefreshMoney();
   return useMutation({
     mutationKey: createTransferKey,
     mutationFn: postTransfer,
     ...ENTRY_SEND_OPTIONS,
-    onSuccess: refresh,
+    onError: failed,
+    // After an error too: with no answer it may have been saved.
+    onSettled: refresh,
   });
 }
 

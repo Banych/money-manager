@@ -66,6 +66,11 @@ cut it: the entry must be kept, also while the browser is offline. Their sign-ou
 test answers the sign-out itself (a real
 one would end the suite's session) with a `#hash` address, which navigates
 without unloading the page, so what runs after the clear can be seen.
+The transfer tests (`e2e/transfer.spec.ts`) save transfers between two new
+accounts named `e2e transfer <digits> from` and `to`, lose or hold the answer,
+and check that one is saved; after each test every account of that name goes,
+with its transfers. Two sends of one id at once may not race on a given run:
+the lost race itself is covered by the route's unit test.
 `getByLabel` matches hidden elements too: on a reload right after a save, a
 second copy of the form sat in a hidden `<div id="S:…">` for under 100 ms
 (which refresh streamed it is not confirmed), and a strict locator fails at
