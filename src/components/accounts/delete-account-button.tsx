@@ -14,6 +14,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useDeleteAccount } from '@/hooks/useAccounts';
 import {
+  AccountEntriesChangedError,
   canConfirmDelete,
   deleteAccountWarning,
   needsTypedName,
@@ -44,32 +45,46 @@ export function DeleteAccountButton({
   redirectOnDeleteTo = '/accounts',
 }: DeleteAccountButtonProps) {
   const [open, setOpen] = useState(false);
+  // What the open dialog says will go, taken when it opens: a refresh of the
+  // page behind it must not change the sentence under a typed name.
+  const [shownCount, setShownCount] = useState(entryCount);
   const [confirmText, setConfirmText] = useState('');
   const [serverError, setServerError] = useState<string | null>(null);
   const { mutate: deleteAccount, isPending } = useDeleteAccount();
   const router = useRouter();
   const pathname = usePathname();
 
-  const requiresNameConfirm = needsTypedName(entryCount);
-  const canConfirm = canConfirmDelete(entryCount, confirmText, accountName);
+  const requiresNameConfirm = needsTypedName(shownCount);
+  const canConfirm = canConfirmDelete(shownCount, confirmText, accountName);
 
   const handleConfirm = () => {
     setServerError(null);
-    deleteAccount(accountId, {
-      onSuccess: () => {
-        setOpen(false);
-        setConfirmText('');
-        if (pathname?.includes(accountId)) {
-          router.push(redirectOnDeleteTo);
-        }
-      },
-      onError: (err: unknown) => {
-        // accountDeleteError() wrote it (a 409: the balance is not zero).
-        setServerError(
-          err instanceof Error ? err.message : 'Failed to delete account'
-        );
-      },
-    });
+    deleteAccount(
+      { id: accountId, entryCount: shownCount },
+      {
+        onSuccess: () => {
+          setOpen(false);
+          setConfirmText('');
+          if (pathname?.includes(accountId)) {
+            router.push(redirectOnDeleteTo);
+          }
+        },
+        onError: (err: unknown) => {
+          if (err instanceof AccountEntriesChangedError) {
+            // Entries came or went since the dialog opened: show the new
+            // number, ask again, and render the page behind again (the
+            // hook reloads its entry list).
+            setShownCount(err.entryCount);
+            setConfirmText('');
+            router.refresh();
+          }
+          // accountDeleteFailure() wrote the message.
+          setServerError(
+            err instanceof Error ? err.message : 'Failed to delete account'
+          );
+        },
+      }
+    );
   };
 
   const trigger = (
@@ -92,12 +107,11 @@ export function DeleteAccountButton({
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        // A cancelled dialog opens empty next time: the typed name is the
-        // confirmation, so it must not carry over.
-        if (!next) {
-          setConfirmText('');
-          setServerError(null);
-        }
+        if (next) setShownCount(entryCount);
+        // Every dialog opens empty: the typed name is the confirmation, so it
+        // must not carry over, nor a refusal that came after Escape.
+        setConfirmText('');
+        setServerError(null);
       }}
     >
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
@@ -105,7 +119,7 @@ export function DeleteAccountButton({
         <AlertDialogHeader>
           <AlertDialogTitle>Delete account</AlertDialogTitle>
           <AlertDialogDescription>
-            {deleteAccountWarning(accountName, entryCount)}
+            {deleteAccountWarning(accountName, shownCount)}
           </AlertDialogDescription>
           {requiresNameConfirm && (
             <div className="mt-4 space-y-2 text-sm">
@@ -132,7 +146,7 @@ export function DeleteAccountButton({
           <AlertDialogCancel disabled={isPending}>Keep</AlertDialogCancel>
           <AlertDialogAction
             onClick={(event) => {
-              // Stay open: a refusal (a balance that is not zero) shows here.
+              // Stay open: a refusal (the balance, the entry count) shows here.
               event.preventDefault();
               handleConfirm();
             }}

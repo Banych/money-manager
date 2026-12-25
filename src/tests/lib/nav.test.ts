@@ -3,6 +3,7 @@ import {
   MOBILE_TABS,
   canGoBack,
   isActivePath,
+  needsFullLoad,
   topBarAccount,
   accountMenuLabel,
   backLinkLabel,
@@ -115,5 +116,18 @@ describe('backLinkPlace', () => {
 
   it('says Back for a place the top bar does not name', () => {
     expect(backLinkPlace('/shopping/prices')).toBe('Back');
+  });
+});
+
+describe('needsFullLoad', () => {
+  it('is for the open page when its address can carry a month or currency', () => {
+    expect(needsFullLoad('/reports', '/reports')).toBe(true);
+    expect(needsFullLoad('/dashboard', '/dashboard')).toBe(true);
+  });
+
+  it('leaves every other tap to the client router', () => {
+    expect(needsFullLoad('/dashboard', '/reports')).toBe(false);
+    expect(needsFullLoad('/transactions', '/transactions')).toBe(false);
+    expect(needsFullLoad(null, '/reports')).toBe(false);
   });
 });

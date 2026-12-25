@@ -1,11 +1,14 @@
 import type { ShoppingListItemJson } from '@/lib/queries/shopping';
 import {
+  deleteFailedMessage,
   deleteLineQuestion,
   deleteLineRows,
   lineTickIds,
   lineTickLabel,
   lineTickTarget,
+  NotSentError,
   sendLineTicks,
+  sendRowDelete,
 } from '@/lib/shopping/line-actions';
 import { ShoppingRequestError } from '@/lib/shopping/client';
 import type { ShoppingListLine } from '@/lib/shopping/list-view';
@@ -260,6 +263,93 @@ describe('deleteLineRows', () => {
 
     expect(remove).toHaveBeenCalledWith('b');
     expect(result).toEqual({ refused: [{ id: 'a', error }] });
+  });
+});
+
+describe('sendRowDelete', () => {
+  const timedOut = new DOMException('signal timed out', 'TimeoutError');
+  /** Each attempt: 'offline', an error to throw, or 'ok'. */
+  const run = (attempts: ('offline' | 'ok' | Error)[]) => {
+    let attempt = 0;
+    const remove = vi.fn(async () => {
+      const now = attempts[attempt];
+      if (now instanceof Error) throw now;
+    });
+    const result = sendRowDelete('a', {
+      remove,
+      isOnline: () => attempts[attempt] !== 'offline',
+      retry: retryShoppingChange,
+      wait: async () => {
+        attempt += 1;
+      },
+    });
+    return { remove, result };
+  };
+
+  it('sends nothing while offline', async () => {
+    const { remove, result } = run(['offline', 'offline']);
+    await expect(result).rejects.toBeInstanceOf(NotSentError);
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it('goes through when the signal is back for the second try', async () => {
+    const { remove, result } = run(['offline', 'ok']);
+    await expect(result).resolves.toBeUndefined();
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  // The first try may have deleted the row: "stays" could be false.
+  it('keeps the unanswered error when the signal is gone for the retry', async () => {
+    await expect(run([timedOut, 'offline']).result).rejects.toBe(timedOut);
+  });
+
+  it('keeps a server error when the signal is gone for the retry', async () => {
+    const failed = new ShoppingRequestError('Request failed', 504);
+    await expect(run([failed, 'offline']).result).rejects.toBe(failed);
+  });
+
+  it("ends with the server's answer after an unanswered try", async () => {
+    const refusal = new ShoppingRequestError('Already bought', 409);
+    await expect(run([timedOut, refusal]).result).rejects.toBe(refusal);
+  });
+
+  it('does not try again after a refusal', async () => {
+    const refusal = new ShoppingRequestError('Already bought', 409);
+    const { remove, result } = run([refusal, 'ok']);
+    await expect(result).rejects.toBe(refusal);
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('deleteFailedMessage', () => {
+  it('says there is no signal and the item stays when nothing was sent', () => {
+    expect(deleteFailedMessage(new NotSentError(), 'Milk')).toBe(
+      'No signal: Milk stays on the list. Try again when the signal is back.'
+    );
+  });
+
+  it('says only some of a line stays when other rows of it went', () => {
+    expect(deleteFailedMessage(new NotSentError(), 'Milk', true)).toBe(
+      'No signal: some of Milk stays on the list. Try again when the signal is back.'
+    );
+  });
+
+  it.each([
+    ['the time limit', new DOMException('signal timed out', 'TimeoutError')],
+    ['a lost connection', new TypeError('Failed to fetch')],
+  ])('does not promise the item stays after %s', (_what, error) => {
+    expect(deleteFailedMessage(error, 'Milk')).toBe(
+      'No answer: Milk may still be on the list. Check it when the signal is back.'
+    );
+  });
+
+  it("keeps the server's own message", () => {
+    expect(
+      deleteFailedMessage(
+        new ShoppingRequestError('Already bought', 409),
+        'Milk'
+      )
+    ).toBe('Already bought');
   });
 });
 

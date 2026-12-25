@@ -13,7 +13,7 @@
 - `GET /api/accounts` - List user accounts
 - `POST /api/accounts` - Create new account (the submitted `balance` is also stored as `openingBalance`)
 - `PUT /api/accounts/[id]` - Update account. A submitted `balance` means "the account holds this now": the route sets `openingBalance = balance − (Σ income − Σ expense)` in the same database transaction. An update without `balance` leaves both columns alone
-- `DELETE /api/accounts/[id]` - Delete account
+- `DELETE /api/accounts/[id]?entries=<n>` - Delete account and its entries. `entries` is required: the number of entries the person was shown. 409 `NonZeroBalance` while the balance is not zero, 409 `EntriesChanged` (with `entryCount`) when the account holds another number
 - `GET /api/accounts/[id]/transactions` - Paginated & filterable transactions (query: page, limit, type, category, from, to)
 
 ### Transactions
