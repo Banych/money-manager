@@ -78,10 +78,24 @@ describe('useCreateTransfer', () => {
       throw new TypeError('Failed to fetch');
     });
     await expect(lost.sent).rejects.toThrow();
-    expect(savedChangeCount()).toBe(before + 1);
+    await vi.waitFor(() => expect(savedChangeCount()).toBe(before + 1));
     const refused = send(async () => Response.json({}, { status: 500 }));
     await expect(refused.sent).rejects.toThrow();
     expect(savedChangeCount()).toBe(before + 1);
+  });
+
+  // A page refresh with no network would load the page and drop the form.
+  it('counts it only once the signal is back', async () => {
+    const before = savedChangeCount();
+    const lost = send(async () => {
+      onlineManager.setOnline(false);
+      throw new TypeError('Failed to fetch');
+    });
+    await expect(lost.sent).rejects.toThrow();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(savedChangeCount()).toBe(before);
+    onlineManager.setOnline(true);
+    await vi.waitFor(() => expect(savedChangeCount()).toBe(before + 1));
   });
 
   it("shows the server's refusal, sent once", async () => {

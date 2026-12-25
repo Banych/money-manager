@@ -182,33 +182,77 @@ test('a transfer with no answer after its dialog closed says so and shows the ba
   await expect(row).toContainText('1.23');
 });
 
-test('a second tap in the dialog after a lost answer saves nothing more', async ({
+test('a transfer saved after its dialog closed says so', async ({
   page,
   request,
 }) => {
   const stamp = Date.now();
-  const [fromAccountId] = await newAccounts(request, stamp);
-  let sends = 0;
+  await newAccounts(request, stamp);
+  let answer = () => {};
+  const closed = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
   await page.route('**/api/transfers', async (route) => {
-    sends += 1;
-    const lost = sends === 1;
     const response = await route.fetch();
-    if (lost) await route.abort();
-    else await route.fulfill({ response });
+    await closed;
+    await route.fulfill({ response });
   });
   const dialog = await openTransferDialog(page, stamp);
-  const submit = dialog.getByRole('button', { name: 'Move money' });
-  await submit.click();
-  await expect(dialog.getByRole('alert')).toContainText('may have been saved');
-  // The page behind renders again now; the form must keep what was typed.
-  await page.waitForLoadState('networkidle');
-  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
-  await submit.click();
-  await expect(page.locator('[data-sonner-toast]')).toContainText('Moved');
+  const sent = page.waitForRequest('**/api/transfers');
+  await dialog.getByRole('button', { name: 'Move money' }).click();
+  await sent;
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(dialog).toBeHidden();
-  expect(sends).toBe(2);
-  expect(await entryIds(request, fromAccountId)).toHaveLength(1);
+  answer();
+  await expect(page.locator('[data-sonner-toast]')).toContainText('Moved');
 });
+
+for (const signal of ['stays', 'drops too'] as const) {
+  test(`a second tap in the dialog after a lost answer saves nothing more (the signal ${signal})`, async ({
+    page,
+    request,
+    context,
+  }) => {
+    const stamp = Date.now();
+    const [fromAccountId] = await newAccounts(request, stamp);
+    let sends = 0;
+    await page.route('**/api/transfers', async (route) => {
+      sends += 1;
+      const lost = sends === 1;
+      const response = await route.fetch();
+      if (!lost) return route.fulfill({ response });
+      if (signal === 'drops too') await context.setOffline(true);
+      await route.abort();
+    });
+    const dialog = await openTransferDialog(page, stamp);
+    const submit = dialog.getByRole('button', { name: 'Move money' });
+    await submit.click();
+    const alert = dialog.getByRole('alert');
+    await expect(alert).toContainText('may have been saved');
+    // Whole, above the buttons: their bar used to cover it.
+    const text = (await alert.boundingBox())!;
+    const button = (await submit.boundingBox())!;
+    expect(text.y + text.height).toBeLessThanOrEqual(button.y);
+    if (signal === 'drops too') {
+      // Long enough for a refresh to have failed and loaded the page.
+      await page.waitForTimeout(3_000);
+      await expect(dialog.locator('#transfer-amount')).toHaveValue('1.23');
+      await context.setOffline(false);
+    }
+    // The page behind (hidden from roles by the dialog) renders again; the
+    // form keeps what was typed.
+    await expect(
+      page.locator('a').filter({ hasText: `e2e transfer ${stamp} from` })
+    ).toContainText('1.23');
+    await expect(dialog.locator('#transfer-amount')).toHaveValue('1.23');
+    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
+    await submit.click();
+    await expect(page.locator('[data-sonner-toast]')).toContainText('Moved');
+    await expect(dialog).toBeHidden();
+    expect(sends).toBe(2);
+    expect(await entryIds(request, fromAccountId)).toHaveLength(1);
+  });
+}
 
 test('two sends of one transfer at the same time save it once', async ({
   request,

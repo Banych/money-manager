@@ -161,8 +161,10 @@ Paths are relative to the repository root.
   values are unchanged (`entryClientId()`) and on no answer or a 502–504 says
   a second tap is safe (`TRANSFER_NO_ANSWER_MESSAGE`). A failure after the
   dialog closed is a toast from the hook's own `onError`
-  (`transferFailedMessage()`), and no answer counts as a saved change
-  (`countSavedChanges()`), so the page behind shows the balance as it is now.
+  (`transferFailedMessage()`), and no answer counts as a saved change once
+  a request gets through (`refreshOnceReachable()`), so the page behind shows
+  the balance as it is now. Never refresh a page right after a failed request:
+  `router.refresh()` with no network loads the page and drops an open form.
   Transfers are not queued offline.
 - The author: a transaction's `userId` is who logged it, shown as
   `authorName()` (`src/lib/author.ts`: the first word of the name, else the

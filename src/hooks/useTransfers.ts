@@ -13,7 +13,12 @@ import {
   transferErrorMessage,
   type TransferEditBody,
 } from '@/lib/transfers/view';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  onlineManager,
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 
 async function send(url: string, init: RequestInit): Promise<Response> {
   const res = await fetch(url, init);
@@ -64,6 +69,35 @@ function useRefreshMoney() {
   };
 }
 
+/**
+ * After a transfer with no answer, which may have been saved: renders the
+ * server pages' balances again (`RefreshOnChange`), but only once a request
+ * has got through. `router.refresh()` with no network falls back to loading
+ * the page, which would drop the open form and its transfer's id.
+ */
+async function refreshOnceReachable(queryClient: QueryClient) {
+  if (!onlineManager.isOnline()) {
+    const stop = onlineManager.subscribe((online) => {
+      if (!online) return;
+      stop();
+      void refreshOnceReachable(queryClient);
+    });
+    return;
+  }
+  try {
+    await queryClient.invalidateQueries(
+      // The form may be gone, and its accounts query with no reader.
+      { queryKey: accountsKeys.all, refetchType: 'all' },
+      { throwOnError: true }
+    );
+  } catch {
+    return;
+  }
+  // A query paused by a signal that dropped meanwhile does not throw.
+  if (onlineManager.isOnline()) countSavedChanges();
+  else void refreshOnceReachable(queryClient);
+}
+
 /** Marks a transfer being saved, so the "+" form can hold its toggle. */
 export const createTransferKey = ['transfers', 'create'] as const;
 
@@ -79,6 +113,7 @@ export function useCreateTransfer({
   saved?: (body: CreateTransferBody) => void;
   failed?: (error: Error) => void;
 } = {}) {
+  const queryClient = useQueryClient();
   const refresh = useRefreshMoney();
   return useMutation({
     mutationKey: createTransferKey,
@@ -89,11 +124,9 @@ export function useCreateTransfer({
       saved?.(body);
     },
     onError: (error) => {
+      refresh();
       if (error.message === TRANSFER_NO_ANSWER_MESSAGE) {
-        // It may have been saved: the lists, and the server-rendered
-        // balances (`RefreshOnChange`), must show it if so.
-        refresh();
-        countSavedChanges();
+        void refreshOnceReachable(queryClient);
       }
       failed?.(error);
     },

@@ -54,7 +54,9 @@ Both stop the automatic resend.
 5. **Closed form** (added after the review). A dialog closed while its transfer
    is still sending shows a failure as a toast. With no answer it says to check
    the account before adding the transfer again. After no answer the
-   lists and the server-rendered balances are refreshed too. The "Moved" toast
+   lists and the server-rendered balances are refreshed too, once a request gets
+   through: refreshing a page with no network would load it and drop the form.
+   The error text sits in the button bar, which used to cover it on a phone. The "Moved" toast
    also shows when the dialog was closed.
 
 ## Not covered

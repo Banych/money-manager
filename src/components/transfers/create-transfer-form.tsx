@@ -69,13 +69,13 @@ export default function CreateTransferForm({
   }, []);
   const { mutate, isPending } = useCreateTransfer({
     saved: (body) => {
-      const account = (id: string) => accounts.find((a) => a.id === id);
+      // The list can change while the transfer is sent.
+      const source = accounts.find((a) => a.id === body.fromAccountId);
+      const target = accounts.find((a) => a.id === body.toAccountId);
       toast.success(
-        transferAddedMessage(
-          body.amount,
-          account(body.fromAccountId)!.currency,
-          account(body.toAccountId)!.name
-        )
+        source && target
+          ? transferAddedMessage(body.amount, source.currency, target.name)
+          : 'Transfer saved.'
       );
     },
     failed: (err) => {
@@ -266,21 +266,21 @@ export default function CreateTransferForm({
         />
       </div>
 
-      {error && (
-        <p
-          role="alert"
-          className="text-sm text-destructive"
-        >
-          {error}
-        </p>
-      )}
-
       <div
         className={cn(
-          'flex gap-3 pt-4',
+          'flex flex-wrap gap-3 pt-4',
           modal && 'sticky bottom-0 z-10 bg-background pb-1'
         )}
       >
+        {/* In the bar: above it, the bar would cover it on a phone. */}
+        {error && (
+          <p
+            role="alert"
+            className="w-full text-sm text-destructive"
+          >
+            {error}
+          </p>
+        )}
         <BackButton
           label="Cancel"
           className="h-11 flex-1"
