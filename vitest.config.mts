@@ -1,8 +1,9 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
-// No `dotenv/config` here: the local .env holds the production database URL.
-// `src/tests/setup.ts` replaces it before any test file loads.
+// No `dotenv/config` here: the local .env points at `nonprod`, the database
+// every preview shares. `src/tests/setup.ts` replaces both connection
+// variables before any test file loads.
 export default defineConfig({
   resolve: {
     alias: {
