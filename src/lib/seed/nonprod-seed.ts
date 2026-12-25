@@ -43,10 +43,9 @@ const dayBefore = (today: Date, daysAgo: number) =>
  * still in an old account moves to its new one first (entries logged there
  * by hand, and a renamed seed entry, keep their ids and trip links), then
  * the old seed entries and the then-empty old accounts are deleted. Lost
- * with them: a trip's link to a deleted old seed entry (`SetNull`), and,
- * once the balance check is merged, a bank check on an old account
- * (cascade). Returns the accounts the deleted entries were in, for the
- * recompute.
+ * with them: a trip's link to a deleted old seed entry (`SetNull`), and a
+ * balance check on an old account (cascade). Returns the accounts the
+ * deleted entries were in, for the recompute.
  */
 async function renameLegacyIds(client: PrismaClient): Promise<string[]> {
   for (const { model, from, to } of LEGACY_SEED_IDS) {

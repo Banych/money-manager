@@ -79,14 +79,35 @@ Locally, both database URLs point at the `nonprod` Prisma Postgres database, nev
 
 `NEXTAUTH_URL` is for local runs only: leave it unset on Vercel. Since next-auth 4.24.15 it overrides the host Vercel forwards, so a localhost value there would send Google sign-in to localhost.
 
-### 📊 Key API Endpoints (MVP data layer)
+### 📊 API Endpoints
 
-| Purpose                           | Method & Path                                            |
-| --------------------------------- | -------------------------------------------------------- |
-| List account transactions         | `GET /api/accounts/:id/transactions`                     |
-| Create transaction                | `POST /api/transactions`                                 |
-| Get / Update / Delete transaction | `GET/PUT/DELETE /api/transactions/:id`                   |
-| Accounts CRUD                     | `GET/POST /api/accounts`, `PUT/DELETE /api/accounts/:id` |
+Every route under `src/app/api/` except NextAuth's own (`/api/auth/*`). Each one needs a signed-in session and answers 401 without it.
+
+| Purpose                                  | Method & Path                                                    |
+| ---------------------------------------- | ---------------------------------------------------------------- |
+| List / create accounts                   | `GET/POST /api/accounts`                                         |
+| Get / update / delete an account         | `GET/PUT/DELETE /api/accounts/:id`                               |
+| List an account's transactions           | `GET /api/accounts/:id/transactions`                             |
+| List / record balance checks             | `GET/POST /api/accounts/:id/checks`                              |
+| List / create transactions               | `GET/POST /api/transactions`                                     |
+| Get / update / delete a transaction      | `GET/PUT/DELETE /api/transactions/:id`                           |
+| One week's totals for the week strip     | `GET /api/transactions/week`                                     |
+| Create a transfer                        | `POST /api/transfers`                                            |
+| Get / update / delete a transfer         | `GET/PUT/DELETE /api/transfers/:id`                              |
+| CSV exports                              | `GET /api/export/accounts`, `/transactions`, `/purchases`        |
+| List / add shopping list items           | `GET/POST /api/shopping/items`                                   |
+| Tick or untick / remove a list item      | `PATCH/DELETE /api/shopping/items/:id`                           |
+| Trips waiting for prices / finish a trip | `GET/POST /api/shopping/trips`                                   |
+| A trip's receipt / undo a trip           | `GET/DELETE /api/shopping/trips/:id`                             |
+| Add a receipt line                       | `POST /api/shopping/trips/:id/lines`                             |
+| Update / remove a receipt line           | `PATCH/DELETE /api/shopping/lines/:id`                           |
+| Recent expenses with no trip             | `GET /api/shopping/expenses`                                     |
+| Find kinds / set a kind's category       | `GET /api/shopping/kinds`, `PATCH /api/shopping/kinds/:id`       |
+| A kind's products / set a product's tags | `GET /api/shopping/products`, `PATCH /api/shopping/products/:id` |
+| Shops, product categories                | `GET /api/shopping/shops`, `GET /api/shopping/categories`        |
+| List / create recipes                    | `GET/POST /api/recipes`                                          |
+| Get / replace / delete a recipe          | `GET/PUT/DELETE /api/recipes/:id`                                |
+| Put a recipe's ingredients on the list   | `POST /api/recipes/:id/add-to-list`                              |
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 

@@ -95,7 +95,7 @@ export default async function KindPricesPage({
       )}
 
       {groups.length === 0 ? (
-        <p className="text-muted-foreground">
+        <p className="mb-6 text-muted-foreground">
           No prices {tag ? 'with this tag ' : ''}yet.
         </p>
       ) : (
