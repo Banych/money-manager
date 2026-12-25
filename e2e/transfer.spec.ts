@@ -1,0 +1,154 @@
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Page,
+} from '@playwright/test';
+
+/** Only accounts a run of this file made carry a name of this shape. */
+const RUN_NAME = /^e2e transfer \d+ (from|to)$/;
+
+async function entryIds(
+  request: APIRequestContext,
+  accountId: string
+): Promise<string[]> {
+  const response = await request.get(
+    `/api/accounts/${accountId}/transactions?limit=50`
+  );
+  expect(response.status()).toBe(200);
+  const { data } = await response.json();
+  return data.map((entry: { id: string }) => entry.id);
+}
+
+test.afterEach(async ({ request }) => {
+  // Whatever this or an earlier failed run left: the transfers, then the
+  // accounts, whose balances are zero again without them.
+  const response = await request.get('/api/accounts');
+  expect(response.status()).toBe(200);
+  const accounts = (await response.json()).filter((account: { name: string }) =>
+    RUN_NAME.test(account.name)
+  );
+  for (const account of accounts) {
+    for (const id of await entryIds(request, account.id)) {
+      // A side is refused with its transfer's id; that delete takes both.
+      const refused = await request.delete(`/api/transactions/${id}`);
+      expect(refused.status()).toBe(409);
+      const { transferId } = await refused.json();
+      const gone = await request.delete(`/api/transfers/${transferId}`);
+      expect(gone.ok()).toBe(true);
+    }
+  }
+  for (const account of accounts) {
+    const gone = await request.delete(`/api/accounts/${account.id}?entries=0`);
+    expect(gone.status()).toBe(204);
+  }
+});
+
+/** Two new accounts: where the money leaves, and where it goes. */
+async function newAccounts(request: APIRequestContext, stamp: number) {
+  const ids: string[] = [];
+  for (const end of ['from', 'to']) {
+    const created = await request.post('/api/accounts', {
+      data: {
+        name: `e2e transfer ${stamp} ${end}`,
+        balance: 0,
+        currency: 'EUR',
+        type: 'BANK_ACCOUNT',
+      },
+    });
+    expect(created.status()).toBe(201);
+    ids.push((await created.json()).id);
+  }
+  return ids;
+}
+
+/**
+ * Fills in a transfer between two new accounts. The server saves every
+ * send; while `lost()` is true its answer never reaches the page.
+ */
+async function openTransfer(
+  page: Page,
+  request: APIRequestContext,
+  lost: (send: number) => boolean
+) {
+  const stamp = Date.now();
+  const ids = await newAccounts(request, stamp);
+  let sends = 0;
+  await page.route('**/api/transfers', async (route) => {
+    sends += 1;
+    const send = sends;
+    const response = await route.fetch();
+    expect(response.ok()).toBe(true);
+    if (lost(send)) await route.abort();
+    else await route.fulfill({ response });
+  });
+  await page.goto(`/transactions/new?type=TRANSFER&from=${ids[0]}`);
+  await page.waitForLoadState('networkidle');
+  await page.locator('#transfer-amount').fill('1.23');
+  await page.locator('#transfer-to').click();
+  await page.getByRole('option', { name: `e2e transfer ${stamp} to` }).click();
+  return {
+    submit: page.getByRole('button', { name: 'Move money' }),
+    saved: async () => ({
+      sends,
+      left: (await entryIds(request, ids[0])).length,
+      arrived: (await entryIds(request, ids[1])).length,
+    }),
+  };
+}
+
+test('a transfer whose answer is lost is saved once', async ({
+  page,
+  request,
+}) => {
+  const { submit, saved } = await openTransfer(
+    page,
+    request,
+    (send) => send === 1
+  );
+  await submit.click();
+  // Saved or not, the form says so once it stops sending.
+  await expect(
+    page
+      .locator('[data-sonner-toast]')
+      .or(page.locator('form').getByRole('alert'))
+      .first()
+  ).toBeVisible();
+  expect(await saved()).toMatchObject({ left: 1, arrived: 1 });
+});
+
+test('a second tap after a lost answer does not save a transfer twice', async ({
+  page,
+  request,
+}) => {
+  let lost = true;
+  const { submit, saved } = await openTransfer(page, request, () => lost);
+  await submit.click();
+  await expect(page.locator('form').getByRole('alert')).toBeVisible();
+  lost = false;
+  await submit.click();
+  await expect(page.locator('[data-sonner-toast]')).toBeVisible();
+  expect(await saved()).toEqual({ sends: 2, left: 1, arrived: 1 });
+});
+
+test('two sends of one transfer at the same time save it once', async ({
+  request,
+}) => {
+  const stamp = Date.now();
+  const [fromAccountId, toAccountId] = await newAccounts(request, stamp);
+  const data = {
+    fromAccountId,
+    toAccountId,
+    amount: 1.23,
+    date: new Date(stamp - 60_000).toISOString(),
+    clientId: `e2e-transfer-${stamp}`,
+  };
+  const answers = await Promise.all(
+    [1, 2].map(() => request.post('/api/transfers', { data }))
+  );
+  expect(answers.map((answer) => answer.status()).sort()).toEqual([200, 201]);
+  const [first, second] = await Promise.all(answers.map((a) => a.json()));
+  expect(second.id).toBe(first.id);
+  expect(await entryIds(request, fromAccountId)).toHaveLength(1);
+  expect(await entryIds(request, toAccountId)).toHaveLength(1);
+});

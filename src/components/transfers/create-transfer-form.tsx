@@ -23,6 +23,8 @@ import { useCreateTransfer } from '@/hooks/useTransfers';
 import { formatMoney } from '@/lib/format-money';
 import type { FinancialAccountJson } from '@/lib/money';
 import {
+  entryClientId,
+  isRepeatTap,
   parseAmountInput,
   receivedNeeded,
   transferAddedMessage,
@@ -31,7 +33,7 @@ import {
 } from '@/lib/transaction-entry';
 import { cn } from '@/lib/utils';
 import { Loader2 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 const triggerClass = cn('w-full data-[size=default]:h-11');
@@ -63,6 +65,10 @@ export default function CreateTransferForm({
   const [date, setDate] = useState(() => new Date().toISOString());
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // As in the entry form: the last submit's id is reused while the values
+  // are the same, and a second tap already on its way after a save is dropped.
+  const lastSend = useRef<{ id: string; valuesKey: string } | null>(null);
+  const lastDone = useRef<{ valuesKey: string; at: number } | null>(null);
   // A changed field makes the last refusal's sentence stale.
   const edited =
     <T,>(set: (value: T) => void) =>
@@ -107,10 +113,19 @@ export default function CreateTransferForm({
           setError(result.error);
           return;
         }
-        setError(null);
         const body = result.body;
-        mutate(body, {
+        const valuesKey = JSON.stringify(body);
+        if (isRepeatTap(lastDone.current, valuesKey, Date.now())) return;
+        setError(null);
+        const send = entryClientId(lastSend.current, valuesKey, () =>
+          crypto.randomUUID()
+        );
+        lastSend.current = send;
+        const input = { ...body, clientId: send.id };
+        mutate(input, {
           onSuccess: () => {
+            lastSend.current = null;
+            lastDone.current = { valuesKey, at: Date.now() };
             toast.success(
               transferAddedMessage(body.amount, from!.currency, to!.name)
             );

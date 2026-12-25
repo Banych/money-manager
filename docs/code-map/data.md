@@ -152,6 +152,15 @@ Paths are relative to the repository root.
   without a `select` (lists, details, export, creates, a trip finish that
   logs its expense), so the app answers 500 there against a database
   without it (a restored older copy, say).
+- Resent transfers (spec `docs/superpowers/specs/2026-12-25-transfer-client-id-design.md`):
+  `POST /api/transfers` takes an optional `clientId` too, kept on the
+  outgoing entry's `Transaction.clientId` only. A resend finds the transfer
+  by it (`findTransferByClientId()`, household and author) and is answered
+  200, nothing written; a lost race (P2002) re-reads on `db`. The form sends
+  once per tap (`ENTRY_SEND_OPTIONS`, 10 s limit), keeps the id while the
+  values are unchanged (`entryClientId()`) and on no answer or a 502–504 says
+  a second tap is safe (`TRANSFER_NO_ANSWER_MESSAGE`). Transfers are not
+  queued offline.
 - The author: a transaction's `userId` is who logged it, shown as
   `authorName()` (`src/lib/author.ts`: the first word of the name, else the
   email before the `@`) on the list item and the details page. Every query

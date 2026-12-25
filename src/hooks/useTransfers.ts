@@ -1,8 +1,14 @@
 import { accountsKeys } from '@/hooks/useAccounts';
 import { transactionsKeys } from '@/hooks/useTransactions';
 import type { TransferJson } from '@/lib/queries/transfers';
+import { WRITE_TIMEOUT_MS } from '@/lib/shopping/client';
 import type { CreateTransferBody } from '@/lib/transaction-entry';
 import {
+  ENTRY_SEND_OPTIONS,
+  GATEWAY_STATUSES,
+} from '@/lib/transactions/entry-client';
+import {
+  TRANSFER_NO_ANSWER_MESSAGE,
   transferErrorMessage,
   type TransferEditBody,
 } from '@/lib/transfers/view';
@@ -17,6 +23,37 @@ async function send(url: string, init: RequestInit): Promise<Response> {
   return res;
 }
 
+/**
+ * Posts a new transfer. With no answer (a failed fetch, the time limit, a
+ * gateway error) it may still have been saved, and the error says so.
+ */
+async function postTransfer(body: CreateTransferBody): Promise<TransferJson> {
+  const noAnswer = () => new Error(TRANSFER_NO_ANSWER_MESSAGE);
+  let res: Response;
+  try {
+    res = await fetch('/api/transfers', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      // On a weak signal a request can hang without failing.
+      signal: AbortSignal.timeout(WRITE_TIMEOUT_MS),
+    });
+  } catch {
+    throw noAnswer();
+  }
+  if (GATEWAY_STATUSES.has(res.status)) throw noAnswer();
+  if (!res.ok) {
+    const refusal = await res.json().catch(() => null);
+    throw new Error(transferErrorMessage(res.status, refusal));
+  }
+  try {
+    return (await res.json()) as TransferJson;
+  } catch {
+    // The time limit also covers the body.
+    throw noAnswer();
+  }
+}
+
 /** Both sides change both accounts' entries and balances. */
 function useRefreshMoney() {
   const queryClient = useQueryClient();
@@ -29,19 +66,16 @@ function useRefreshMoney() {
 /** Marks a transfer being saved, so the "+" form can hold its toggle. */
 export const createTransferKey = ['transfers', 'create'] as const;
 
-/** `POST /api/transfers`; the error is a sentence to show. */
+/**
+ * `POST /api/transfers`, sent once per tap (no React Query retry); the error
+ * is a sentence to show.
+ */
 export function useCreateTransfer() {
   const refresh = useRefreshMoney();
   return useMutation({
     mutationKey: createTransferKey,
-    mutationFn: async (body: CreateTransferBody) =>
-      (await (
-        await send('/api/transfers', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(body),
-        })
-      ).json()) as TransferJson,
+    mutationFn: postTransfer,
+    ...ENTRY_SEND_OPTIONS,
     onSuccess: refresh,
   });
 }

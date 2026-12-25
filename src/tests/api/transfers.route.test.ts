@@ -6,12 +6,14 @@ const {
   updateTransfer,
   deleteTransfer,
   getTransfer,
+  findTransferByClientId,
 } = vi.hoisted(() => ({
   getAuthSession: vi.fn(),
   createTransfer: vi.fn(),
   updateTransfer: vi.fn(),
   deleteTransfer: vi.fn(),
   getTransfer: vi.fn(),
+  findTransferByClientId: vi.fn(),
 }));
 
 vi.mock('@/lib/auth', () => ({ getAuthSession }));
@@ -23,8 +25,12 @@ vi.mock('@/lib/transfers/transfers', async (importOriginal) => ({
   updateTransfer,
   deleteTransfer,
 }));
-vi.mock('@/lib/queries/transfers', () => ({ getTransfer }));
+vi.mock('@/lib/queries/transfers', () => ({
+  getTransfer,
+  findTransferByClientId,
+}));
 
+import { Prisma } from '@/generated/prisma';
 import { db } from '@/lib/db';
 import { POST } from '@/app/api/transfers/route';
 import {
@@ -75,6 +81,7 @@ beforeEach(() => {
     user: { id: 'user-1', householdId: 'household-1' },
   });
   createTransfer.mockResolvedValue(transferJson);
+  findTransferByClientId.mockResolvedValue(null);
 });
 
 describe('POST /api/transfers', () => {
@@ -131,6 +138,60 @@ describe('POST /api/transfers', () => {
     const response = await post(body);
     expect(response.status).toBe(status);
     expect(await response.json()).toEqual(json);
+  });
+
+  describe('with a clientId', () => {
+    const sent = { ...body, clientId: 'c1' };
+    const duplicate = () =>
+      new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+        code: 'P2002',
+        clientVersion: 'test',
+      });
+
+    it('creates a transfer whose id is new', async () => {
+      const response = await post(sent);
+      expect(response.status).toBe(201);
+      expect(findTransferByClientId).toHaveBeenCalledWith({
+        householdId: 'household-1',
+        userId: 'user-1',
+        clientId: 'c1',
+      });
+      expect(createTransfer.mock.calls[0][1].input.clientId).toBe('c1');
+    });
+
+    it('answers a resend with the stored transfer, writing nothing', async () => {
+      findTransferByClientId.mockResolvedValue(transferJson);
+      const response = await post(sent);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual(transferJson);
+      expect(createTransfer).not.toHaveBeenCalled();
+    });
+
+    it('answers the loser of a race with the transfer the other send stored', async () => {
+      createTransfer.mockRejectedValue(duplicate());
+      findTransferByClientId
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(transferJson);
+      const response = await post(sent);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual(transferJson);
+    });
+
+    it('answers 500 when the id is an ordinary entry’s', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      createTransfer.mockRejectedValue(duplicate());
+      expect((await post(sent)).status).toBe(500);
+    });
+
+    it('answers 400 to an empty id', async () => {
+      expect((await post({ ...body, clientId: '' })).status).toBe(400);
+      expect(createTransfer).not.toHaveBeenCalled();
+    });
+  });
+
+  it('looks nothing up without a clientId', async () => {
+    await post(body);
+    expect(findTransferByClientId).not.toHaveBeenCalled();
   });
 
   it('answers 500 without the error text', async () => {

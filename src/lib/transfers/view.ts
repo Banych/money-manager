@@ -109,6 +109,10 @@ function fieldError(body: unknown): string | null {
   return null;
 }
 
+/** No answer to a new transfer: a resend with the same id is safe. */
+export const TRANSFER_NO_ANSWER_MESSAGE =
+  'No answer from the server. The transfer may have been saved. Tap Move money again without changing anything: it will not be saved twice.';
+
 /** What to show when a transfer request fails. */
 export function transferErrorMessage(status: number, body: unknown): string {
   const error =

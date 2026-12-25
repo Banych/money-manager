@@ -244,6 +244,21 @@ describe('createTransfer', () => {
     });
   });
 
+  it('keeps the clientId on the outgoing side only', async () => {
+    const { db, tx } = fake();
+    await createTransfer(db, {
+      householdId,
+      userId,
+      input: createInput({ clientId: 'c1' }),
+    });
+    const [out, inn] = tx.transaction.create.mock.calls.map(
+      ([arg]) => arg.data
+    );
+    expect(out.clientId).toBe('c1');
+    // The same id twice would break the unique rule per author.
+    expect(inn).not.toHaveProperty('clientId');
+  });
+
   it('rounds the amount to cents', async () => {
     const { db, tx } = fake();
     await createTransfer(db, {
