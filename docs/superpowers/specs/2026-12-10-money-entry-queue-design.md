@@ -118,6 +118,9 @@ serverErrors?, preview: { accountName, currency } }`; the entry's
    The shopping page's "Log as expense" for a failed trip still toasts
    every failure, now with the time limit, and is not queued (out of
    scope; it sends no `clientId`).
+   Revised 2026-12-25: the hook sends once. The client's default retry
+   paused while offline or hidden, so the entry reached the queue only
+   once the app was back online and open.
 8. **Double taps.** The form drops a submit whose values equal the entry
    it just saved or queued (a second tap already on its way); a reset
    form starts with a new date, so a deliberate second entry differs.

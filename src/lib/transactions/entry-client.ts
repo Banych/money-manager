@@ -30,6 +30,18 @@ export class EntryNoAnswerError extends Error {
   }
 }
 
+/**
+ * How an entry's mutation is sent: once, whatever the connection. React
+ * Query's own retry waits while the app is offline or hidden, so the form's
+ * entry sat in memory only and was lost with the app; after a sign-out it
+ * could also go out under the next session. The entry queue does the
+ * resending, and a caller with no `clientId` must not send twice at all.
+ */
+export const ENTRY_SEND_OPTIONS = {
+  retry: false,
+  networkMode: 'always',
+} as const;
+
 const FALLBACK_MESSAGE = 'Failed to create transaction';
 
 /** The server's reason: a validation detail first, then its error. */
