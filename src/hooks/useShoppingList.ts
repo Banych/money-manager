@@ -28,6 +28,7 @@ import {
 import type { ShoppingListLine } from '@/lib/shopping/list-view';
 import { shouldQueue } from '@/lib/shopping/offline-sync';
 import { queueStore } from '@/lib/shopping/queue-store';
+import { readdItem, type Readd } from '@/lib/shopping/readd';
 import {
   refreshListAfterChange,
   restoreItem,
@@ -94,6 +95,37 @@ export const mustQueue = (userId: string) =>
   !isOnline() || queueStore.snapshot(userId).changes.length > 0;
 
 /**
+ * Sends an add, or leaves it in the queue (`null`) without signal: offline,
+ * no answer, or earlier changes still waiting. Its `clientId` lets the
+ * server recognise a send after a lost answer.
+ */
+async function sendAdd(
+  userId: string,
+  input: CreateListItemInput & { clientId: string },
+  preview: AddPreview
+): Promise<ShoppingListItemJson | null> {
+  const queue = () => {
+    queueStore.update(userId, (state) =>
+      enqueue(state, {
+        id: newChangeId(),
+        at: new Date().toISOString(),
+        type: 'add',
+        input,
+        preview,
+      })
+    );
+    return null;
+  };
+  if (mustQueue(userId)) return queue();
+  try {
+    return await addListItem(input);
+  } catch (error) {
+    if (shouldQueue(error, isOnline())) return queue();
+    throw error;
+  }
+}
+
+/**
  * Adds an item; without signal (offline, or no answer) the add waits in the
  * queue and shows on the list at once (`applyQueueToList`). The form always
  * sends a `clientId`, so a send after a lost answer is recognised.
@@ -105,34 +137,14 @@ export function useAddListItem(userId: string) {
     meta: { onlyQueued: onlyQueued.add },
     networkMode: 'always',
     retry: retryShoppingChange,
-    mutationFn: async ({
+    mutationFn: ({
       preview,
       ...data
     }: CreateListItemInput & {
       clientId: string;
       /** How the list shows the item while the add waits. */
       preview: AddPreview;
-    }): Promise<ShoppingListItemJson | null> => {
-      const queue = () => {
-        queueStore.update(userId, (state) =>
-          enqueue(state, {
-            id: newChangeId(),
-            at: new Date().toISOString(),
-            type: 'add',
-            input: data,
-            preview,
-          })
-        );
-        return null;
-      };
-      if (mustQueue(userId)) return queue();
-      try {
-        return await addListItem(data);
-      } catch (error) {
-        if (shouldQueue(error, isOnline())) return queue();
-        throw error;
-      }
-    },
+    }) => sendAdd(userId, data, preview),
     onSuccess: (item) => {
       if (!item) {
         // Queued: shown from the queue until it is sent. With signal it
@@ -165,6 +177,28 @@ const LINE_RETRY_DELAY_MS = 1000;
 const retryPause = () =>
   new Promise<void>((resolve) => setTimeout(resolve, LINE_RETRY_DELAY_MS));
 
+/** Sends one tick per row, or queues it (`sendLineTicks`). */
+const sendTicks = (userId: string, ids: string[], checked: boolean) =>
+  sendLineTicks(ids, checked, {
+    send: setItemChecked,
+    queue: (itemId, value) =>
+      queueStore.update(userId, (state) =>
+        enqueue(state, {
+          id: newChangeId(),
+          at: new Date().toISOString(),
+          type: 'tick',
+          itemId,
+          checked: value,
+        })
+      ),
+    mustQueue: () => mustQueue(userId),
+    shouldQueue: (error) => shouldQueue(error, isOnline()),
+    isLocal: (itemId) => itemId.startsWith(localItemId('')),
+    // Per row: the mutation's own retry never sees a row's error.
+    retry: retryShoppingChange,
+    wait: retryPause,
+  });
+
 /**
  * Ticks or unticks a whole line, one request per row (`sendLineTicks`),
  * showing the change at once. A row the server refuses (409 once a trip took
@@ -182,25 +216,7 @@ export function useSetLineChecked(userId: string, kindName: string) {
     scope: { id: `shopping-kind-${kindKey}` },
     networkMode: 'always',
     mutationFn: ({ ids, checked }: { ids: string[]; checked: boolean }) =>
-      sendLineTicks(ids, checked, {
-        send: setItemChecked,
-        queue: (itemId, value) =>
-          queueStore.update(userId, (state) =>
-            enqueue(state, {
-              id: newChangeId(),
-              at: new Date().toISOString(),
-              type: 'tick',
-              itemId,
-              checked: value,
-            })
-          ),
-        mustQueue: () => mustQueue(userId),
-        shouldQueue: (error) => shouldQueue(error, isOnline()),
-        isLocal: (itemId) => itemId.startsWith(localItemId('')),
-        // Per row: the mutation's own retry never sees a row's error.
-        retry: retryShoppingChange,
-        wait: retryPause,
-      }),
+      sendTicks(userId, ids, checked),
     onMutate: async ({ ids, checked }) => {
       await queryClient.cancelQueries({ queryKey: shoppingKeys.list() });
       const previous = queryClient.getQueryData<ShoppingListItemJson[]>(
@@ -328,15 +344,53 @@ export function useDeleteListLine(userId: string) {
   });
 }
 
-/** What an "Undo" after a delete sends to add the item back. */
-const readdInput = (item: ShoppingListItemJson): CreateListItemInput => ({
-  kindId: item.kind.id,
-  ...(item.product ? { productId: item.product.id } : {}),
-  ...(item.quantity !== null && item.unit !== null
-    ? { quantity: item.quantity, unit: item.unit }
-    : {}),
-  ...(item.note ? { note: item.note } : {}),
-});
+/**
+ * Adds a deleted item back (the delete toast's "Undo") as the form's add
+ * does: without signal it waits in the queue and shows at once. Your own
+ * tick follows the add, sent or queued on its own.
+ */
+function useReaddListItem(userId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: [...shoppingKeys.all, 'readd'],
+    meta: { onlyQueued: onlyQueued.readd },
+    networkMode: 'always',
+    retry: retryShoppingChange,
+    mutationFn: async ({ input, preview, ticked }: Readd) => {
+      const item = await sendAdd(userId, input, preview);
+      const id = item?.id ?? localItemId(input.clientId);
+      const tick = ticked ? await sendTicks(userId, [id], true) : null;
+      return { item, tick };
+    },
+    onSuccess: ({ item, tick }) => {
+      if (item) {
+        const tickSent = tick?.queued.length === 0 && tick.refused.length === 0;
+        const shown = tickSent
+          ? {
+              ...item,
+              checkedAt: new Date().toISOString(),
+              checkedById: userId,
+            }
+          : item;
+        queryClient.setQueryData<ShoppingListItemJson[]>(
+          shoppingKeys.list(),
+          (list) =>
+            list && !list.some((existing) => existing.id === item.id)
+              ? [...list, shown]
+              : list
+        );
+      }
+      // The item is back, only not ticked.
+      if (tick?.refused[0]) toast.error(tick.refused[0].error.message);
+      // Queued while online (behind earlier changes): send them all now.
+      if ((!item || tick?.queued.length) && isOnline()) {
+        void flushShoppingQueue(queryClient, userId);
+      }
+    },
+    onError: (error) => toast.error(error.message),
+    onSettled: () => refreshListAfterChange(queryClient),
+  });
+}
 
 /**
  * Removes an item at once, putting it back if the server refuses; the toast
@@ -344,6 +398,7 @@ const readdInput = (item: ShoppingListItemJson): CreateListItemInput => ({
  */
 export function useDeleteListItem(userId: string) {
   const queryClient = useQueryClient();
+  const { mutate: readd } = useReaddListItem(userId);
   return useMutation({
     mutationKey: [...shoppingKeys.all, 'delete'],
     // Not paused offline: cancelling an item added offline needs no
@@ -381,26 +436,13 @@ export function useDeleteListItem(userId: string) {
         toast(`Removed ${item.kind.name}`);
         return;
       }
+      const back = readdItem(item, userId, newChangeId());
       toast(`Removed ${item.kind.name}`, {
         action: {
           label: 'Undo',
           // Comes back as a new item: added by whoever pressed Undo, at the
           // end of its section, and ticked again only if it was your tick.
-          onClick: () =>
-            addListItem(readdInput(item))
-              .then((readded) =>
-                item.checkedAt !== null && item.checkedById === userId
-                  ? setItemChecked(readded.id, true)
-                  : undefined
-              )
-              .catch((error: Error) => toast.error(error.message))
-              // Refresh whatever got through, even when the re-tick failed.
-              .finally(
-                () =>
-                  void queryClient.invalidateQueries({
-                    queryKey: shoppingKeys.list(),
-                  })
-              ),
+          onClick: () => readd(back),
         },
       });
     },

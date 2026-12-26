@@ -123,12 +123,16 @@ export function waitingChanges(
 
 /**
  * The mutations that can answer "queued" (`meta.onlyQueued`): an add that
- * answered `null`, a finish that answered `id: null`, a line tick that
+ * answered `null`, an "Undo" of a delete with no `item`, a finish that answered `id: null`, a line tick that
  * saved no row (each queued or refused). A line tick that sent some rows
  * saved those.
  */
 export const onlyQueued = {
   add: (data) => data === null,
+  readd: (data) =>
+    typeof data === 'object' && data !== null && 'item' in data
+      ? data.item === null
+      : false,
   finish: (data) =>
     typeof data === 'object' && data !== null && 'id' in data
       ? data.id === null

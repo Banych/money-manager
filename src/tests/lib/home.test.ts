@@ -151,6 +151,7 @@ describe('isSuccessfulMutation and queued answers', () => {
 
   it('does not count a change that only waits in the queue', () => {
     expect(success(onlyQueued.add, null)).toBe(false);
+    expect(success(onlyQueued.readd, { item: null, tick: null })).toBe(false);
     expect(success(onlyQueued.finish, { id: null })).toBe(false);
     expect(
       success(
@@ -176,6 +177,9 @@ describe('isSuccessfulMutation and queued answers', () => {
 
   it('counts a change the server saved', () => {
     expect(success(onlyQueued.add, { id: 'item-1' })).toBe(true);
+    expect(
+      success(onlyQueued.readd, { item: { id: 'item-1' }, tick: null })
+    ).toBe(true);
     expect(success(onlyQueued.finish, { id: 'trip-1' })).toBe(true);
     // Some rows were sent: those are saved.
     expect(
