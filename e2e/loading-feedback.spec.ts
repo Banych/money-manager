@@ -149,6 +149,24 @@ for (const [name, from, to] of [
  * Spending keeps its filters and its week in client state, so a tap that only
  * clears the address would leave them on the screen (2026-12-23: 20 of 20).
  */
+test('Back after a tap on the Spending tab returns to the filter', async ({
+  page,
+}) => {
+  const all = page.getByRole('button', { name: 'All', exact: true });
+  const expenses = page.getByRole('button', { name: 'Expenses' });
+  await open(page, '/transactions?type=EXPENSE');
+  await expect(expenses).toHaveAttribute('aria-pressed', 'true');
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Spending' })
+    .click();
+  await expect(all).toHaveAttribute('aria-pressed', 'true');
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/transactions\?type=EXPENSE$/);
+  await expect(expenses).toHaveAttribute('aria-pressed', 'true');
+});
+
 for (const [name, choose] of [
   [
     'a filter',
@@ -165,7 +183,7 @@ for (const [name, choose] of [
     },
   ],
   [
-    'a search not yet in the address',
+    'a search just typed',
     async (page: Page) => {
       await page.getByRole('searchbox').fill('no entry is called this');
     },
