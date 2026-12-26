@@ -431,6 +431,8 @@ export function dropLocalItem(state: QueueState, clientId: string): QueueState {
  * no payment. The trip's own id is the `clientId`: it is stored with the
  * trip and the payment never changes, so a second tap after a save the phone
  * did not hear of is answered with the stored entry, also after a reload.
+ * `finishTrip()` logs its expense under the same id, so a trip that was
+ * saved after all gets no second expense.
  */
 export function failedTripExpense(
   failed: FailedChange

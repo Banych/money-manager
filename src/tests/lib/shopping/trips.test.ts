@@ -62,11 +62,12 @@ const logPayment = {
   date: now,
 };
 
-const uniqueViolation = () =>
-  new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
-    code: 'P2002',
+const prismaError = (code: string) =>
+  new Prisma.PrismaClientKnownRequestError(`Failed with ${code}`, {
+    code,
     clientVersion: 'test',
   });
+const uniqueViolation = () => prismaError('P2002');
 
 beforeEach(() => {
   for (const model of Object.values(tx)) {
@@ -390,6 +391,16 @@ describe('finishTrip, attaching an expense', () => {
 });
 
 describe('finishTrip with a clientId', () => {
+  const input = { clientId: 'c-1', shopName: 'Lidl', payment: logPayment };
+  /** The transaction runs to its end, then its commit fails. */
+  const failCommit = (error: Error) =>
+    dbMock.$transaction.mockImplementationOnce(
+      async (callback: (client: typeof tx) => unknown) => {
+        await callback(tx);
+        throw error;
+      }
+    );
+
   it('answers the stored trip for a known clientId and writes nothing', async () => {
     dbMock.shoppingTrip.findFirst.mockResolvedValue({ id: 'trip-0' });
 
@@ -418,6 +429,94 @@ describe('finishTrip with a clientId', () => {
     });
 
     expect(result).toEqual({ tripId: 'trip-0', created: false });
+  });
+
+  // "Log as expense" on a trip the phone gave up on sends the same id, so it
+  // is answered with this expense instead of adding a second one.
+  it('logs the expense under the same id', async () => {
+    await finishTrip(db, { ...base, input });
+
+    expect(tx.transaction.create.mock.calls[0][0].data.clientId).toBe('c-1');
+  });
+
+  it.each([
+    ['outlasts the time limit', 'P2028'],
+    ['loses its connection', 'P1017'],
+  ])('answers the trip saved by a commit that %s', async (_, code) => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    dbMock.shoppingTrip.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'trip-1' });
+    failCommit(prismaError(code));
+
+    await expect(finishTrip(db, { ...base, input })).resolves.toEqual({
+      tripId: 'trip-1',
+      created: false,
+    });
+    expect(logged).toHaveBeenCalledTimes(1);
+    logged.mockRestore();
+  });
+
+  it('answers the stored trip when its own expense is attached already', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    dbMock.shoppingTrip.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'trip-0' });
+    lockTransactionForWrite.mockResolvedValue({ id: 'tx-9' });
+    tx.transaction.findUnique.mockResolvedValue({
+      type: 'EXPENSE',
+      shoppingTrip: { id: 'trip-0' },
+    });
+
+    await expect(
+      finishTrip(db, {
+        ...base,
+        input: { ...input, payment: { mode: 'attach', transactionId: 'tx-9' } },
+      })
+    ).resolves.toEqual({ tripId: 'trip-0', created: false });
+    logged.mockRestore();
+  });
+
+  describe('with no trip stored', () => {
+    beforeEach(() => {
+      dbMock.shoppingTrip.findFirst.mockResolvedValue(null);
+    });
+
+    it("rethrows the failed commit's own error", async () => {
+      const error = prismaError('P2028');
+      failCommit(error);
+
+      await expect(finishTrip(db, { ...base, input })).rejects.toBe(error);
+    });
+
+    it('still refuses when nothing is ticked', async () => {
+      tx.shoppingListItem.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(finishTrip(db, { ...base, input })).rejects.toEqual(
+        new ShoppingConflictError('Nothing ticked')
+      );
+    });
+
+    // A trip undone after its save was hidden: the expense stayed.
+    it('refuses, logging nothing, when the expense has the id already', async () => {
+      tx.transaction.create.mockRejectedValue(uniqueViolation());
+
+      await expect(finishTrip(db, { ...base, input })).rejects.toEqual(
+        new ShoppingConflictError('Already attached')
+      );
+      expect(tx.shoppingTrip.create).not.toHaveBeenCalled();
+    });
+  });
+
+  // A 409 would make the phone give up; a 500 is sent again.
+  it('does not refuse a lost race when the second look fails', async () => {
+    const unreachable = prismaError('P1001');
+    dbMock.shoppingTrip.findFirst
+      .mockResolvedValueOnce(null)
+      .mockRejectedValueOnce(unreachable);
+    tx.shoppingTrip.create.mockRejectedValue(uniqueViolation());
+
+    await expect(finishTrip(db, { ...base, input })).rejects.toBe(unreachable);
   });
 });
 
