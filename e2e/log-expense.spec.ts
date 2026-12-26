@@ -125,7 +125,10 @@ for (const hidden of ['an error', 'a reload'] as const) {
     await expect(log).toHaveCount(1);
     expect(sends).toBe(2);
     expect(await entryIds(request, accountId)).toHaveLength(1);
-    expect((await runAccounts(request))[0].balance).toBe(-AMOUNT);
+    const account = (await runAccounts(request)).find(
+      ({ id }) => id === accountId
+    );
+    expect(account?.balance).toBe(-AMOUNT);
 
     // The other trip is an expense of its own, however alike.
     await log.click();
