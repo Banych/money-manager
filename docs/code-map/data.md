@@ -146,7 +146,8 @@ Paths are relative to the repository root.
   author already used is answered 200 with the stored entry and nothing is
   written; a create that fails re-reads the id on `db` after the failed
   transaction and answers a stored one 200 (`savedDespiteError()`,
-  `src/lib/saved-despite-error.ts`, shared with transfers). It finds one
+  `src/lib/saved-despite-error.ts`, shared with transfers and
+  `finishTrip()`, whose expense keeps the trip's `clientId`). It finds one
   after a lost race (P2002 on `Transaction_userId_clientId_key`) and after
   a commit whose answer was lost: Prisma fails a transaction whose commit
   outlasts its 5 s limit (P2028) or loses the connection (P1017) though

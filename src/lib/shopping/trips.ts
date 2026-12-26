@@ -5,6 +5,7 @@ import {
   ShoppingInvalidError,
   ShoppingNotFoundError,
 } from '@/lib/shopping/errors';
+import { savedDespiteError } from '@/lib/saved-despite-error';
 import { ensureUnspecifiedProducts } from '@/lib/shopping/products';
 import { findOrCreateShop } from '@/lib/shopping/shops';
 import { lineKey, mergeTripRows } from '@/lib/shopping/trip-lines';
@@ -50,8 +51,10 @@ export async function lockTripForWrite(
  * back with 409, so a double tap or a second phone logs nothing twice.
  *
  * A `clientId` the household already has answers that trip (`created:
- * false`), also when a concurrent resend wins the race; that re-read runs
- * after the transaction, which a unique violation aborts.
+ * false`), also when a concurrent resend wins the race or the commit went
+ * through though it failed here (`savedDespiteError()`); that re-read runs
+ * after the transaction. The logged expense keeps the same id, so "Log as
+ * expense" on a trip the phone gave up on finds it.
  */
 export async function finishTrip(
   db: TripClient,
@@ -107,6 +110,7 @@ export async function finishTrip(
             description: shop.name,
             accountId: payment.accountId,
             userId,
+            clientId: input.clientId,
           },
         });
         await recomputeAccountBalance(tx, payment.accountId, householdId);
@@ -214,9 +218,14 @@ export async function finishTrip(
     });
     return { tripId, created: true };
   } catch (error) {
-    if (!isUniqueViolation(error)) throw error;
-    // A concurrent resend of the same finish, or another trip attaching the
-    // same expense, won the unique index; the transaction is rolled back.
+    if (!isUniqueViolation(error)) {
+      const saved = await savedDespiteError(error, findByClientId);
+      return { tripId: saved.id, created: false };
+    }
+    // A concurrent resend of the same finish, another trip attaching the
+    // same expense, or an expense this finish logged before its trip was
+    // undone holds the unique index; the transaction is rolled back. A
+    // failed re-read is thrown as it is: a 409 would end the resends.
     const resent = await findByClientId();
     if (resent) return { tripId: resent.id, created: false };
     throw new ShoppingConflictError('Already attached');

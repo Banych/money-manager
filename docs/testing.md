@@ -75,6 +75,11 @@ The "Log as expense" tests (`e2e/log-expense.spec.ts`) write two refused trips,
 alike but for their ids, into the phone's shopping queue, hide the first save
 behind a 500 or a reload, and check that a second tap logs nothing more; after
 each test every account named `e2e expense <digits>` goes, with its entries.
+Two more finish a trip in the dialog with no signal, answer its last send with
+a 504, saved or not, and check that "Log as expense" leaves one expense. A
+finish takes every item the signed-in user has ticked, so these undo the trip
+and tick those items again; a kind or shop the household lacks would stay in
+the database, so they use a seed kind and the last used shop.
 `getByLabel` matches hidden elements too: on a reload right after a save, a
 second copy of the form sat in a hidden `<div id="S:…">` for under 100 ms
 (which refresh streamed it is not confirmed), and a strict locator fails at

@@ -123,7 +123,9 @@ export function useFinishTrip(userId: string) {
         }
         queueStore.update(userId, (state) =>
           enqueue(state, {
-            id: crypto.randomUUID(),
+            // The trip's own id, which the server keeps on the expense it
+            // logs: given up on, "Log as expense" sends it.
+            id: input.clientId,
             at: new Date().toISOString(),
             type: 'finish',
             input,

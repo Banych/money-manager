@@ -98,7 +98,12 @@ Paths are relative to the repository root.
   quantities summed within g/kg, ml/L or pcs by `sumQuantities()` in
   `src/lib/shopping/quantities.ts`), each row linked to its line through
   `purchaseLineId`, all in one `db.$transaction`; no tick → 409 and nothing
-  is logged. `deleteLine()` and `undoTrip()` put back every linked row.
+  is logged. A resent `clientId` is answered 200 with the stored trip, and
+  so is a finish that failed after its commit went through
+  (`savedDespiteError()`, as for entries: `docs/code-map/data.md`). The
+  logged expense keeps that id as its own `clientId`, so a resend after an
+  undo (which keeps the expense) logs nothing: 409 "Already attached".
+  `deleteLine()` and `undoTrip()` put back every linked row.
   The kind's "unspecified" product is inserted there with `createMany({
 skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   transaction; seen on `nonprod`). `undoTrip()` and every receipt-line
@@ -146,7 +151,9 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   same-named kind on the list gives it); a tick of it waits for the add's
   real id. A 5xx is
   retried, then given up after 5; a 4xx drops the change (a tick's 404/409
-  quietly, a finish's kept as a failed draft). A delete of an item the
+  quietly, a finish's kept as a failed draft). A queued finish's change id
+  is the trip's `clientId`, which its failed card's "Log as expense" sends:
+  a trip saved after all is answered with the expense it logged. A delete of an item the
   server has does not wait (parked): offline nothing is sent, the item goes
   back on the list and `deleteFailedMessage()` (`line-actions.ts`) says it
   stays. A merged line's rows waiting in the queue are cancelled all the

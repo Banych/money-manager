@@ -29,9 +29,57 @@ async function runAccounts(request: APIRequestContext) {
   return accounts.filter((account) => RUN_NAME.test(account.name));
 }
 
+interface ListItem {
+  id: string;
+  note: string | null;
+  checkedAt: string | null;
+  checkedById: string | null;
+  kind: { name: string };
+}
+
+async function openList(request: APIRequestContext): Promise<ListItem[]> {
+  const response = await request.get('/api/shopping/items');
+  expect(response.status()).toBe(200);
+  return response.json();
+}
+
+/** Only rows a run of this file added carry a note of this shape. */
+const RUN_NOTE = /^e2e expense \d+$/;
+/** The user's own ticks a trip takes along; undoing it unticks them. */
+let ticked: string[] = [];
+
+async function tick(request: APIRequestContext, itemId: string) {
+  const response = await request.patch(`/api/shopping/items/${itemId}`, {
+    data: { checked: true },
+  });
+  expect(response.status()).toBe(200);
+}
+
+/** Undoes the trips paid from a run's account; their items come back. */
+async function undoRunTrips(request: APIRequestContext) {
+  const pending = await request.get('/api/shopping/trips');
+  expect(pending.status()).toBe(200);
+  for (const { id } of (await pending.json()) as { id: string }[]) {
+    const receipt = await request.get(`/api/shopping/trips/${id}`);
+    expect(receipt.status()).toBe(200);
+    const { payment } = await receipt.json();
+    if (!payment || !RUN_NAME.test(payment.account.name)) continue;
+    const undone = await request.delete(`/api/shopping/trips/${id}`);
+    expect(undone.ok()).toBe(true);
+  }
+}
+
 test.afterEach(async ({ request }) => {
-  // Whatever this or an earlier failed run left: the entries, then the
-  // account, whose balance is zero again without them.
+  // Whatever this or an earlier failed run left: the trips, the list as it
+  // was, the entries, then the account, whose balance is zero again
+  // without them.
+  await undoRunTrips(request);
+  for (const id of ticked.splice(0)) await tick(request, id);
+  for (const item of await openList(request)) {
+    if (!item.note || !RUN_NOTE.test(item.note)) continue;
+    const gone = await request.delete(`/api/shopping/items/${item.id}`);
+    expect(gone.status()).toBe(204);
+  }
   for (const account of await runAccounts(request)) {
     for (const id of await entryIds(request, account.id)) {
       const gone = await request.delete(`/api/transactions/${id}`);
@@ -41,6 +89,16 @@ test.afterEach(async ({ request }) => {
     expect(gone.status()).toBe(204);
   }
 });
+
+async function addRunAccount(request: APIRequestContext) {
+  const name = `e2e expense ${Date.now()}`;
+  const created = await request.post('/api/accounts', {
+    data: { name, balance: 0, currency: 'EUR', type: 'BANK_ACCOUNT' },
+  });
+  expect(created.status()).toBe(201);
+  const { id }: { id: string } = await created.json();
+  return { id, name };
+}
 
 /**
  * The shopping page with two refused trips on the phone, alike in all but
@@ -77,16 +135,7 @@ for (const hidden of ['an error', 'a reload'] as const) {
     page,
     request,
   }) => {
-    const created = await request.post('/api/accounts', {
-      data: {
-        name: `e2e expense ${Date.now()}`,
-        balance: 0,
-        currency: 'EUR',
-        type: 'BANK_ACCOUNT',
-      },
-    });
-    expect(created.status()).toBe(201);
-    const { id: accountId } = await created.json();
+    const { id: accountId } = await addRunAccount(request);
 
     let sends = 0;
     let saved = false;
@@ -134,5 +183,79 @@ for (const hidden of ['an error', 'a reload'] as const) {
     await log.click();
     await expect(cards).toHaveCount(0);
     expect(await entryIds(request, accountId)).toHaveLength(2);
+  });
+}
+
+for (const saved of [true, false]) {
+  test(`"Log as expense" on a trip given up on ${saved ? 'though it was saved adds nothing' : 'and not saved logs it once'}`, async ({
+    page,
+    request,
+  }) => {
+    const { id: accountId, name } = await addRunAccount(request);
+    const session = await (await request.get('/api/auth/session')).json();
+    const list = await openList(request);
+    ticked = list
+      .filter((item) => item.checkedAt && item.checkedById === session.user.id)
+      .map((item) => item.id);
+    // A seed kind: a new one would stay in the database.
+    const kinds = await (
+      await request.get('/api/shopping/kinds?q=Rice')
+    ).json();
+    test.skip(!kinds[0], 'no seed kinds: run yarn seed:nonprod');
+    const added = await request.post('/api/shopping/items', {
+      data: { kindId: kinds[0].id, note: name },
+    });
+    expect(added.status()).toBe(201);
+    await tick(request, (await added.json()).id);
+    // A shop that is there already, for the same reason.
+    const shops = await (await request.get('/api/shopping/shops')).json();
+    const shopName: string = shops[0]?.name ?? 'e2e shop';
+
+    let signal = false;
+    let answered = 0;
+    await page.route('**/api/shopping/trips', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      if (!signal) return route.abort();
+      if (saved) expect((await route.fetch()).status()).toBe(201);
+      answered += 1;
+      await route.fulfill({ status: 504, body: 'gateway timeout' });
+    });
+
+    await page.goto('/shopping');
+    await page.getByRole('button', { name: /Finish trip/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Finish trip' });
+    await dialog.getByRole('textbox', { name: 'Shop' }).fill(shopName);
+    await dialog.getByRole('combobox', { name: 'Account' }).click();
+    await page.getByRole('option', { name: new RegExp(`^${name} `) }).click();
+    await dialog.getByRole('textbox', { name: /^Amount/ }).fill(String(AMOUNT));
+    await dialog.getByRole('button', { name: 'Finish trip' }).click();
+    await expect(
+      page.getByText(`Trip at ${shopName}: waiting to send.`)
+    ).toBeVisible();
+
+    // Four server errors so far: the next one is the last send.
+    await page.evaluate((userId) => {
+      const key = `money-manager:shopping-queue:${userId}`;
+      const queue = JSON.parse(localStorage.getItem(key)!);
+      queue.changes[0].serverErrors = 4;
+      localStorage.setItem(key, JSON.stringify(queue));
+    }, session.user.id);
+    signal = true;
+    await page.reload();
+
+    const card = page
+      .getByRole('alert')
+      .filter({ hasText: `The trip at ${shopName}` });
+    await expect(card).toHaveCount(1);
+    expect(answered).toBe(1);
+    expect(await entryIds(request, accountId)).toHaveLength(saved ? 1 : 0);
+
+    await card.getByRole('button', { name: 'Log as expense' }).click();
+    await expect(card).toHaveCount(0);
+    expect(await entryIds(request, accountId)).toHaveLength(1);
+    const account = (await runAccounts(request)).find(
+      ({ id }) => id === accountId
+    );
+    expect(account?.balance).toBe(-AMOUNT);
   });
 }
