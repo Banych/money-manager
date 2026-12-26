@@ -5,6 +5,8 @@ import {
   transferEditBody,
   transferEditDraft,
   transferErrorMessage,
+  transferFailedMessage,
+  TRANSFER_NO_ANSWER_MESSAGE,
   transferIdOf,
 } from '@/lib/transfers/view';
 
@@ -100,6 +102,22 @@ describe('transferEditBody', () => {
     expect(transferEditBody({ ...draft, amount: '0' }).error).toBe(
       'Enter the amount, like 12.50'
     );
+  });
+});
+
+describe('transferFailedMessage', () => {
+  it('says to check the account after no answer, never to tap again', () => {
+    const message = transferFailedMessage(TRANSFER_NO_ANSWER_MESSAGE);
+    expect(message).toContain('check the account');
+    expect(message).not.toContain('Tap');
+  });
+
+  it('keeps the reason of a refusal', () => {
+    expect(transferFailedMessage('One of the accounts no longer exists.')).toBe(
+      'Transfer not saved. One of the accounts no longer exists.'
+    );
+    const generic = transferErrorMessage(500, null);
+    expect(transferFailedMessage(generic)).toBe(generic);
   });
 });
 

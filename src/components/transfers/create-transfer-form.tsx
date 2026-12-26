@@ -23,15 +23,18 @@ import { useCreateTransfer } from '@/hooks/useTransfers';
 import { formatMoney } from '@/lib/format-money';
 import type { FinancialAccountJson } from '@/lib/money';
 import {
+  entryClientId,
+  isRepeatTap,
   parseAmountInput,
   receivedNeeded,
   transferAddedMessage,
   transferBody,
   transferTargets,
 } from '@/lib/transaction-entry';
+import { transferFailedMessage } from '@/lib/transfers/view';
 import { cn } from '@/lib/utils';
 import { Loader2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 const triggerClass = cn('w-full data-[size=default]:h-11');
@@ -56,13 +59,39 @@ export default function CreateTransferForm({
   timeZone: string;
 }) {
   const modal = useInterceptedModal();
-  const { mutate, isPending } = useCreateTransfer();
+  // A dialog closed mid-send has no form left to show the error in.
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const { mutate, isPending } = useCreateTransfer({
+    saved: (body) => {
+      // The list can change while the transfer is sent.
+      const source = accounts.find((a) => a.id === body.fromAccountId);
+      const target = accounts.find((a) => a.id === body.toAccountId);
+      toast.success(
+        source && target
+          ? transferAddedMessage(body.amount, source.currency, target.name)
+          : 'Transfer saved.'
+      );
+    },
+    failed: (err) => {
+      if (!mounted.current) toast.error(transferFailedMessage(err.message));
+    },
+  });
   const [fromAccountId, setFrom] = useState(defaultFromAccountId);
   const [toAccountId, setTo] = useState('');
   const [received, setReceived] = useState('');
   const [date, setDate] = useState(() => new Date().toISOString());
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // As in the entry form: the last submit's id is reused while the values
+  // are the same, and a second tap already on its way after a save is dropped.
+  const lastSend = useRef<{ id: string; valuesKey: string } | null>(null);
+  const lastDone = useRef<{ valuesKey: string; at: number } | null>(null);
   // A changed field makes the last refusal's sentence stale.
   const edited =
     <T,>(set: (value: T) => void) =>
@@ -107,13 +136,20 @@ export default function CreateTransferForm({
           setError(result.error);
           return;
         }
-        setError(null);
         const body = result.body;
-        mutate(body, {
+        const valuesKey = JSON.stringify(body);
+        if (isRepeatTap(lastDone.current, valuesKey, Date.now())) return;
+        setError(null);
+        const send = entryClientId(lastSend.current, valuesKey, () =>
+          crypto.randomUUID()
+        );
+        lastSend.current = send;
+        const input = { ...body, clientId: send.id };
+        mutate(input, {
           onSuccess: () => {
-            toast.success(
-              transferAddedMessage(body.amount, from!.currency, to!.name)
-            );
+            lastSend.current = null;
+            lastDone.current = { valuesKey, at: Date.now() };
+            // The toast is the hook's `saved`, which runs even after an unmount.
             // Ready for another move between the same two accounts.
             onAmountText('');
             setReceived('');
@@ -225,26 +261,26 @@ export default function CreateTransferForm({
         <DateTimePicker
           className="h-11"
           value={new Date(date)}
-          onChange={(value) => value && setDate(value.toISOString())}
+          onChange={(value) => value && edited(setDate)(value.toISOString())}
           timeZone={timeZone}
         />
       </div>
 
-      {error && (
-        <p
-          role="alert"
-          className="text-sm text-destructive"
-        >
-          {error}
-        </p>
-      )}
-
       <div
         className={cn(
-          'flex gap-3 pt-4',
+          'flex flex-wrap gap-3 pt-4',
           modal && 'sticky bottom-0 z-10 bg-background pb-1'
         )}
       >
+        {/* In the bar: above it, the bar would cover it on a phone. */}
+        {error && (
+          <p
+            role="alert"
+            className="w-full text-sm text-destructive"
+          >
+            {error}
+          </p>
+        )}
         <BackButton
           label="Cancel"
           className="h-11 flex-1"
