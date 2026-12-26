@@ -108,7 +108,8 @@ Paths are relative to the repository root.
 skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   transaction; seen on `nonprod`). `undoTrip()` and every receipt-line
   write (`src/lib/shopping/lines.ts`) take `lockTripForWrite()` first.
-  Undo keeps the expense (no column says whether the trip logged it).
+  Undo keeps the expense (a logged one has the trip's `clientId` since
+  2026-12-26; nothing tells older ones from attached expenses).
 - Receipts: `src/lib/queries/shopping-trips.ts` (`getTripReceipt()` with
   unit prices and the last unit price at another shop in the same
   currency, `getPendingTrips()`, `getAttachableExpenses()`: 2 days),

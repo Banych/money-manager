@@ -235,9 +235,9 @@ export async function finishTrip(
 /**
  * Undoes a trip while none of its lines has a price: its items go back on
  * the list unticked, and the trip and its lines are deleted. The expense is
- * kept (plan ruling: telling a logged expense from an attached one needs a
- * column the migration does not have); the user deletes it from
- * Transactions if it was wrong.
+ * kept; the user deletes it from Transactions if it was wrong. (The plan
+ * ruled so because nothing told a logged expense from an attached one; since
+ * 2026-12-26 a logged one has its trip's `clientId`, older ones do not.)
  */
 export async function undoTrip(
   db: TripClient,

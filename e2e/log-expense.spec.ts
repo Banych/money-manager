@@ -48,12 +48,8 @@ const RUN_NOTE = /^e2e expense \d+$/;
 /** The user's own ticks a trip takes along; undoing it unticks them. */
 let ticked: string[] = [];
 
-async function tick(request: APIRequestContext, itemId: string) {
-  const response = await request.patch(`/api/shopping/items/${itemId}`, {
-    data: { checked: true },
-  });
-  expect(response.status()).toBe(200);
-}
+const setTick = (request: APIRequestContext, itemId: string) =>
+  request.patch(`/api/shopping/items/${itemId}`, { data: { checked: true } });
 
 /** Undoes the trips paid from a run's account; their items come back. */
 async function undoRunTrips(request: APIRequestContext) {
@@ -74,7 +70,15 @@ test.afterEach(async ({ request }) => {
   // was, the entries, then the account, whose balance is zero again
   // without them.
   await undoRunTrips(request);
-  for (const id of ticked.splice(0)) await tick(request, id);
+  const refused: number[] = [];
+  for (const id of ticked.splice(0)) {
+    const response = await setTick(request, id);
+    // Deleted or bought from another phone meanwhile: the rest still count.
+    if (![200, 404, 409].includes(response.status())) {
+      refused.push(response.status());
+    }
+  }
+  expect(refused).toEqual([]);
   for (const item of await openList(request)) {
     if (!item.note || !RUN_NOTE.test(item.note)) continue;
     const gone = await request.delete(`/api/shopping/items/${item.id}`);
@@ -206,7 +210,8 @@ for (const saved of [true, false]) {
       data: { kindId: kinds[0].id, note: name },
     });
     expect(added.status()).toBe(201);
-    await tick(request, (await added.json()).id);
+    const ticking = await setTick(request, (await added.json()).id);
+    expect(ticking.status()).toBe(200);
     // A shop that is there already, for the same reason.
     const shops = await (await request.get('/api/shopping/shops')).json();
     const shopName: string = shops[0]?.name ?? 'e2e shop';
