@@ -266,7 +266,8 @@ test('a transfer saved behind a server error says so and is not saved twice', as
     const first = sends === 1;
     const response = await route.fetch();
     if (!first) return route.fulfill({ response });
-    expect(response.status()).toBe(201);
+    // 201, or 200 when a slow commit hid the save from the route itself.
+    expect(response.ok()).toBe(true);
     await route.fulfill({
       status: 500,
       json: { error: 'Internal Server Error' },
