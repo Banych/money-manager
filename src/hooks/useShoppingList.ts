@@ -437,12 +437,18 @@ export function useDeleteListItem(userId: string) {
         return;
       }
       const back = readdItem(item, userId, newChangeId());
+      // The closing toast still takes a second tap.
+      let undone = false;
       toast(`Removed ${item.kind.name}`, {
         action: {
           label: 'Undo',
           // Comes back as a new item: added by whoever pressed Undo, at the
           // end of its section, and ticked again only if it was your tick.
-          onClick: () => readd(back),
+          onClick: () => {
+            if (undone) return;
+            undone = true;
+            readd(back);
+          },
         },
       });
     },

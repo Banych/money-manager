@@ -13,8 +13,8 @@ export interface Readd {
 
 /**
  * What puts a deleted item back: a new item with the same kind, product,
- * quantity and note. `clientId` is the new item's, one per delete, so a
- * second tap or a resend after a lost answer adds nothing more.
+ * quantity and note. `clientId` is the new item's, so a resend after a lost
+ * answer adds nothing more.
  */
 export function readdItem(
   item: ShoppingListItemJson,

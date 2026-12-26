@@ -218,12 +218,16 @@ describe('Undo after deleting a list item', () => {
     expect(waiting()).toHaveLength(0);
   });
 
-  it('sends one id however often it is tapped', async () => {
+  it.each([
+    ['with signal', true],
+    ['without signal', false],
+  ])('adds the item once on a double tap %s', async (_, signal) => {
     const { undo, settled } = await deleteItem(milk);
+    online = signal;
     undo();
     undo();
     await settled();
-    const ids = requests('POST').map((r) => r.body.clientId);
-    expect(new Set(ids).size).toBe(1);
+    expect(requests('POST')).toHaveLength(signal ? 1 : 0);
+    expect(waiting()).toHaveLength(signal ? 0 : 1);
   });
 });
