@@ -1,7 +1,7 @@
 import { getAuthSession } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { findTransferByClientId } from '@/lib/queries/transfers';
-import { isUniqueViolation } from '@/lib/shopping/errors';
+import { savedDespiteError } from '@/lib/saved-despite-error';
 import {
   invalidJson,
   transferErrorResponse,
@@ -44,12 +44,8 @@ export async function POST(req: NextRequest) {
       const transfer = await createTransfer(db, { householdId, userId, input });
       return NextResponse.json(transfer, { status: 201 });
     } catch (error) {
-      // A concurrent send of the same transfer won the insert. The violation
-      // aborted that transaction, so the re-read runs on db, outside it.
-      if (!isUniqueViolation(error)) throw error;
-      const winner = await findStored();
-      if (!winner) throw error;
-      return NextResponse.json(winner, { status: 200 });
+      const saved = await savedDespiteError(error, findStored);
+      return NextResponse.json(saved, { status: 200 });
     }
   } catch (error) {
     return transferErrorResponse(error, 'creating transfer');

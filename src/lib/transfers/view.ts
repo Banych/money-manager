@@ -111,9 +111,12 @@ function fieldError(body: unknown): string | null {
 
 const NOT_SAVED = 'The transfer could not be saved.';
 
-/** No answer to a new transfer: a resend with the same id is safe. */
+/**
+ * No answer to a new transfer, or a server error (which can follow a saved
+ * one): a resend with the same id is safe.
+ */
 export const TRANSFER_NO_ANSWER_MESSAGE =
-  'No answer from the server. The transfer may have been saved. Tap Move money again without changing anything: it will not be saved twice.';
+  'The server did not confirm the transfer. It may have been saved. Tap Move money again without changing anything: it will not be saved twice.';
 
 /**
  * The toast for a transfer that failed after its form closed, where there is
@@ -121,7 +124,7 @@ export const TRANSFER_NO_ANSWER_MESSAGE =
  */
 export function transferFailedMessage(message: string): string {
   if (message === TRANSFER_NO_ANSWER_MESSAGE) {
-    return 'No answer from the server. The transfer may have been saved: check the account before you add it again.';
+    return 'The server did not confirm the transfer. It may have been saved: check the account before you add it again.';
   }
   return message === NOT_SAVED ? message : `Transfer not saved. ${message}`;
 }

@@ -67,8 +67,8 @@ test answers the sign-out itself (a real
 one would end the suite's session) with a `#hash` address, which navigates
 without unloading the page, so what runs after the clear can be seen.
 The transfer tests (`e2e/transfer.spec.ts`) save transfers between two new
-accounts named `e2e transfer <digits> from` and `to`, lose or hold the answer,
-and check that one is saved; after each test every account of that name goes,
+accounts named `e2e transfer <digits> from` and `to`, lose or hold the answer
+or swap it for a 500, and check that one is saved; after each test every account of that name goes,
 with its transfers. Two sends of one id at once may not race on a given run:
 the lost race itself is covered by the route's unit test.
 `getByLabel` matches hidden elements too: on a reload right after a save, a

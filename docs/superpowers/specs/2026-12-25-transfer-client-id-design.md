@@ -59,6 +59,20 @@ Both stop the automatic resend.
    The error text sits in the button bar, which used to cover it on a phone. The "Moved" toast
    also shows when the dialog was closed.
 
+6. **A save hidden behind an error** (added 2026-12-26, approved by Vlad).
+   Prisma fails a transaction whose commit outlasts its 5 s limit (P2028) or
+   whose connection drops (P1017), although Postgres has saved it. Reproduced
+   on `nonprod`: the transfer was saved, the route answered 500, and
+   entering it again moved the money twice.
+   - After any failed create the route looks the id up again on `db`: found,
+     200 with the transfer, and the error is logged. Not found, or the lookup
+     fails too: the error's own status, as before.
+     `POST /api/transactions` does the same.
+   - The form treats any 5xx as no answer (decisions 4 and 5), and the message
+     now covers both: "The server did not confirm the transfer. It may have
+     been saved. Tap Move money again without changing anything: it will not
+     be saved twice."
+
 ## Not covered
 
 - **Changing a field after a lost answer**, or leaving the form and filling it

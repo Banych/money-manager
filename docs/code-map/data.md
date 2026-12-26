@@ -144,9 +144,14 @@ Paths are relative to the repository root.
   `POST /api/transactions` takes an optional `clientId` (1–64 characters,
   `src/lib/validators/client-id.ts`, shared with shopping). An id its
   author already used is answered 200 with the stored entry and nothing is
-  written; a race that loses the insert (P2002 on
-  `Transaction_userId_clientId_key`) re-reads on `db` after the aborted
-  transaction. Unique per author (`@@unique([userId, clientId])`; shopping's
+  written; a create that fails re-reads the id on `db` after the failed
+  transaction and answers a stored one 200 (`savedDespiteError()`,
+  `src/lib/saved-despite-error.ts`, shared with transfers). It finds one
+  after a lost race (P2002 on `Transaction_userId_clientId_key`) and after
+  a commit whose answer was lost: Prisma fails a transaction whose commit
+  outlasts its 5 s limit (P2028) or loses the connection (P1017) though
+  Postgres saved it (2026-12-26). Any other write can answer 500 the same
+  way after it was saved. Unique per author (`@@unique([userId, clientId])`; shopping's
   ids are per household). Migration `20261210120000_transaction_client_id`
   (additive), but Prisma names the column in every `Transaction` query
   without a `select` (lists, details, export, creates, a trip finish that
@@ -156,12 +161,12 @@ Paths are relative to the repository root.
   `POST /api/transfers` takes an optional `clientId` too, kept on the
   outgoing entry's `Transaction.clientId` only. A resend finds the transfer
   by it (`findTransferByClientId()`, household and author) and is answered
-  200, nothing written; a lost race (P2002) re-reads on `db`. The form sends
+  200, nothing written; a failed create re-reads as for entries. The form sends
   once per tap (`ENTRY_SEND_OPTIONS`, 10 s limit), keeps the id while the
-  values are unchanged (`entryClientId()`) and on no answer or a 502–504 says
+  values are unchanged (`entryClientId()`) and on no answer or any 5xx says
   a second tap is safe (`TRANSFER_NO_ANSWER_MESSAGE`). A failure after the
   dialog closed is a toast from the hook's own `onError`
-  (`transferFailedMessage()`), and no answer counts as a saved change once
+  (`transferFailedMessage()`), and either counts as a saved change once
   a request gets through (`refreshOnceReachable()`), so the page behind shows
   the balance as it is now. Never refresh a page right after a failed request:
   `router.refresh()` with no network loads the page and drops an open form.

@@ -177,6 +177,47 @@ describe('POST /api/transfers', () => {
       expect(await response.json()).toEqual(transferJson);
     });
 
+    // Prisma answers a commit slower than its time limit with P2028 although
+    // Postgres saved it, and a cut connection with P1017.
+    it.each(['P2028', 'P1017'])(
+      'answers a transfer saved despite %s with the stored one, logging it',
+      async (code) => {
+        const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const error = new Prisma.PrismaClientKnownRequestError('Too slow', {
+          code,
+          clientVersion: 'test',
+        });
+        createTransfer.mockRejectedValue(error);
+        findTransferByClientId
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce(transferJson);
+        const response = await post(sent);
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual(transferJson);
+        expect(log).toHaveBeenCalledWith(expect.any(String), error);
+        log.mockRestore();
+      }
+    );
+
+    it('answers 500, logging the first error, when the re-read fails too', async () => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const error = new Error('too slow');
+      createTransfer.mockRejectedValue(error);
+      findTransferByClientId
+        .mockResolvedValueOnce(null)
+        .mockRejectedValueOnce(new Error('no connection'));
+      expect((await post(sent)).status).toBe(500);
+      expect(log).toHaveBeenCalledWith(expect.any(String), error);
+      log.mockRestore();
+    });
+
+    it('keeps a refusal when nothing is stored', async () => {
+      createTransfer.mockRejectedValue(
+        new TransferNotFoundError('Account not found')
+      );
+      expect((await post(sent)).status).toBe(404);
+    });
+
     it('answers 500 when the id is an ordinary entry’s', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       createTransfer.mockRejectedValue(duplicate());

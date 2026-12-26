@@ -108,6 +108,7 @@ describe('transferEditBody', () => {
 describe('transferFailedMessage', () => {
   it('says to check the account after no answer, never to tap again', () => {
     const message = transferFailedMessage(TRANSFER_NO_ANSWER_MESSAGE);
+    expect(message).toContain('may have been saved');
     expect(message).toContain('check the account');
     expect(message).not.toContain('Tap');
   });
