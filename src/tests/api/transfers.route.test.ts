@@ -235,11 +235,12 @@ describe('POST /api/transfers', () => {
     expect(findTransferByClientId).not.toHaveBeenCalled();
   });
 
-  it('answers 500 without the error text', async () => {
+  it('answers 500 without the error text, looking nothing up without an id', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     createTransfer.mockRejectedValue(new Error('secret detail'));
     const response = await post(body);
     expect(response.status).toBe(500);
+    expect(findTransferByClientId).not.toHaveBeenCalled();
     expect(JSON.stringify(await response.json())).not.toContain('secret');
   });
 });

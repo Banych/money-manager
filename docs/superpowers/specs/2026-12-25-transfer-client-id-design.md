@@ -75,6 +75,9 @@ Both stop the automatic resend.
 
 ## Not covered
 
+- A commit still running when the lookup reads: it is missed and answered 500.
+  A transfer's form then says it may have been saved; an ordinary entry's still
+  says it failed.
 - **Changing a field after a lost answer**, or leaving the form and filling it
   in again: that is a new id, so both transfers are saved. Entries behave the
   same way when edited; the message above is the guard.

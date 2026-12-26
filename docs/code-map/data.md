@@ -167,8 +167,9 @@ Paths are relative to the repository root.
   a second tap is safe (`TRANSFER_NO_ANSWER_MESSAGE`). A failure after the
   dialog closed is a toast from the hook's own `onError`
   (`transferFailedMessage()`), and either counts as a saved change once
-  a request gets through (`refreshOnceReachable()`), so the page behind shows
-  the balance as it is now. Never refresh a page right after a failed request:
+  a request gets through (`refreshOnceReachable()`; it gives up when that
+  request fails while the browser is online), so the page behind shows the
+  balance as it is now. Never refresh a page right after a failed request:
   `router.refresh()` with no network loads the page and drops an open form.
   Transfers are not queued offline.
 - The author: a transaction's `userId` is who logged it, shown as
