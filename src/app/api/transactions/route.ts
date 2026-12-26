@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 import { toJsonMoney } from '@/lib/money';
 import { getAllTransactions } from '@/lib/queries/transactions';
 import { isFiltered } from '@/lib/spending';
-import { isUniqueViolation } from '@/lib/shopping/errors';
+import { savedDespiteError } from '@/lib/saved-despite-error';
 import { getRequestTimeZone } from '@/lib/time-zone-server';
 import {
   lockAccountForBalanceWrite,
@@ -136,12 +136,10 @@ export async function POST(req: NextRequest) {
     try {
       transaction = await create();
     } catch (error) {
-      // A concurrent send of the same entry won the insert. The unique
-      // violation aborted that transaction (nothing of it is kept), so the
-      // re-read runs on db: inside it Postgres would refuse every statement.
-      if (!isUniqueViolation(error) || clientId === undefined) throw error;
-      const stored = await findByClientId(clientId);
-      if (!stored) throw error;
+      if (clientId === undefined) throw error;
+      const stored = await savedDespiteError(error, () =>
+        findByClientId(clientId)
+      );
       return NextResponse.json(toJsonMoney(stored), { status: 200 });
     }
 

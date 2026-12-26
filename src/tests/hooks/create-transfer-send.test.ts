@@ -63,6 +63,8 @@ describe('useCreateTransfer', () => {
 
   it.each([
     ['a gateway error', () => new Response('<html>', { status: 504 })],
+    // The server could not tell whether it was saved.
+    ['a server error', () => Response.json({ error: 'x' }, { status: 500 })],
     ['an answer cut off', () => new Response('{"id":', { status: 201 })],
   ])('takes %s as no answer', async (_, response) => {
     const { post, sent } = send(async () => response());
@@ -72,16 +74,20 @@ describe('useCreateTransfer', () => {
 
   // Server-rendered balances render again on a counted change; a transfer
   // with no answer may have been saved.
-  it('counts no answer as a possible change, a refusal as none', async () => {
+  it('counts no answer and a server error as a possible change, a refusal as none', async () => {
     const before = savedChangeCount();
     const lost = send(async () => {
       throw new TypeError('Failed to fetch');
     });
     await expect(lost.sent).rejects.toThrow();
     await vi.waitFor(() => expect(savedChangeCount()).toBe(before + 1));
-    const refused = send(async () => Response.json({}, { status: 500 }));
+    const failed = send(async () => Response.json({}, { status: 500 }));
+    await expect(failed.sent).rejects.toThrow();
+    await vi.waitFor(() => expect(savedChangeCount()).toBe(before + 2));
+    const refused = send(async () => Response.json({}, { status: 404 }));
     await expect(refused.sent).rejects.toThrow();
-    expect(savedChangeCount()).toBe(before + 1);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(savedChangeCount()).toBe(before + 2);
   });
 
   // A page refresh with no network would load the page and drop the form.
