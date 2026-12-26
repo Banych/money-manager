@@ -71,6 +71,10 @@ accounts named `e2e transfer <digits> from` and `to`, lose or hold the answer
 or swap it for a 500, and check that one is saved; after each test every account of that name goes,
 with its transfers. Two sends of one id at once may not race on a given run:
 the lost race itself is covered by the route's unit test.
+The "Log as expense" tests (`e2e/log-expense.spec.ts`) write two refused trips,
+alike but for their ids, into the phone's shopping queue, hide the first save
+behind a 500 or a reload, and check that a second tap logs nothing more; after
+each test every account named `e2e expense <digits>` goes, with its entries.
 `getByLabel` matches hidden elements too: on a reload right after a save, a
 second copy of the form sat in a hidden `<div id="S:…">` for under 100 ms
 (which refresh streamed it is not confirmed), and a strict locator fails at

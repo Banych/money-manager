@@ -128,7 +128,9 @@ Paths are relative to the repository root.
   hidden, so an entry whose signal dropped mid-send sat in memory only, and
   could go out after a sign-out. A submit with the values of the entry just saved
   or queued, within 2 s (`isRepeatTap()`), is a double tap and dropped.
-  The shopping page's "Log as expense" still toasts. `EntryQueueSync` (root layout) sends on mount,
+  The shopping page's "Log as expense" still toasts, and sends the failed
+  trip's own id as the `clientId` (`failedTripExpense()`), so a second tap
+  after a hidden save, or after a reload, logs nothing twice. `EntryQueueSync` (root layout) sends on mount,
   `online`, refocus and every 30 s, only when `getSession()` is the
   queue's user (resends are keyed by author); each waiting entry once a
   run, a 5xx counted without holding back the rest, given up on the fifth
