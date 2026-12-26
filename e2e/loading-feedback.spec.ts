@@ -121,6 +121,7 @@ for (const [name, from, to] of [
   ['the Report tab', '/reports?month=2026-11', '/reports'],
   ['the Home tab', '/dashboard?currency=PLN', '/dashboard'],
   ['the logo', '/dashboard?currency=PLN', '/dashboard'],
+  ['the Spending tab', '/transactions?type=EXPENSE', '/transactions'],
 ]) {
   test(`${name} on its own page drops the choice every time`, async ({
     page,
@@ -141,6 +142,65 @@ for (const [name, from, to] of [
       await expect(page).toHaveURL((url) => url.pathname + url.search === to);
       await expectNewDocument(page);
     }
+  });
+}
+
+/**
+ * Spending keeps its filters and its week in client state, so a tap that only
+ * clears the address would leave them on the screen (2026-12-23: 20 of 20).
+ */
+for (const [name, choose] of [
+  [
+    'a filter',
+    async (page: Page) => {
+      await page.getByRole('button', { name: 'Expenses' }).click();
+      await expect(page).toHaveURL(/type=EXPENSE/);
+    },
+  ],
+  [
+    'an older week',
+    async (page: Page) => {
+      await page.getByRole('button', { name: 'Previous week' }).click();
+      await expect(page).toHaveURL(/week=/);
+    },
+  ],
+  [
+    'a search not yet in the address',
+    async (page: Page) => {
+      await page.getByRole('searchbox').fill('no entry is called this');
+    },
+  ],
+] as const) {
+  test(`the Spending tab shows everything again after ${name}`, async ({
+    page,
+  }) => {
+    await open(page, '/transactions');
+    await choose(page);
+    await markDocument(page);
+    await page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: 'Spending' })
+      .click();
+
+    await expect(page).toHaveURL(
+      (url) => url.pathname + url.search === '/transactions'
+    );
+    await expect(
+      page.getByRole('button', { name: 'All', exact: true })
+    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(
+      page.getByRole('region', { name: /^Week: This week/ })
+    ).toBeVisible();
+    await expect(page.getByRole('searchbox')).toHaveValue('');
+    await expect(
+      page.getByRole('list', { name: 'Filters in use' })
+    ).toHaveCount(0);
+    await expectNewDocument(page);
+    // Hydration and the address effect must not bring the choice back.
+    await page.waitForLoadState('networkidle');
+    await expect(page).toHaveURL(
+      (url) => url.pathname + url.search === '/transactions'
+    );
   });
 }
 
