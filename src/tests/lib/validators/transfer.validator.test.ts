@@ -61,6 +61,25 @@ describe('createTransferValidator', () => {
   });
 });
 
+describe('createTransferValidator, clientId', () => {
+  it('takes an id of 1 to 64 characters, or none', () => {
+    for (const clientId of ['x', 'x'.repeat(64)]) {
+      expect(
+        createTransferValidator.parse({ ...valid, clientId }).clientId
+      ).toBe(clientId);
+    }
+    expect(createTransferValidator.parse(valid).clientId).toBeUndefined();
+  });
+
+  it('refuses an empty id and one past 64 characters', () => {
+    for (const clientId of ['', 'x'.repeat(65)]) {
+      expect(
+        messages(createTransferValidator.safeParse({ ...valid, clientId }))
+      ).toEqual(['Client id must be 1 to 64 characters']);
+    }
+  });
+});
+
 describe('editTransferValidator', () => {
   it('takes any field, and clears the note with an empty string or null', () => {
     expect(editTransferValidator.parse({})).toEqual({});

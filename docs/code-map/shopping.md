@@ -152,7 +152,9 @@ skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
   stays. A merged line's rows waiting in the queue are cancelled all the
   same, so it then says "some of" the line stays; after a request with no
   answer, which may have gone through, it says "may still be"
-  (`sendRowDelete()`). Covers a list opened before the signal dropped; opening the app with no signal is parked. Sign-out
+  (`sendRowDelete()`). The "Undo" of a delete is an add and does wait
+  (`useReaddListItem()`, `src/lib/shopping/readd.ts`), your own tick queued
+  behind it; only its first tap counts. The queue covers a list opened before the signal dropped; opening the app with no signal is parked. Sign-out
   clears every user's queue (`queueStore.clearAll()`, memory included)
   once the sign-out request went through, after a confirm when changes
   still wait (`queueStore.waiting()`, a queue held only in memory

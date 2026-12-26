@@ -120,14 +120,16 @@ describe('backLinkPlace', () => {
 });
 
 describe('needsFullLoad', () => {
-  it('is for the open page when its address can carry a month or currency', () => {
+  it('is for the open page when its address can carry a choice', () => {
     expect(needsFullLoad('/reports', '/reports')).toBe(true);
     expect(needsFullLoad('/dashboard', '/dashboard')).toBe(true);
+    expect(needsFullLoad('/transactions', '/transactions')).toBe(true);
   });
 
   it('leaves every other tap to the client router', () => {
     expect(needsFullLoad('/dashboard', '/reports')).toBe(false);
-    expect(needsFullLoad('/transactions', '/transactions')).toBe(false);
+    expect(needsFullLoad('/transactions/abc', '/transactions')).toBe(false);
+    expect(needsFullLoad('/shopping', '/shopping')).toBe(false);
     expect(needsFullLoad(null, '/reports')).toBe(false);
   });
 });

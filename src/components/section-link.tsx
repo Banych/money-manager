@@ -7,9 +7,9 @@ import type { ComponentProps } from 'react';
 
 /**
  * A menu's link to a section. A tap on the section already open can change
- * only the search part ("Report" from an older month), and there it loads
- * the page in full: see `needsFullLoad()`. A modified click keeps its
- * meaning (a new tab).
+ * only the search part ("Report" from an older month, "Spending" from a
+ * filtered list), and there it loads the page in full: see
+ * `needsFullLoad()`. A modified click keeps its meaning (a new tab).
  */
 export default function SectionLink({
   href,

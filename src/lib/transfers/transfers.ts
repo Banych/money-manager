@@ -124,6 +124,8 @@ export async function createTransfer(
         type: TransactionType.EXPENSE,
         ...side,
         accountId: input.fromAccountId,
+        // On this side only: an id is unique per author.
+        clientId: input.clientId,
       },
       select: { id: true },
     });

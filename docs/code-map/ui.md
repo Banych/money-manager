@@ -256,7 +256,10 @@ Paths are relative to the repository root.
   "previous month" taps landed on 15.5.29, 7 of 10 on 15.5.31). The
   menus' links are `SectionLink`
   (`src/components/section-link.tsx`), which does the same for a tap on
-  Report or Home while that page is open (5 to 9 of 10 landed before). Don't turn
+  Report or Home while that page is open (5 to 9 of 10 landed before), and
+  for a tap on Spending while it is open: its filters and week are read from
+  the address only at mount, so a client navigation cleared the address and
+  left the list filtered. Don't turn
   them back into `Link` without `e2e/loading-feedback.spec.ts`, which taps
   each kind several times and fails on a client navigation. The cost: from
   the tap until the server's first byte nothing on the page changes (the
