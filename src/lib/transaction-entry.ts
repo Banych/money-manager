@@ -234,6 +234,8 @@ export interface CreateTransferBody {
   receivedAmount?: number;
   date: string;
   description?: string;
+  /** Made by the form for each new transfer; a resend reuses it. */
+  clientId?: string;
 }
 
 const positiveAmount = (text: string) => {

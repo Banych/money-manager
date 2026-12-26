@@ -3,6 +3,7 @@ import { expect, test, type APIRequestContext } from '@playwright/test';
 interface ListItem {
   id: string;
   note: string | null;
+  checkedAt: string | null;
   kind: { name: string };
 }
 
@@ -220,6 +221,56 @@ for (const times of [1, 2]) {
     expect(
       (await openList(request)).filter((item) => item.note === note)
     ).toHaveLength(times);
+  });
+}
+
+for (const ticked of [false, true]) {
+  test(`Undo of a ${ticked ? 'ticked' : 'plain'} item's delete with no signal waits and is sent later`, async ({
+    page,
+    request,
+    context,
+  }) => {
+    const kind = await unusedKind(request);
+    test.skip(!kind, 'every seed kind is on the list already');
+    await addItem(request, kind!, note);
+
+    await page.goto('/shopping');
+    await page.waitForLoadState('networkidle');
+    const tick = page.getByRole('button', {
+      name: `Tick ${kind}`,
+      exact: true,
+    });
+    const untick = page.getByRole('button', {
+      name: `Untick ${kind}`,
+      exact: true,
+    });
+    const rows = async () =>
+      (await openList(request)).filter((item) => item.note === note);
+    if (ticked) {
+      await tick.click();
+      await expect
+        .poll(async () => (await rows())[0]?.checkedAt ?? null)
+        .not.toBeNull();
+    }
+
+    await page
+      .getByRole('button', { name: `Delete ${kind}`, exact: true })
+      .click();
+    const undo = page.getByRole('button', { name: 'Undo', exact: true });
+    await expect(undo).toBeVisible();
+    await expect.poll(async () => (await rows()).length).toBe(0);
+    await context.setOffline(true);
+    await undo.click();
+
+    await expect(ticked ? untick : tick).toBeVisible();
+    await expect(page.getByText('Failed to fetch')).toHaveCount(0);
+
+    await context.setOffline(false);
+    await expect.poll(async () => (await rows()).length).toBe(1);
+    await expect
+      .poll(async () => (await rows()).map((item) => item.checkedAt !== null))
+      .toEqual([ticked]);
+    await expect(ticked ? untick : tick).toBeVisible();
   });
 }
 

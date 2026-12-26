@@ -74,6 +74,23 @@ export function toTransferJson(row: TransferRow): TransferJson | null {
   };
 }
 
+/**
+ * The transfer its author already sent with this `clientId` (kept on the
+ * outgoing entry), or null. An ordinary entry's id finds nothing.
+ */
+export async function findTransferByClientId(args: {
+  householdId: string;
+  userId: string;
+  clientId: string;
+}): Promise<TransferJson | null> {
+  const { householdId, userId, clientId } = args;
+  const row = await db.transfer.findFirst({
+    where: { householdId, outSide: { userId, clientId } },
+    include: transferInclude,
+  });
+  return row ? toTransferJson(row) : null;
+}
+
 /** The household's transfer, or null (another household's, or gone). */
 export async function getTransfer(
   id: string,

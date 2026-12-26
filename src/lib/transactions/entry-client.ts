@@ -87,8 +87,8 @@ export async function postEntry(
   }
 }
 
-/** Gateway errors, which Vercel can answer after the entry was saved. */
-const GATEWAY_STATUSES = new Set([502, 503, 504]);
+/** Gateway errors, which Vercel can answer after the write was saved. */
+export const GATEWAY_STATUSES = new Set([502, 503, 504]);
 
 /**
  * Whether the form should keep the entry in the queue after this error,
