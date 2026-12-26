@@ -87,7 +87,8 @@ async function refreshOnceReachable(queryClient: QueryClient) {
   try {
     await queryClient.invalidateQueries(
       // The form may be gone, and its accounts query with no reader.
-      { queryKey: accountsKeys.all, refetchType: 'all' },
+      // Lists only: a detail put there by an edit has no fetcher and throws.
+      { queryKey: accountsKeys.lists(), refetchType: 'all' },
       { throwOnError: true }
     );
   } catch {
