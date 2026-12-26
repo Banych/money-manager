@@ -112,17 +112,18 @@ export function browserPrefersReducedMotion(): boolean {
 }
 
 /**
- * Pages whose address carries a month or a currency in its search part.
- * `/transactions` is not one: its filters are client state written with
- * `replaceState`, and 70 of 70 taps on its own tab reached the bare address
- * (2026-12-23).
+ * Pages whose address carries a choice in its search part: a month, a
+ * currency, or Spending's filters and week. Those last are client state read
+ * from the address only when the page mounts, so a client navigation there
+ * cleared the address and left the list filtered.
  */
-const SEARCH_PART_PAGES = ['/dashboard', '/reports'];
+const SEARCH_PART_PAGES = ['/dashboard', '/reports', '/transactions'];
 
 /**
  * Whether a menu link must load its page in full: it leads to the page
  * already open, so the tap may change only the search part, which Next
- * 15.5's client router sometimes never shows (see `reportHref()`).
+ * 15.5's client router sometimes never shows (see `reportHref()`) and
+ * Spending never reads again.
  */
 export function needsFullLoad(pathname: string | null, href: string): boolean {
   return pathname === href && SEARCH_PART_PAGES.includes(href);
