@@ -4,6 +4,7 @@ import type {
   CreateListItemInput,
   FinishTripInput,
 } from '@/lib/validators/shopping.validator';
+import type { CreateTransactionData } from '@/lib/validators/transaction.validator';
 
 /**
  * Shopping changes made without signal, waiting on the phone to be sent in
@@ -422,6 +423,27 @@ export function dropLocalItem(state: QueueState, clientId: string): QueueState {
         !(change.type === 'add' && change.input.clientId === clientId) &&
         !(change.type === 'tick' && change.itemId === local)
     ),
+  };
+}
+
+/**
+ * The expense "Log as expense" sends for a failed trip, or null when it kept
+ * no payment. The trip's own id is the `clientId`: it is stored with the
+ * trip and the payment never changes, so a second tap after a save the phone
+ * did not hear of is answered with the stored entry, also after a reload.
+ */
+export function failedTripExpense(
+  failed: FailedChange
+): (CreateTransactionData & { clientId: string }) | null {
+  if (!failed.payment) return null;
+  return {
+    amount: failed.payment.amount,
+    type: 'EXPENSE',
+    date: failed.payment.date,
+    accountId: failed.payment.accountId,
+    category: 'Food & Groceries',
+    description: failed.shopName,
+    clientId: failed.id,
   };
 }
 

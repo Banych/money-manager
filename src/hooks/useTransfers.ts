@@ -4,10 +4,7 @@ import { countSavedChanges } from '@/lib/change-count';
 import type { TransferJson } from '@/lib/queries/transfers';
 import { WRITE_TIMEOUT_MS } from '@/lib/shopping/client';
 import type { CreateTransferBody } from '@/lib/transaction-entry';
-import {
-  ENTRY_SEND_OPTIONS,
-  GATEWAY_STATUSES,
-} from '@/lib/transactions/entry-client';
+import { ENTRY_SEND_OPTIONS } from '@/lib/transactions/entry-client';
 import {
   TRANSFER_NO_ANSWER_MESSAGE,
   transferErrorMessage,
@@ -30,8 +27,8 @@ async function send(url: string, init: RequestInit): Promise<Response> {
 }
 
 /**
- * Posts a new transfer. With no answer (a failed fetch, the time limit, a
- * gateway error) it may still have been saved, and the error says so.
+ * Posts a new transfer. With no answer (a failed fetch, the time limit) or
+ * a server error it may still have been saved, and the error says so.
  */
 async function postTransfer(body: CreateTransferBody): Promise<TransferJson> {
   const noAnswer = () => new Error(TRANSFER_NO_ANSWER_MESSAGE);
@@ -47,7 +44,7 @@ async function postTransfer(body: CreateTransferBody): Promise<TransferJson> {
   } catch {
     throw noAnswer();
   }
-  if (GATEWAY_STATUSES.has(res.status)) throw noAnswer();
+  if (res.status >= 500) throw noAnswer();
   if (!res.ok) {
     const refusal = await res.json().catch(() => null);
     throw new Error(transferErrorMessage(res.status, refusal));

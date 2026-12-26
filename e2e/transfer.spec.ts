@@ -254,6 +254,39 @@ for (const signal of ['stays', 'drops too'] as const) {
   });
 }
 
+test('a transfer saved behind a server error says so and is not saved twice', async ({
+  page,
+  request,
+}) => {
+  const stamp = Date.now();
+  const [fromAccountId] = await newAccounts(request, stamp);
+  let sends = 0;
+  await page.route('**/api/transfers', async (route) => {
+    sends += 1;
+    const first = sends === 1;
+    const response = await route.fetch();
+    if (!first) return route.fulfill({ response });
+    // 201, or 200 when a slow commit hid the save from the route itself.
+    expect(response.ok()).toBe(true);
+    await route.fulfill({
+      status: 500,
+      json: { error: 'Internal Server Error' },
+    });
+  });
+  const dialog = await openTransferDialog(page, stamp);
+  const submit = dialog.getByRole('button', { name: 'Move money' });
+  await submit.click();
+  await expect(dialog.getByRole('alert')).toContainText('may have been saved');
+  // The page behind shows the balance as it is now.
+  await expect(
+    page.locator('a').filter({ hasText: `e2e transfer ${stamp} from` })
+  ).toContainText('1.23');
+  await submit.click();
+  await expect(page.locator('[data-sonner-toast]')).toContainText('Moved');
+  expect(sends).toBe(2);
+  expect(await entryIds(request, fromAccountId)).toHaveLength(1);
+});
+
 test('two sends of one transfer at the same time save it once', async ({
   request,
 }) => {

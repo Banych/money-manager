@@ -235,15 +235,54 @@ describe('POST /api/transactions with a clientId', () => {
     error.mockRestore();
   });
 
-  it('does not re-read after another error on an entry with an id', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  // A commit slower than Prisma's time limit fails although it was saved.
+  it('answers an entry saved despite an error with the stored one, logging it', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const error = new Error('connection lost');
+    findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce(stored);
+    create.mockRejectedValue(error);
+
+    const response = await post(body);
+
+    expect(response.status).toBe(200);
+    const json = await response.json();
+    expect(json.id).toBe('t-stored');
+    expect(json.amount).toBe(12.5);
+    expect(findUnique).toHaveBeenLastCalledWith(lookup);
+    expect(log).toHaveBeenCalledWith(expect.any(String), error);
+    log.mockRestore();
+  });
+
+  it('answers 500 after an error with nothing stored', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     create.mockRejectedValue(new Error('connection lost'));
 
     const response = await post(body);
 
     expect(response.status).toBe(500);
-    expect(findUnique).toHaveBeenCalledTimes(1);
-    error.mockRestore();
+    expect(findUnique).toHaveBeenCalledTimes(2);
+    log.mockRestore();
+  });
+
+  it('answers 500, logging the first error, when the re-read fails too', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const error = new Error('connection lost');
+    findUnique
+      .mockResolvedValueOnce(null)
+      .mockRejectedValueOnce(new Error('no connection'));
+    create.mockRejectedValue(error);
+
+    const response = await post(body);
+
+    expect(response.status).toBe(500);
+    expect(log).toHaveBeenCalledWith(expect.any(String), error);
+    log.mockRestore();
+  });
+
+  it('keeps a 404 for an account that is gone', async () => {
+    lockAccountForBalanceWrite.mockResolvedValue(null);
+
+    expect((await post(body)).status).toBe(404);
   });
 });
 

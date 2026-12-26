@@ -25,7 +25,10 @@ import { usePendingTrips, useShops } from '@/hooks/useShoppingTrips';
 import { useListView } from '@/hooks/useListView';
 import { aisleColor } from '@/lib/colors';
 import { cn } from '@/lib/utils';
-import { applyQueueToList } from '@/lib/shopping/offline-queue';
+import {
+  applyQueueToList,
+  failedTripExpense,
+} from '@/lib/shopping/offline-queue';
 import type {
   ProductCategoryJson,
   ShoppingListItemJson,
@@ -230,6 +233,7 @@ export default function ShoppingPageClient({
           failed.payment && account
             ? formatMoney(failed.payment.amount, account.currency)
             : failed.payment?.amount.toFixed(2);
+        const expense = failedTripExpense(failed);
         return (
           <div
             key={failed.id}
@@ -243,35 +247,24 @@ export default function ShoppingPageClient({
                 ` You paid ${paid}${account ? ` from ${account.name}` : ''}.`}
             </p>
             <div className="flex gap-2">
-              {failed.payment && (
+              {expense && (
                 <Button
                   type="button"
                   className="h-11"
                   disabled={loggingExpense}
                   onClick={() => {
-                    const payment = failed.payment!;
-                    logExpense(
-                      {
-                        amount: payment.amount,
-                        type: 'EXPENSE',
-                        date: payment.date,
-                        accountId: payment.accountId,
-                        category: 'Food & Groceries',
-                        description: failed.shopName,
+                    logExpense(expense, {
+                      onSuccess: () => {
+                        toast.success(
+                          transactionAddedMessage(
+                            'EXPENSE',
+                            expense.amount,
+                            account?.currency
+                          )
+                        );
+                        discard(failed.id);
                       },
-                      {
-                        onSuccess: () => {
-                          toast.success(
-                            transactionAddedMessage(
-                              'EXPENSE',
-                              payment.amount,
-                              account?.currency
-                            )
-                          );
-                          discard(failed.id);
-                        },
-                      }
-                    );
+                    });
                   }}
                 >
                   Log as expense
