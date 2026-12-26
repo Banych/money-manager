@@ -7,6 +7,7 @@ import {
   dropLocalItem,
   EMPTY_QUEUE,
   enqueue,
+  failedTripExpense,
   loadQueue,
   localItemId,
   queueKey,
@@ -16,6 +17,7 @@ import {
   type QueuedChange,
   type QueueState,
 } from '@/lib/shopping/offline-queue';
+import { createTransactionValidator } from '@/lib/validators/transaction.validator';
 import { describe, expect, it } from 'vitest';
 
 const memoryStorage = () => {
@@ -454,6 +456,59 @@ describe('a failed finish draft from storage', () => {
       ['f2', null],
       ['f3', null],
     ]);
+  });
+});
+
+describe('failedTripExpense', () => {
+  const refuse = (state: QueueState, change: QueuedChange) =>
+    settleChange(enqueue(state, change), change.id, {
+      kind: 'refused',
+      message: 'Account not found',
+    });
+
+  it("is the trip's payment under the trip's own id, also after a reload", () => {
+    const storage = memoryStorage();
+    const state = refuse(EMPTY_QUEUE, finish);
+    saveQueue(storage, 'u1', state);
+
+    const expense = failedTripExpense(state.failed[0]);
+
+    expect(expense).toEqual({
+      amount: 12.5,
+      type: 'EXPENSE',
+      date: '2026-12-04T10:05:00.000Z',
+      accountId: 'acc',
+      category: 'Food & Groceries',
+      description: 'Lidl',
+      clientId: 'q3',
+    });
+    expect(failedTripExpense(loadQueue(storage, 'u1').failed[0])).toEqual(
+      expense
+    );
+    expect(createTransactionValidator.parse(expense).clientId).toBe('q3');
+  });
+
+  it('gives two trips alike in everything else an id each', () => {
+    const { failed } = refuse(refuse(EMPTY_QUEUE, finish), {
+      ...finish,
+      id: 'q4',
+    });
+
+    expect(failed.map((f) => failedTripExpense(f)?.clientId)).toEqual([
+      'q3',
+      'q4',
+    ]);
+  });
+
+  it('is null for a trip that kept no payment', () => {
+    expect(
+      failedTripExpense({
+        id: 'q3',
+        message: 'Account not found',
+        at: '2026-12-04T10:05:00.000Z',
+        shopName: 'Lidl',
+      })
+    ).toBeNull();
   });
 });
 
