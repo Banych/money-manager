@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { clientId } from '@/lib/validators/client-id';
 import {
   amountSchema,
   pastTransactionDate,
@@ -11,7 +12,8 @@ const noteTooLong = `A note can be at most ${NOTE_MAX} characters`;
  * A new transfer (transfers spec, API). `receivedAmount` is what arrives
  * on the other account: required across currencies, and when given in one
  * currency it must equal `amount` (checked against the accounts' currencies
- * under their locks, not here).
+ * under their locks, not here). `clientId` is the id the phone made for this
+ * transfer: a resend carrying it is answered with the stored one.
  */
 export const createTransferValidator = z
   .object({
@@ -25,6 +27,7 @@ export const createTransferValidator = z
       .max(NOTE_MAX, noteTooLong)
       .transform((value) => (value === '' ? undefined : value))
       .optional(),
+    clientId: clientId.optional(),
   })
   .refine((data) => data.fromAccountId !== data.toAccountId, {
     message: 'Pick two different accounts',
