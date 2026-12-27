@@ -42,6 +42,7 @@ export default function RefreshOnChange({
     const refresh = () => router.refresh();
     let cancel = () => {};
     const ask = () => {
+      cancel();
       cancel = refreshWhenOnline(refresh);
     };
     const unsubscribe = onSavedChange(ask);
