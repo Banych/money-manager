@@ -5,7 +5,9 @@ import {
   ShoppingInvalidError,
   ShoppingNotFoundError,
 } from '@/lib/shopping/errors';
+import { moneyToNumber } from '@/lib/money';
 import { savedDespiteError } from '@/lib/saved-despite-error';
+import type { StoredTripJson } from '@/lib/shopping/finish-trip';
 import { ensureUnspecifiedProducts } from '@/lib/shopping/products';
 import { findOrCreateShop } from '@/lib/shopping/shops';
 import { lineKey, mergeTripRows } from '@/lib/shopping/trip-lines';
@@ -41,6 +43,50 @@ export async function lockTripForWrite(
   return rows[0] ?? null;
 }
 
+/** A finished trip; one that was there already comes with what it holds. */
+export type FinishedTrip =
+  | { tripId: string; created: true }
+  | { tripId: string; created: false; stored: StoredTripJson };
+
+/** The household's trip with this `clientId`, as a resend is answered. */
+async function findStoredTrip(
+  db: TripClient,
+  householdId: string,
+  clientId: string
+): Promise<FinishedTrip | null> {
+  const trip = await db.shoppingTrip.findFirst({
+    where: { householdId, clientId },
+    select: {
+      id: true,
+      shop: { select: { name: true } },
+      transaction: {
+        select: {
+          id: true,
+          clientId: true,
+          amount: true,
+          account: { select: { id: true, name: true, currency: true } },
+        },
+      },
+    },
+  });
+  if (!trip) return null;
+  const { transaction } = trip;
+  return {
+    tripId: trip.id,
+    created: false,
+    stored: {
+      shopName: trip.shop.name,
+      payment: transaction && {
+        transactionId: transaction.id,
+        // A logged expense keeps its trip's id; an attached one has its own.
+        logged: transaction.clientId === clientId,
+        amount: moneyToNumber(transaction.amount),
+        account: transaction.account,
+      },
+    },
+  };
+}
+
 /**
  * Finishes a trip (shopping spec, flow 3): the shop is found or created, then
  * one transaction logs the expense (as `POST /api/transactions` does, with
@@ -51,7 +97,7 @@ export async function lockTripForWrite(
  * back with 409, so a double tap or a second phone logs nothing twice.
  *
  * A `clientId` the household already has answers that trip (`created:
- * false`), also when a concurrent resend wins the race or the commit went
+ * false`, with what it holds: the phone may have sent other values), also when a concurrent resend wins the race or the commit went
  * through though it failed here (`savedDespiteError()`); that re-read runs
  * after the transaction. The logged expense keeps the same id, so "Log as
  * expense" on a trip the phone gave up on finds it.
@@ -63,17 +109,14 @@ export async function finishTrip(
     userId,
     input,
   }: { householdId: string; userId: string; input: FinishTripData }
-): Promise<{ tripId: string; created: boolean }> {
+): Promise<FinishedTrip> {
   const findByClientId = async () =>
     input.clientId === undefined
       ? null
-      : db.shoppingTrip.findFirst({
-          where: { householdId, clientId: input.clientId },
-          select: { id: true },
-        });
+      : findStoredTrip(db, householdId, input.clientId);
 
   const stored = await findByClientId();
-  if (stored) return { tripId: stored.id, created: false };
+  if (stored) return stored;
 
   let shop: { id: string; name: string };
   if (input.shopId !== undefined) {
@@ -219,15 +262,14 @@ export async function finishTrip(
     return { tripId, created: true };
   } catch (error) {
     if (!isUniqueViolation(error)) {
-      const saved = await savedDespiteError(error, findByClientId);
-      return { tripId: saved.id, created: false };
+      return await savedDespiteError(error, findByClientId);
     }
     // A concurrent resend of the same finish, another trip attaching the
     // same expense, or an expense this finish logged before its trip was
     // undone holds the unique index; the transaction is rolled back. A
     // failed re-read is thrown as it is: a 409 would end the resends.
     const resent = await findByClientId();
-    if (resent) return { tripId: resent.id, created: false };
+    if (resent) return resent;
     throw new ShoppingConflictError('Already attached');
   }
 }

@@ -7,6 +7,7 @@ import type {
   PendingTripJson,
   TripReceiptJson,
 } from '@/lib/queries/shopping-trips';
+import type { StoredTripJson } from '@/lib/shopping/finish-trip';
 import type {
   AddLineInput,
   CreateListItemInput,
@@ -157,7 +158,7 @@ export interface ProductJson {
 
 export async function finishTripRequest(
   input: FinishTripInput
-): Promise<{ id: string }> {
+): Promise<{ id: string; stored?: StoredTripJson }> {
   const response = await fetch('/api/shopping/trips', {
     method: 'POST',
     ...json(input),

@@ -100,9 +100,12 @@ Paths are relative to the repository root.
   `purchaseLineId`, all in one `db.$transaction`; no tick → 409 and nothing
   is logged. A resent `clientId` is answered 200 with the stored trip, and
   so is a finish that failed after its commit went through
-  (`savedDespiteError()`, as for entries: `docs/code-map/data.md`). The
-  logged expense keeps that id as its own `clientId`, so a resend after an
-  undo (which keeps the expense) logs nothing: 409 "Already attached".
+  (`savedDespiteError()`, as for entries: `docs/code-map/data.md`). That
+  200 also carries `stored` (shop, account, amount, logged or attached),
+  since the dialog's values may have changed after the hidden save:
+  `tripFinishedMessage()` (`finish-trip.ts`) then names the stored trip. The logged expense keeps
+  that id as its own `clientId`, so a resend after an undo (which keeps the
+  expense) logs nothing: 409 "Already attached".
   `deleteLine()` and `undoTrip()` put back every linked row.
   The kind's "unspecified" product is inserted there with `createMany({
 skipDuplicates: true })` (`ON CONFLICT DO NOTHING` does not abort the
