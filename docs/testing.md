@@ -71,6 +71,10 @@ accounts named `e2e transfer <digits> from` and `to`, lose or hold the answer
 or swap it for a 500, and check that one is saved; after each test every account of that name goes,
 with its transfers. Two sends of one id at once may not race on a given run:
 the lost race itself is covered by the route's unit test.
+The offline return tests (`e2e/offline-return.spec.ts`) come back to the app
+with no signal while the "+" form is open and check that it keeps its amount
+and the page catches up; an account named `e2e return <digits>` is deleted
+after each test.
 The "Log as expense" tests (`e2e/log-expense.spec.ts`) write two refused trips,
 alike but for their ids, into the phone's shopping queue, hide the first save
 behind a 500 or a reload, and check that a second tap logs nothing more; after

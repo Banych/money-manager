@@ -10,6 +10,7 @@ import {
   pageIsStale,
   refreshOnArrival,
 } from '@/lib/home';
+import { refreshWhenOnline } from '@/lib/refresh-when-online';
 import { useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -26,7 +27,8 @@ const seen = new Map<string, number>();
  * change and when the app comes back into view, so the partner's entries
  * show up. A change saved in a modal (the "+", "Add account") or on another
  * page (an entry's page) is refreshed on returning to the page:
- * `router.back()` restores the page rendered before it.
+ * `router.back()` restores the page rendered before it. With no signal the
+ * refresh waits for it (`refreshWhenOnline()`), so an open form stays.
  */
 export default function RefreshOnChange({
   page = '/dashboard',
@@ -37,12 +39,19 @@ export default function RefreshOnChange({
   const pathname = usePathname();
 
   useEffect(() => {
-    const unsubscribe = onSavedChange(() => router.refresh());
+    const refresh = () => router.refresh();
+    let cancel = () => {};
+    const ask = () => {
+      cancel();
+      cancel = refreshWhenOnline(refresh);
+    };
+    const unsubscribe = onSavedChange(ask);
     const onVisible = () => {
-      if (document.visibilityState === 'visible') router.refresh();
+      if (document.visibilityState === 'visible') ask();
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => {
+      cancel();
       unsubscribe();
       document.removeEventListener('visibilitychange', onVisible);
     };
@@ -51,9 +60,16 @@ export default function RefreshOnChange({
   useEffect(() => {
     const changes = savedChangeCount();
     const stale = pageIsStale(seen.get(page), changes);
-    if (pathname === page) seen.set(page, changes);
-    if (!refreshOnArrival(pathname, stale, page)) return;
-    router.refresh();
+    if (!refreshOnArrival(pathname, stale, page)) {
+      if (pathname === page) seen.set(page, changes);
+      return;
+    }
+    // Still stale until it has refreshed: left while waiting for a signal,
+    // the page asks again on the next arrival.
+    return refreshWhenOnline(() => {
+      seen.set(page, savedChangeCount());
+      router.refresh();
+    });
   }, [pathname, router, page]);
 
   return null;

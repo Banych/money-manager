@@ -77,20 +77,24 @@ export default function SpendingPageClient({
   // A page left open across Monday midnight asks the server for the new
   // week (it decides "this week"), checked on return and every minute.
   // Asked once per server week: a phone clock set to another day would
-  // otherwise refresh every minute.
+  // otherwise refresh every minute. Not asked with no signal, where a
+  // refresh loads the page and drops an open form: asked once it is back.
   const askedFor = useRef<string | null>(null);
   useEffect(() => {
     const check = () => {
       if (document.visibilityState !== 'visible') return;
+      if (navigator.onLine === false) return;
       if (askedFor.current === currentWeek) return;
       if (weekOf(new Date(), timeZone) === currentWeek) return;
       askedFor.current = currentWeek;
       router.refresh();
     };
     document.addEventListener('visibilitychange', check);
+    window.addEventListener('online', check);
     const timer = window.setInterval(check, 60_000);
     return () => {
       document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('online', check);
       window.clearInterval(timer);
     };
   }, [currentWeek, timeZone, router]);
