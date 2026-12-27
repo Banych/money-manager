@@ -66,6 +66,11 @@ cut it: the entry must be kept, also while the browser is offline. Their sign-ou
 test answers the sign-out itself (a real
 one would end the suite's session) with a `#hash` address, which navigates
 without unloading the page, so what runs after the clear can be seen.
+The entry-leave tests (`e2e/entry-leave.spec.ts`) tap Home from Home, a full
+page load, while an entry is still being sent, saved or not, and check that it
+ends up saved once; after each test every account named `e2e leave <digits>`
+goes, with its entries. They also passed before the `pagehide` step was added:
+Chromium keeps the entry either way.
 The transfer tests (`e2e/transfer.spec.ts`) save transfers between two new
 accounts named `e2e transfer <digits> from` and `to`, lose or hold the answer
 or swap it for a 500, and check that one is saved; after each test every account of that name goes,

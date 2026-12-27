@@ -38,5 +38,24 @@ export function keepEntry(
   return saved ? 'kept' : 'refused';
 }
 
+/**
+ * Waits for an entry's `send`, and runs `keep` if the page is left before
+ * it ends (a menu tap that loads the page in full, the tab closed): the send
+ * is cut with the page, and whether its failure still reaches this code is
+ * the browser's choice. Kept while it may be saved too: the resend carries
+ * the same id.
+ */
+export async function keepOnLeave<T>(
+  send: Promise<T>,
+  keep: () => void
+): Promise<T> {
+  window.addEventListener('pagehide', keep);
+  try {
+    return await send;
+  } finally {
+    window.removeEventListener('pagehide', keep);
+  }
+}
+
 export const isEntryQueued = (queue: EntryQueue, clientId: string): boolean =>
   queue.entries.some((entry) => entry.input.clientId === clientId);
