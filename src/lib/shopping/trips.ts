@@ -62,6 +62,7 @@ async function findStoredTrip(
       transaction: {
         select: {
           id: true,
+          clientId: true,
           amount: true,
           account: { select: { id: true, name: true, currency: true } },
         },
@@ -77,6 +78,8 @@ async function findStoredTrip(
       shopName: trip.shop.name,
       payment: transaction && {
         transactionId: transaction.id,
+        // A logged expense keeps its trip's id; an attached one has its own.
+        logged: transaction.clientId === clientId,
         amount: moneyToNumber(transaction.amount),
         account: transaction.account,
       },

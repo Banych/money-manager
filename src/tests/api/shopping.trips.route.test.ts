@@ -131,6 +131,7 @@ describe('POST /api/shopping/trips', () => {
       shopName: 'Lidl',
       payment: {
         transactionId: 'tx-1',
+        logged: true,
         amount: 12.3,
         account: { id: 'acc-1', name: 'Cash', currency: 'EUR' },
       },

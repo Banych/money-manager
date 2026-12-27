@@ -75,6 +75,7 @@ const storedRow = (id: string) => ({
   shop: { name: 'Lidl' },
   transaction: {
     id: 'tx-1',
+    clientId: 'c-1',
     amount: new Prisma.Decimal('12.30'),
     account: { id: 'acc-1', name: 'Cash', currency: 'EUR' },
   },
@@ -86,6 +87,7 @@ const storedAnswer = (tripId: string) => ({
     shopName: 'Lidl',
     payment: {
       transactionId: 'tx-1',
+      logged: true,
       amount: 12.3,
       account: { id: 'acc-1', name: 'Cash', currency: 'EUR' },
     },
@@ -437,6 +439,18 @@ describe('finishTrip with a clientId', () => {
       expect.objectContaining({ where: { householdId: 'h', clientId: 'c-1' } })
     );
     expect(dbMock.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('tells an attached expense from one the trip logged', async () => {
+    const row = storedRow('trip-0');
+    dbMock.shoppingTrip.findFirst.mockResolvedValue({
+      ...row,
+      transaction: { ...row.transaction, clientId: null },
+    });
+
+    await expect(finishTrip(db, { ...base, input })).resolves.toMatchObject({
+      stored: { payment: { transactionId: 'tx-1', logged: false } },
+    });
   });
 
   it('answers a stored trip whose expense was deleted since', async () => {

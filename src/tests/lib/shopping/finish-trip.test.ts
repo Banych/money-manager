@@ -167,6 +167,7 @@ describe('tripFinishedMessage', () => {
     shopName: 'Lidl',
     payment: {
       transactionId: 'tx-1',
+      logged: true,
       amount: 12.3,
       account: { id: 'cash', name: 'Cash', currency: 'EUR' },
     },
@@ -205,14 +206,28 @@ describe('tripFinishedMessage', () => {
     expect(tripFinishedMessage(changed, stored)).toEqual({
       message: 'Trip already saved: €12.30 from Cash at Lidl.',
       description:
-        'An earlier try had saved it; what you changed after that was not kept.',
+        'An earlier try had saved it; what you sent now was not kept.',
     });
+  });
+
+  // Attached first, then "Log it now" with the same values: nothing is added.
+  it('does not say an attached expense was added', () => {
+    const attached = {
+      ...stored,
+      payment: { ...stored.payment!, logged: false },
+    };
+    expect(tripFinishedMessage(sent, attached).message).toBe(
+      'Trip already saved: €12.30 from Cash at Lidl.'
+    );
+    expect(tripFinishedMessage(attach, attached)).toEqual(
+      tripFinishedMessage(attach)
+    );
   });
 
   it('claims no amount once the stored expense is deleted', () => {
     expect(tripFinishedMessage(sent, { ...stored, payment: null })).toEqual({
       message: 'Trip at Lidl already saved.',
-      description: 'Its expense has been deleted since.',
+      description: 'Its expense was deleted since, and no new one was logged.',
     });
   });
 });

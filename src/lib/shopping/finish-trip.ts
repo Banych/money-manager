@@ -71,6 +71,8 @@ export interface StoredTripJson {
   /** Null once its expense was deleted. */
   payment: {
     transactionId: string;
+    /** The trip logged this expense itself; false: it was attached. */
+    logged: boolean;
     amount: number;
     account: { id: string; name: string; currency: string };
   } | null;
@@ -87,14 +89,16 @@ const sameAsSent = (
   }
   return sent.payment.mode === 'attach'
     ? sent.payment.transactionId === stored.payment.transactionId
-    : sent.payment.accountId === stored.payment.account.id &&
+    : stored.payment.logged &&
+        sent.payment.accountId === stored.payment.account.id &&
         sent.payment.amount === stored.payment.amount;
 };
 
 /**
  * The toast after a finish. `stored` comes with a resend: an earlier try was
- * saved though it showed an error, so what was changed in the dialog since
- * is not in the trip, and the message says what is.
+ * saved though it showed an error. When the trip differs from what was sent
+ * now (changed in the dialog since, or the expense edited), the message says
+ * what is stored.
  */
 export const tripFinishedMessage = (
   sent: {
@@ -110,11 +114,12 @@ export const tripFinishedMessage = (
       ? {
           message: `Trip already saved: ${formatMoney(payment.amount, payment.account.currency)} from ${payment.account.name} at ${shopName}.`,
           description:
-            'An earlier try had saved it; what you changed after that was not kept.',
+            'An earlier try had saved it; what you sent now was not kept.',
         }
       : {
           message: `Trip at ${shopName} already saved.`,
-          description: 'Its expense has been deleted since.',
+          description:
+            'Its expense was deleted since, and no new one was logged.',
         };
   }
   return {
