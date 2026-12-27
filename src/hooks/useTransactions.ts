@@ -28,6 +28,7 @@ import {
   formQueues,
   postEntry,
 } from '@/lib/transactions/entry-client';
+import { keepOnLeave } from '@/lib/transactions/keep-entry';
 
 export const transactionsKeys = {
   all: ['transactions'] as const,
@@ -227,7 +228,8 @@ export const createEntryKey = ['transactions', 'create-entry'] as const;
 /**
  * Logs an entry (`postEntry()`, with its time limit), sent once. With `queue`, an
  * entry that got no answer (`formQueues()`) is handed to it instead of an
- * error toast. It runs here, at the mutation's level, because the caller's
+ * error toast, and one still being sent when the page is left
+ * (`keepOnLeave()`). It runs here, at the mutation's level, because the caller's
  * per-call callbacks are skipped once its component unmounts (a modal
  * closed while the send spins). Every other caller (the shopping page's
  * "Log as expense") toasts every failure.
@@ -242,7 +244,11 @@ export function useCreateTransaction(
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: options.queue ? createEntryKey : undefined,
-    mutationFn: (data: CreateTransactionData) => postEntry(data),
+    mutationFn: (data: CreateTransactionData) => {
+      const { queue } = options;
+      const send = postEntry(data);
+      return queue ? keepOnLeave(send, () => queue(data)) : send;
+    },
     ...ENTRY_SEND_OPTIONS,
     onSuccess: (newTransaction, input) => {
       options.saved?.(input);
