@@ -345,7 +345,10 @@ Paths are relative to the repository root.
   send counts it; `RefreshOnChange` keeps, per page, the count it last showed
   (`pageIsStale()`), so a page `router.back()` restores after a change
   saved elsewhere renders again, and refreshes a page on screen through
-  `onSavedChange()`.
+  `onSavedChange()`. With no signal the refresh waits for the `online`
+  event (`src/lib/refresh-when-online.ts`), as does Spending's new-week one:
+  a `router.refresh()` whose fetch fails loads the page in full and drops an
+  open form, so a new automatic refresh goes through it too.
 - The monthly report, `/reports` (`src/app/reports/page.tsx`, the
   redesign's Report PR; `?month=YYYY-MM` in the phone's zone from
   `parseMonth()` in `src/lib/month.ts`, `?currency=`): one currency at a
