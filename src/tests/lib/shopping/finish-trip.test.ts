@@ -3,7 +3,9 @@ import {
   effectiveFinishMode,
   finishBlockedReason,
   startAccountId,
+  tripFinishedMessage,
   type FinishState,
+  type StoredTripJson,
 } from '@/lib/shopping/finish-trip';
 import { describe, expect, it } from 'vitest';
 
@@ -143,5 +145,74 @@ describe('finishBlockedReason', () => {
     expect(
       finishBlockedReason({ ...ready, shopName: '', pending: true })
     ).toBeNull();
+  });
+});
+
+describe('tripFinishedMessage', () => {
+  const sent = {
+    shopName: 'Lidl',
+    payment: {
+      mode: 'log' as const,
+      accountId: 'cash',
+      amount: 12.3,
+      date: '2026-12-27T10:00:00.000Z',
+    },
+    currency: 'EUR',
+  };
+  const attach = {
+    shopName: 'Lidl',
+    payment: { mode: 'attach' as const, transactionId: 'tx-1' },
+  };
+  const stored: StoredTripJson = {
+    shopName: 'Lidl',
+    payment: {
+      transactionId: 'tx-1',
+      amount: 12.3,
+      account: { id: 'cash', name: 'Cash', currency: 'EUR' },
+    },
+  };
+
+  it('names the expense a new trip logged', () => {
+    expect(tripFinishedMessage(sent)).toEqual({
+      message: 'Expense of €12.30 added.',
+    });
+    expect(tripFinishedMessage(attach)).toEqual({
+      message: 'Trip saved with the expense already logged.',
+    });
+  });
+
+  it('says the same for a resend of the same values', () => {
+    expect(tripFinishedMessage(sent, stored)).toEqual(
+      tripFinishedMessage(sent)
+    );
+    expect(tripFinishedMessage({ ...sent, shopName: 'LIDL' }, stored)).toEqual(
+      tripFinishedMessage(sent)
+    );
+    expect(tripFinishedMessage(attach, stored)).toEqual(
+      tripFinishedMessage(attach)
+    );
+  });
+
+  it.each([
+    ['amount', { ...sent, payment: { ...sent.payment, amount: 45.6 } }],
+    ['account', { ...sent, payment: { ...sent.payment, accountId: 'bank' } }],
+    ['shop', { ...sent, shopName: 'Aldi' }],
+    [
+      'attached expense',
+      { ...attach, payment: { ...attach.payment, transactionId: 'tx-2' } },
+    ],
+  ])('names the stored trip when the %s was changed', (_, changed) => {
+    expect(tripFinishedMessage(changed, stored)).toEqual({
+      message: 'Trip already saved: €12.30 from Cash at Lidl.',
+      description:
+        'An earlier try had saved it; what you changed after that was not kept.',
+    });
+  });
+
+  it('claims no amount once the stored expense is deleted', () => {
+    expect(tripFinishedMessage(sent, { ...stored, payment: null })).toEqual({
+      message: 'Trip at Lidl already saved.',
+      description: 'Its expense has been deleted since.',
+    });
   });
 });

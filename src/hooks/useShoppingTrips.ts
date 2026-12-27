@@ -18,6 +18,7 @@ import {
   updateReceiptLine,
 } from '@/lib/shopping/client';
 import { enqueue, onlyQueued } from '@/lib/shopping/offline-queue';
+import type { StoredTripJson } from '@/lib/shopping/finish-trip';
 import { lineRemovedMessage } from '@/lib/shopping/receipt-form';
 import { shouldQueue } from '@/lib/shopping/offline-sync';
 import { retryShoppingChange } from '@/lib/shopping/query-sync';
@@ -102,6 +103,7 @@ export function useReceipt(tripId: string, initialData?: TripReceiptJson) {
  * Finishes a trip. Without signal (or with earlier changes still waiting),
  * a trip that logs its payment waits in the queue and answers `id: null`;
  * attaching needs the server's list of expenses, so it is refused offline.
+ * `stored` comes with a trip an earlier try had saved.
  */
 export function useFinishTrip(userId: string) {
   const queryClient = useQueryClient();
@@ -116,7 +118,7 @@ export function useFinishTrip(userId: string) {
     }: {
       input: FinishTripInput & { clientId: string };
       shopName: string;
-    }): Promise<{ id: string | null }> => {
+    }): Promise<{ id: string | null; stored?: StoredTripJson }> => {
       const queue = () => {
         if (input.payment.mode !== 'log') {
           throw new Error('No signal: choose "Log it now" instead.');

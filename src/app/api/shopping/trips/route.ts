@@ -23,8 +23,9 @@ export async function GET() {
 }
 
 /**
- * Finishes a trip: 201 `{ id }`, or 200 `{ id }` for a `clientId` the
- * household already has (a resend).
+ * Finishes a trip: 201 `{ id }`, or 200 `{ id, stored }` for a `clientId`
+ * the household already has (a resend): what that trip holds, which can
+ * differ from what was sent.
  */
 export async function POST(request: Request) {
   try {
@@ -33,12 +34,14 @@ export async function POST(request: Request) {
     const body = await readJsonBody(request);
     if (body === undefined) return invalidJson();
     const input = finishTripValidator.parse(body);
-    const { tripId, created } = await finishTrip(db, {
+    const trip = await finishTrip(db, {
       householdId: session.user.householdId,
       userId: session.user.id,
       input,
     });
-    return NextResponse.json({ id: tripId }, { status: created ? 201 : 200 });
+    return trip.created
+      ? NextResponse.json({ id: trip.tripId }, { status: 201 })
+      : NextResponse.json({ id: trip.tripId, stored: trip.stored });
   } catch (error) {
     return handleShoppingError(error, 'finishing a trip');
   }

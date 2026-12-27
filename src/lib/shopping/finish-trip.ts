@@ -1,4 +1,9 @@
-import { pickDefaultAccountId } from '@/lib/transaction-entry';
+import { formatMoney } from '@/lib/format-money';
+import {
+  pickDefaultAccountId,
+  transactionAddedMessage,
+} from '@/lib/transaction-entry';
+import type { FinishTripInput } from '@/lib/validators/shopping.validator';
 
 /**
  * The finish dialog's rules (UI pass, batch 1 item 4). No `db` import: the
@@ -58,4 +63,64 @@ export const finishBlockedReason = (state: FinishState): string | null => {
     return 'Type the amount as a number above zero, at most 2 decimals.';
   }
   return null;
+};
+
+/** A trip the server had already, as it answers a resent finish. */
+export interface StoredTripJson {
+  shopName: string;
+  /** Null once its expense was deleted. */
+  payment: {
+    transactionId: string;
+    amount: number;
+    account: { id: string; name: string; currency: string };
+  } | null;
+}
+
+/** Whether the stored trip is the one that was sent just now. */
+const sameAsSent = (
+  sent: { shopName: string; payment: FinishTripInput['payment'] },
+  stored: StoredTripJson
+): boolean => {
+  if (!stored.payment) return false;
+  if (stored.shopName.toLowerCase() !== sent.shopName.toLowerCase()) {
+    return false;
+  }
+  return sent.payment.mode === 'attach'
+    ? sent.payment.transactionId === stored.payment.transactionId
+    : sent.payment.accountId === stored.payment.account.id &&
+        sent.payment.amount === stored.payment.amount;
+};
+
+/**
+ * The toast after a finish. `stored` comes with a resend: an earlier try was
+ * saved though it showed an error, so what was changed in the dialog since
+ * is not in the trip, and the message says what is.
+ */
+export const tripFinishedMessage = (
+  sent: {
+    shopName: string;
+    payment: FinishTripInput['payment'];
+    currency?: string;
+  },
+  stored?: StoredTripJson
+): { message: string; description?: string } => {
+  if (stored && !sameAsSent(sent, stored)) {
+    const { payment, shopName } = stored;
+    return payment
+      ? {
+          message: `Trip already saved: ${formatMoney(payment.amount, payment.account.currency)} from ${payment.account.name} at ${shopName}.`,
+          description:
+            'An earlier try had saved it; what you changed after that was not kept.',
+        }
+      : {
+          message: `Trip at ${shopName} already saved.`,
+          description: 'Its expense has been deleted since.',
+        };
+  }
+  return {
+    message:
+      sent.payment.mode === 'log'
+        ? transactionAddedMessage('EXPENSE', sent.payment.amount, sent.currency)
+        : 'Trip saved with the expense already logged.',
+  };
 };

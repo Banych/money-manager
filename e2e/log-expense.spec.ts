@@ -190,31 +190,50 @@ for (const hidden of ['an error', 'a reload'] as const) {
   });
 }
 
+/**
+ * Ticks an item of this run for the trip to take; answers the user's id and
+ * a shop name for the dialog.
+ */
+async function tickRunItem(request: APIRequestContext, note: string) {
+  const session = await (await request.get('/api/auth/session')).json();
+  const list = await openList(request);
+  ticked = list
+    .filter((item) => item.checkedAt && item.checkedById === session.user.id)
+    .map((item) => item.id);
+  // A seed kind: a new one would stay in the database.
+  const kinds = await (await request.get('/api/shopping/kinds?q=Rice')).json();
+  test.skip(!kinds[0], 'no seed kinds: run yarn seed:nonprod');
+  const added = await request.post('/api/shopping/items', {
+    data: { kindId: kinds[0].id, note },
+  });
+  expect(added.status()).toBe(201);
+  const ticking = await setTick(request, (await added.json()).id);
+  expect(ticking.status()).toBe(200);
+  // A shop that is there already, for the same reason.
+  const shops = await (await request.get('/api/shopping/shops')).json();
+  const shopName: string = shops[0]?.name ?? 'e2e shop';
+  return { userId: session.user.id as string, shopName };
+}
+
+/** Opens the Finish trip dialog and fills it in. */
+async function fillFinishTrip(page: Page, shopName: string, account: string) {
+  await page.goto('/shopping');
+  await page.getByRole('button', { name: /Finish trip/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Finish trip' });
+  await dialog.getByRole('textbox', { name: 'Shop' }).fill(shopName);
+  await dialog.getByRole('combobox', { name: 'Account' }).click();
+  await page.getByRole('option', { name: new RegExp(`^${account} `) }).click();
+  await dialog.getByRole('textbox', { name: /^Amount/ }).fill(String(AMOUNT));
+  return dialog;
+}
+
 for (const saved of [true, false]) {
   test(`"Log as expense" on a trip given up on ${saved ? 'though it was saved adds nothing' : 'and not saved logs it once'}`, async ({
     page,
     request,
   }) => {
     const { id: accountId, name } = await addRunAccount(request);
-    const session = await (await request.get('/api/auth/session')).json();
-    const list = await openList(request);
-    ticked = list
-      .filter((item) => item.checkedAt && item.checkedById === session.user.id)
-      .map((item) => item.id);
-    // A seed kind: a new one would stay in the database.
-    const kinds = await (
-      await request.get('/api/shopping/kinds?q=Rice')
-    ).json();
-    test.skip(!kinds[0], 'no seed kinds: run yarn seed:nonprod');
-    const added = await request.post('/api/shopping/items', {
-      data: { kindId: kinds[0].id, note: name },
-    });
-    expect(added.status()).toBe(201);
-    const ticking = await setTick(request, (await added.json()).id);
-    expect(ticking.status()).toBe(200);
-    // A shop that is there already, for the same reason.
-    const shops = await (await request.get('/api/shopping/shops')).json();
-    const shopName: string = shops[0]?.name ?? 'e2e shop';
+    const { userId, shopName } = await tickRunItem(request, name);
 
     let signal = false;
     let answered = 0;
@@ -226,13 +245,7 @@ for (const saved of [true, false]) {
       await route.fulfill({ status: 504, body: 'gateway timeout' });
     });
 
-    await page.goto('/shopping');
-    await page.getByRole('button', { name: /Finish trip/ }).click();
-    const dialog = page.getByRole('dialog', { name: 'Finish trip' });
-    await dialog.getByRole('textbox', { name: 'Shop' }).fill(shopName);
-    await dialog.getByRole('combobox', { name: 'Account' }).click();
-    await page.getByRole('option', { name: new RegExp(`^${name} `) }).click();
-    await dialog.getByRole('textbox', { name: /^Amount/ }).fill(String(AMOUNT));
+    const dialog = await fillFinishTrip(page, shopName, name);
     await dialog.getByRole('button', { name: 'Finish trip' }).click();
     await expect(
       page.getByText(`Trip at ${shopName}: waiting to send.`)
@@ -244,7 +257,7 @@ for (const saved of [true, false]) {
       const queue = JSON.parse(localStorage.getItem(key)!);
       queue.changes[0].serverErrors = 4;
       localStorage.setItem(key, JSON.stringify(queue));
-    }, session.user.id);
+    }, userId);
     signal = true;
     await page.reload();
 
@@ -264,3 +277,43 @@ for (const saved of [true, false]) {
     expect(account?.balance).toBe(-AMOUNT);
   });
 }
+
+test('a trip saved behind an error keeps its first amount, and the message says so', async ({
+  page,
+  request,
+}) => {
+  const { id: accountId, name } = await addRunAccount(request);
+  const { shopName } = await tickRunItem(request, name);
+
+  let hidden = true;
+  await page.route('**/api/shopping/trips', async (route) => {
+    if (route.request().method() !== 'POST' || !hidden) return route.fallback();
+    expect((await route.fetch()).ok()).toBe(true);
+    await route.fulfill({ status: 504, body: 'gateway timeout' });
+  });
+
+  const dialog = await fillFinishTrip(page, shopName, name);
+  const finish = dialog.getByRole('button', { name: 'Finish trip' });
+  await finish.click();
+  await expect(page.locator('[data-sonner-toast]')).toHaveCount(1);
+  await expect(finish).toBeEnabled();
+
+  hidden = false;
+  await dialog.getByRole('textbox', { name: /^Amount/ }).fill('4.56');
+  await finish.click();
+  await expect(page).toHaveURL(/\/shopping\/trips\/[^/]+$/);
+  // Whichever amount it names, so that a wrong one shows in the failure.
+  const message = await page
+    .locator('[data-sonner-toast]')
+    .filter({ hasText: /1\.23|4\.56/ })
+    .innerText();
+  expect(message).toContain('already saved');
+  expect(message).toContain('1.23');
+  expect(message).not.toContain('4.56');
+
+  expect(await entryIds(request, accountId)).toHaveLength(1);
+  const account = (await runAccounts(request)).find(
+    ({ id }) => id === accountId
+  );
+  expect(account?.balance).toBe(-AMOUNT);
+});

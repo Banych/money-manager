@@ -126,12 +126,27 @@ describe('POST /api/shopping/trips', () => {
     });
   });
 
-  it('answers 200 for a resend', async () => {
-    m.finishTrip.mockResolvedValue({ tripId: 'trip-0', created: false });
+  it('answers 200 for a resend, with what the stored trip holds', async () => {
+    const stored = {
+      shopName: 'Lidl',
+      payment: {
+        transactionId: 'tx-1',
+        amount: 12.3,
+        account: { id: 'acc-1', name: 'Cash', currency: 'EUR' },
+      },
+    };
+    m.finishTrip.mockResolvedValue({
+      tripId: 'trip-0',
+      created: false,
+      stored,
+    });
 
-    expect(
-      (await tripsRoute.POST(req('/api/shopping/trips', 'POST', body))).status
-    ).toBe(200);
+    const response = await tripsRoute.POST(
+      req('/api/shopping/trips', 'POST', body)
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ id: 'trip-0', stored });
   });
 
   it('answers 400 for bad JSON and bad data', async () => {

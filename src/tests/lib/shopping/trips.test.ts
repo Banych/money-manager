@@ -69,6 +69,29 @@ const prismaError = (code: string) =>
   });
 const uniqueViolation = () => prismaError('P2002');
 
+/** A stored trip as it is read, and as a resend is answered with it. */
+const storedRow = (id: string) => ({
+  id,
+  shop: { name: 'Lidl' },
+  transaction: {
+    id: 'tx-1',
+    amount: new Prisma.Decimal('12.30'),
+    account: { id: 'acc-1', name: 'Cash', currency: 'EUR' },
+  },
+});
+const storedAnswer = (tripId: string) => ({
+  tripId,
+  created: false,
+  stored: {
+    shopName: 'Lidl',
+    payment: {
+      transactionId: 'tx-1',
+      amount: 12.3,
+      account: { id: 'acc-1', name: 'Cash', currency: 'EUR' },
+    },
+  },
+});
+
 beforeEach(() => {
   for (const model of Object.values(tx)) {
     if (typeof model === 'function') model.mockReset();
@@ -402,25 +425,37 @@ describe('finishTrip with a clientId', () => {
     );
 
   it('answers the stored trip for a known clientId and writes nothing', async () => {
-    dbMock.shoppingTrip.findFirst.mockResolvedValue({ id: 'trip-0' });
+    dbMock.shoppingTrip.findFirst.mockResolvedValue(storedRow('trip-0'));
 
     const result = await finishTrip(db, {
       ...base,
       input: { clientId: 'c-1', shopName: 'Lidl', payment: logPayment },
     });
 
-    expect(result).toEqual({ tripId: 'trip-0', created: false });
-    expect(dbMock.shoppingTrip.findFirst).toHaveBeenCalledWith({
-      where: { householdId: 'h', clientId: 'c-1' },
-      select: { id: true },
-    });
+    expect(result).toEqual(storedAnswer('trip-0'));
+    expect(dbMock.shoppingTrip.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { householdId: 'h', clientId: 'c-1' } })
+    );
     expect(dbMock.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('answers a stored trip whose expense was deleted since', async () => {
+    dbMock.shoppingTrip.findFirst.mockResolvedValue({
+      ...storedRow('trip-0'),
+      transaction: null,
+    });
+
+    await expect(finishTrip(db, { ...base, input })).resolves.toEqual({
+      tripId: 'trip-0',
+      created: false,
+      stored: { shopName: 'Lidl', payment: null },
+    });
   });
 
   it('answers the stored trip when a concurrent resend wins', async () => {
     dbMock.shoppingTrip.findFirst
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: 'trip-0' });
+      .mockResolvedValueOnce(storedRow('trip-0'));
     tx.shoppingTrip.create.mockRejectedValue(uniqueViolation());
 
     const result = await finishTrip(db, {
@@ -428,7 +463,7 @@ describe('finishTrip with a clientId', () => {
       input: { clientId: 'c-1', shopName: 'Lidl', payment: logPayment },
     });
 
-    expect(result).toEqual({ tripId: 'trip-0', created: false });
+    expect(result).toEqual(storedAnswer('trip-0'));
   });
 
   // "Log as expense" on a trip the phone gave up on sends the same id, so it
@@ -446,13 +481,12 @@ describe('finishTrip with a clientId', () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     dbMock.shoppingTrip.findFirst
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: 'trip-1' });
+      .mockResolvedValueOnce(storedRow('trip-1'));
     failCommit(prismaError(code));
 
-    await expect(finishTrip(db, { ...base, input })).resolves.toEqual({
-      tripId: 'trip-1',
-      created: false,
-    });
+    await expect(finishTrip(db, { ...base, input })).resolves.toEqual(
+      storedAnswer('trip-1')
+    );
     expect(logged).toHaveBeenCalledTimes(1);
     logged.mockRestore();
   });
@@ -461,7 +495,7 @@ describe('finishTrip with a clientId', () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     dbMock.shoppingTrip.findFirst
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: 'trip-0' });
+      .mockResolvedValueOnce(storedRow('trip-0'));
     lockTransactionForWrite.mockResolvedValue({ id: 'tx-9' });
     tx.transaction.findUnique.mockResolvedValue({
       type: 'EXPENSE',
@@ -473,7 +507,7 @@ describe('finishTrip with a clientId', () => {
         ...base,
         input: { ...input, payment: { mode: 'attach', transactionId: 'tx-9' } },
       })
-    ).resolves.toEqual({ tripId: 'trip-0', created: false });
+    ).resolves.toEqual(storedAnswer('trip-0'));
     logged.mockRestore();
   });
 

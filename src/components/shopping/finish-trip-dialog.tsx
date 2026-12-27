@@ -30,13 +30,10 @@ import {
   effectiveFinishMode,
   finishBlockedReason,
   startAccountId,
+  tripFinishedMessage,
 } from '@/lib/shopping/finish-trip';
 import { normalizeName } from '@/lib/shopping/names';
-import {
-  parseAmountInput,
-  readLastEntry,
-  transactionAddedMessage,
-} from '@/lib/transaction-entry';
+import { parseAmountInput, readLastEntry } from '@/lib/transaction-entry';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { Loader2 } from 'lucide-react';
@@ -170,7 +167,7 @@ export default function FinishTripDialog({
         },
       },
       {
-        onSuccess: ({ id }) => {
+        onSuccess: ({ id, stored }, { shopName, input }) => {
           if (id === null) {
             toast.success(
               online
@@ -180,12 +177,15 @@ export default function FinishTripDialog({
             close(false);
             return;
           }
-          const account = accounts.find((a) => a.id === accountId);
-          toast.success(
-            effectiveMode === 'log'
-              ? transactionAddedMessage('EXPENSE', amount!, account?.currency)
-              : 'Trip saved with the expense already logged.'
+          const { message, description } = tripFinishedMessage(
+            { shopName, payment: input.payment, currency },
+            stored
           );
+          toast.success(message, {
+            description,
+            // Two sentences about money: longer than the default 4 s.
+            duration: description ? 10_000 : undefined,
+          });
           close(false);
           router.push(`/shopping/trips/${id}`);
         },
